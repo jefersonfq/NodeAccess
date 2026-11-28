@@ -100,6 +100,10 @@ Roadmap consolidado em Revisões 43 nesta interação. Triagem OpenSSL continua 
 
 ## Diário de interações
 
+### 2026-11-28T10:20:00-03:00 — Quarto ciclo de CI: vault-site-terminal
+
+`vault-sites` passou no CI (hipótese do `npm` confirmada). Próxima falha: `vault-site-terminal`, linha 36 (wrapper de `docker`). O harness inspeciona todas as imagens antes de iniciar; no runner limpo a imagem pública do OpenSSH (fixada por digest) nunca tinha sido baixada. `tools/coverage/browser.mjs` ganhou `ensurePinnedImages`: lê do script do harness só referências `@sha256:` e baixa as ausentes por esse digest exato; imagens construídas localmente continuam exigidas (falha fechada). Harness e workflows não foram alterados (evita revalidar fixture do Gitleaks e revisão do controle `quality`). Usuário autorizou o merge após CI verde, antes da homologação humana. Ran: teste unitário 1 PASS, diagnóstico 21 PASS, download real de imagem descartável fixada por digest PASS.
+
 ### 2026-11-28T09:30:00-03:00 — Terceiro ciclo de CI: vault-sites
 
 Duplicação resolvida (gate OK em #93/#94). CI passou a nomear o harness: `vault-sites` falha só no runner, sem diagnóstico porque `harness-diagnostics.cjs` não conhecia os scripts do NA-0203 e o harness não imprimia a pilha. Hipótese principal: era o único harness que resolvia `npm` pelo `resolveExecutable` (toolcache do runner). React/ReactDOM 18.3.1 passam a ser baixados por `fetch` do registro público com sha512 fixado (conferido com o registro e com execuções anteriores) e extraídos pelo `tar` do sistema. Lista de diagnóstico ampliada; harness imprime a pilha (o sanitizador só extrai linha/coluna). `ha` falhou uma vez no #92 sem mudança relacionada; observar no próximo ciclo. Ran: `sites-smoke` 99 PASS no navegador real; testes de diagnóstico 29 PASS.
