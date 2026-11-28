@@ -236,7 +236,7 @@ try {
   report.schemaBase = schemaBase
   const schema = join(OUT, 'baseline.prisma')
   writeFileSync(schema, run('git', ['show', `${schemaBase}:apps/backend/prisma/schema.prisma`]))
-  writeFileSync(join(OUT, 'schema.log'), run('node', ['node_modules/prisma/build/index.js', 'db', 'push', '--skip-generate', '--schema', schema], { env: { ...process.env, DATABASE_URL: databaseUrl } }))
+  writeFileSync(join(OUT, 'schema.log'), (() => { try { return execFileSync(process.execPath, ['node_modules/prisma/build/index.js', 'db', 'push', '--skip-generate', '--schema', schema], { cwd: ROOT, encoding: 'utf8', timeout: 180000, maxBuffer: 16 * 1024 * 1024, stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, DATABASE_URL: databaseUrl } }).trim() } catch (e) { throw Error(redact(`node: ${e.stderr || e.message}`)) } })()) // current Node, not a PATH lookup
   const migrations = ['20261116030000_add_vault_security', '20261120150000_vault_extension', '20261123170000_vault_extension_trust', '20261124020000_vault_webauthn', '20261124192900_extend_vault_grants', '20261124193000_add_vault_sites', '20261124233000_vault_fill_generation']
   const historical = run('git', ['ls-tree', '-d', '--name-only', `${schemaBase}:apps/backend/prisma/migrations`]).split('\n').filter(Boolean)
   const expected = readdirSync(join(ROOT, 'apps/backend/prisma/migrations'), { withFileTypes: true }).filter(e => e.isDirectory()).map(e => e.name).sort((a, b) => a.localeCompare(b))

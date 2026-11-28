@@ -342,8 +342,8 @@
       "path": "tools/vault-extension/site-terminal-real.mjs",
       "rule": "generic-api-key",
       "line": 240,
-      "fileSha256": "f46082127b8a5eab498ed5cfbd3dd5a01b99293762868131546f8dc8d5bd6cc3",
-      "reason": "NA-0203: falso positivo sintático sobre identificadores públicos de migrações SQL; sem segredo literal. Revisão independente restrita à ocorrência, regra, linha e hash integral. Revalidado após NA-0203 (2026-11-28, revisão independente): só o build do backend/shared trocou npm por tsc direto; linha e constante preservadas."
+      "fileSha256": "9a3b334bf50fdc6cd41bbd2d0b01f5996397c2873895d62afb3781f4206cb7cb",
+      "reason": "NA-0203: falso positivo sintático sobre identificadores públicos de migrações SQL; sem segredo literal. Revisão independente restrita à ocorrência, regra, linha e hash integral. Revalidado após NA-0203 (2026-11-28, revisão independente): só o build do backend/shared trocou npm por tsc direto; linha e constante preservadas. Revalidado de novo (2026-11-28, revisão independente): Prisma executado pelo Node corrente em vez de node do PATH; linha e constante preservadas."
     }
   ]
 }

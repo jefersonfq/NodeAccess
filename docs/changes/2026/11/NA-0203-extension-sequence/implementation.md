@@ -100,6 +100,10 @@ Roadmap consolidado em Revisões 43 nesta interação. Triagem OpenSSL continua 
 
 ## Diário de interações
 
+### 2026-11-28T16:00:00-03:00 — Prisma do laboratório sem node do PATH
+
+CI do #92 (`607dec50a`): só `vault-site-terminal` falhou (cobertura nova 75,7% por consequência; duplicação 0,05%, 0 violações). Última dependência de executável do runner: `run('node', …)` do `prisma db push` na linha 239. Trocado por `process.execPath` com as mesmas opções e redação de erro de `run()`; linha 240 da fixture idêntica. Simulação do runner (PATH com `node`/`npm` recusados pelo resolvedor, `EXECUTABLE_UNSAFE_STICKY_CHILD`): harness 13 PASS. Revisão independente PASS_WITH_WARNINGS; fixture atualizada só no `fileSha256`. Ran: `scan-local` Gitleaks 43/43 e Semgrep 0.
+
 ### 2026-11-28T14:20:00-03:00 — vault-site-terminal sem npm do runner
 
 CI do #92 (`a8438d1ce`): Vitest, Node/TLS, `vault-sites` e comparação Sonar PASS; restou `vault-site-terminal` (wrapper linha 36) e, por consequência, cobertura nova 75,2%. Mesma causa do `vault-sites`: `buildBackend()` chamava `npm` pelo `resolveExecutable`, que recusa o npm do toolcache e não tenta o próximo do PATH. Trocado por `tsc -p` direto com `process.execPath` (os scripts `build` são exatamente isso; TypeScript só existe na raiz), mantendo 441 linhas e a linha 240 da fixture idêntica. Revisão independente PASS_WITH_WARNINGS; aviso de `maxBuffer`/`stdio` incorporado. Fixture do Gitleaks atualizada só no `fileSha256` com nota. Ran: harness real com build do zero 13 PASS duas vezes, cleanup; `scan-local` Gitleaks 43/43 e Semgrep 0.
