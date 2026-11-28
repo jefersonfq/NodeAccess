@@ -5,7 +5,7 @@ import { chromium } from 'playwright'
 import { mkdtempSync, mkdirSync, existsSync, symlinkSync, chmodSync, writeFileSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { collectBrowserCoverage, executeBrowserHarness, waitForBrowserModules, requiredBrowserHarnesses } from './browser.mjs'
+import { collectBrowserCoverage, executeBrowserHarness, waitForBrowserModules, requiredBrowserHarnesses, ensurePinnedImages } from './browser.mjs'
 
 function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), 'na0090-browser-'))
@@ -315,4 +315,21 @@ test('legacy dependency imports redirect to the isolated graph instead of creati
     return { exitCode: 0, timedOut: false }
   } })
   assert.equal(result.status, 'passed'); assert.equal(checked, true); assert.equal(vite.closed, true)
+})
+
+test('NA-0203: pulls only missing digest-pinned images declared by a harness', t => {
+  const root = mkdtempSync(join(tmpdir(), 'pinned-images-')); t.after(() => rmSync(root, { recursive: true, force: true }))
+  const digest = 'a'.repeat(64), other = 'b'.repeat(64)
+  const script = join(root, 'harness.mjs')
+  writeFileSync(script, `const images = { mysql: 'nodeaccess-mysql:8.4.12-1', ssh: 'lscr.io/linuxserver/openssh-server@sha256:${digest}', cached: 'example.org/team/cached@sha256:${other}' }`)
+  const calls = []
+  const present = image => image.endsWith(other)
+  const pulled = ensurePinnedImages(script, args => {
+    calls.push(args.join(' '))
+    const inspect = args[0] === 'image'
+    return { status: inspect && !present(args.at(-1)) ? 1 : 0 }
+  })
+  assert.deepEqual(pulled, [`lscr.io/linuxserver/openssh-server@sha256:${digest}`])
+  assert.ok(!calls.some(call => call.includes('nodeaccess-mysql')), 'locally built images are never pulled')
+  assert.ok(!calls.some(call => call.startsWith('pull') && call.endsWith(other)), 'cached images are not pulled again')
 })
