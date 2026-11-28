@@ -37,14 +37,21 @@ const passwords = new Map([[1, SECRET]])
 const state = {}
 let context, target, worker, popup, popupURL
 // Fixture frameworks are pinned disposable downloads, never project dependencies or extension code.
-function prepareFrameworks() {
-  const fixtures = join(run, 'frameworks'); mkdirSync(fixtures)
-  for (const name of ['react', 'react-dom']) {
-    const packed = JSON.parse(execFileSync(resolveExecutable('npm'), ['pack', `${name}@18.3.1`, '--ignore-scripts', '--json', '--pack-destination', fixtures],
-      { cwd: ROOT, encoding: 'utf8', timeout: 60000, stdio: ['ignore', 'pipe', 'pipe'] }))[0]
-    const source = execFileSync(resolveExecutable('tar'), ['-xOf', join(fixtures, packed.filename), `package/umd/${name}.production.min.js`], { encoding: 'utf8' })
+// Fetched straight from the public registry and checked against the published sha512 before use,
+// so the harness does not depend on which npm binary the runner provides.
+const FRAMEWORKS = {
+  react: 'sha512-wS+hAgJShR0KhEvPJArfuPVN1+Hz1t0Y6n5jLrGQbkb4urgPE/0Rve+1kMB1v/oWgHgm4WIcV+i7F2pTVj+2iQ==',
+  'react-dom': 'sha512-5m4nQKp+rZRb09LNH59GM4BxTh9251/ylbKIbpe7TpGxfJ+9kv6BLkLBXIjjspbgbnIBNqlI23tRnTWT0snUIw==',
+}
+async function prepareFrameworks() {
+  for (const [name, integrity] of Object.entries(FRAMEWORKS)) {
+    const response = await fetch(`https://registry.npmjs.org/${name}/-/${name}-18.3.1.tgz`, { redirect: 'error', signal: AbortSignal.timeout(60000) })
+    if (!response.ok) throw new Error(`framework download failed: ${name} ${response.status}`)
+    const tarball = Buffer.from(await response.arrayBuffer())
+    if (tarball.length > 2_000_000 || `sha512-${createHash('sha512').update(tarball).digest('base64')}` !== integrity) throw new Error(`framework integrity mismatch: ${name}`)
+    const source = execFileSync(resolveExecutable('tar'), ['-xzO', `package/umd/${name}.production.min.js`], { input: tarball, encoding: 'utf8', maxBuffer: 4_000_000 })
     frameworks.set(`/framework/${name}.js`, source)
-    ;(result.frameworks ??= {})[name] = { version: packed.version, integrity: packed.integrity }
+    ;(result.frameworks ??= {})[name] = { version: '18.3.1', integrity }
   }
   frameworks.set('/framework/vue.js', readFileSync(join(ROOT, 'node_modules/vue/dist/vue.global.prod.js'), 'utf8'))
   result.frameworks.vue = { version: JSON.parse(readFileSync(join(ROOT, 'node_modules/vue/package.json'))).version }
@@ -308,7 +315,7 @@ async function runMatrix() {
 }
 
 try {
-  prepareFrameworks()
+  await prepareFrameworks()
   const launched = await launchFixture({ root: ROOT, run, dist, result, check, route, state })
   context = state.context; worker = launched.worker; seen.id = launched.id; popupURL = launched.popupURL
   // Connect is privileged too: bootstrap through the real toolbar action on the portal,
@@ -420,6 +427,8 @@ try {
   result.status = hasAction ? 'passed' : 'blocked'
 } catch (error) {
   result.error = String(error.message ?? error).slice(0, 400)
+  // Stack frames let the sanitized CI diagnostic report the failing line (never the message).
+  console.error(error?.stack ?? error)
   if (context) result.targets = context.pages().map(page => page.url().split('?')[0])
 } finally {
   result.cleanup = true
