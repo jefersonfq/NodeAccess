@@ -1,7 +1,7 @@
 import { readFileSync, mkdirSync, openSync, closeSync, writeFileSync, rmSync, chmodSync, lstatSync, realpathSync, existsSync } from 'node:fs'
 import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { performance } from 'node:perf_hooks'
 import { createServer } from 'vite'
 import vue from '@vitejs/plugin-vue'
@@ -12,6 +12,7 @@ const { readFlowFailure } = createRequire(import.meta.url)('../frontend/sonar-fl
 const { readHarnessDiagnostic } = createRequire(import.meta.url)('./harness-diagnostics.cjs')
 const { manualPlugin } = createRequire(import.meta.url)('../manual/build.cjs')
 const { securityCenterPlugin } = createRequire(import.meta.url)('../security-center/build.cjs')
+const { resolveExecutable } = createRequire(import.meta.url)('../shared/trusted-executable.cjs')
 export const requiredBrowserHarnesses = [
   ['frontend', 'tools/frontend/sonar-frontend-review.cjs'], ['table', 'tools/sonarqube/table-review.cjs'],
   ['terminal', 'tools/frontend/terminal-experience-playwright.cjs'], ['platform', 'tools/frontend/platform-settings-playwright.cjs'],
@@ -31,6 +32,19 @@ export const requiredBrowserHarnesses = [
 ]
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
+/**
+ * NA-0203: a clean CI runner has no cached public fixture images. Pull only the digest-pinned
+ * references declared in the harness source, by that exact digest; locally built images are untouched.
+ */
+export function ensurePinnedImages(scriptFile, run = (args, timeout) => spawnSync(resolveExecutable('docker'), args, { encoding: 'utf8', timeout, stdio: ['ignore', 'pipe', 'pipe'] })) {
+  const refs = [...new Set(readFileSync(scriptFile, 'utf8').match(/[a-z0-9][a-z0-9./-]*\/[a-z0-9._-]+@sha256:[a-f0-9]{64}/g) ?? [])]
+  const pulled = []
+  for (const ref of refs) {
+    if (run(['image', 'inspect', '--format', '{{.Id}}', ref], 30_000).status === 0) continue
+    if (run(['pull', '--quiet', ref], 300_000).status === 0) pulled.push(ref)
+  }
+  return pulled
+}
 export function executeBrowserHarness(root, script, env, logfile, timeoutMs = 120_000) {
   return new Promise((resolveRun, reject) => {
     const fd = openSync(logfile, 'w', 0o600)
@@ -146,6 +160,7 @@ export async function collectBrowserCoverage({ root = projectRoot, env = process
       if (name === 'flows' || name === 'terminal') rmSync(join(directory, 'report.json'), { force: true })
       // This additional lab builds an isolated backend and provisions disposable
       // database/SSH containers. Existing browser deadlines remain unchanged.
+      if (name === 'vault-site-terminal') ensurePinnedImages(join(root, script))
       const timeoutMs = name === 'vault-site-terminal' ? 600_000 : 120_000
       const run = await execute(root, script, childEnv, join(output, `${name}.log`), timeoutMs)
       const failure = name === 'flows' && (run.exitCode !== 0 || run.timedOut) ? readFlowFailure(directory) : undefined
