@@ -37,7 +37,10 @@ const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
  * references declared in the harness source, by that exact digest; locally built images are untouched.
  */
 export function ensurePinnedImages(scriptFile, run = (args, timeout) => spawnSync(resolveExecutable('docker'), args, { encoding: 'utf8', timeout, stdio: ['ignore', 'pipe', 'pipe'] })) {
-  const refs = [...new Set(readFileSync(scriptFile, 'utf8').match(/[a-z0-9][a-z0-9./-]*\/[a-z0-9._-]+@sha256:[a-f0-9]{64}/g) ?? [])]
+  // Quoted references only; the class excludes '@' so matching stays linear (no backtracking).
+  let source
+  try { source = readFileSync(scriptFile, 'utf8') } catch { return [] } // the harness itself reports a missing script
+  const refs = [...new Set([...source.matchAll(/'([^'\s@]+@sha256:[a-f0-9]{64})'/g)].map(match => match[1]).filter(ref => ref.includes('/')))]
   const pulled = []
   for (const ref of refs) {
     if (run(['image', 'inspect', '--format', '{{.Id}}', ref], 30_000).status === 0) continue

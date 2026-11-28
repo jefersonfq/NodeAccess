@@ -100,6 +100,10 @@ Roadmap consolidado em Revisões 43 nesta interação. Triagem OpenSSL continua 
 
 ## Diário de interações
 
+### 2026-11-28T11:10:00-03:00 — PRs empilhados integrados e correções do coletor
+
+Usuário fez pelo GitHub o merge de #94 em NA-0206 e de #93 em NA-0203 (2026-11-28T13:16Z); a branch do #92 passa a conter NA-0203, NA-0206 e NA-0207. CI do #94 apontou duas regressões minhas em `ensurePinnedImages`: regra Sonar `javascript:S8786` (backtracking na regex) e quebra dos testes do coletor quando o script do harness não existe. Regex trocada por captura entre aspas com classe sem `@` (linear); leitura tolerante (sem download se o script não existir). Ran: `browser.test.mjs` 49 PASS. Planned: `validate:sonar` local no SHA limpo e CI do #92. Pendência de processo: `change-governance` do #92 não aceita commits de outros Change IDs nem merges do GitHub; decisão do usuário.
+
 ### 2026-11-28T10:20:00-03:00 — Quarto ciclo de CI: vault-site-terminal
 
 `vault-sites` passou no CI (hipótese do `npm` confirmada). Próxima falha: `vault-site-terminal`, linha 36 (wrapper de `docker`). O harness inspeciona todas as imagens antes de iniciar; no runner limpo a imagem pública do OpenSSH (fixada por digest) nunca tinha sido baixada. `tools/coverage/browser.mjs` ganhou `ensurePinnedImages`: lê do script do harness só referências `@sha256:` e baixa as ausentes por esse digest exato; imagens construídas localmente continuam exigidas (falha fechada). Harness e workflows não foram alterados (evita revalidar fixture do Gitleaks e revisão do controle `quality`). Usuário autorizou o merge após CI verde, antes da homologação humana. Ran: teste unitário 1 PASS, diagnóstico 21 PASS, download real de imagem descartável fixada por digest PASS.
