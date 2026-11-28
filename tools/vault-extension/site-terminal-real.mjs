@@ -90,8 +90,8 @@ function buildBackend() {
   if (cache?.sourceHash === sourceHash && outputs.every(existsSync) && cache.outputHash === treeHash(outputs)) {
     report.backendBuild = { ...cache, reused: true }; return
   }
-  writeFileSync(join(OUT, 'build-shared.log'), run('npm', ['run', 'build', '-w', 'packages/shared']))
-  writeFileSync(join(OUT, 'build-backend.log'), run('npm', ['run', 'build', '-w', 'apps/backend']))
+  writeFileSync(join(OUT, 'build-shared.log'), execFileSync(process.execPath, [join(ROOT, 'node_modules/typescript/bin/tsc'), '-p', join(ROOT, 'packages/shared/tsconfig.json')], { cwd: ROOT, encoding: 'utf8', timeout: 180000, maxBuffer: 16 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] })) // same as the workspace build script; no npm binary from PATH
+  writeFileSync(join(OUT, 'build-backend.log'), execFileSync(process.execPath, [join(ROOT, 'node_modules/typescript/bin/tsc'), '-p', join(ROOT, 'apps/backend/tsconfig.json')], { cwd: ROOT, encoding: 'utf8', timeout: 180000, maxBuffer: 16 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] }))
   cache = { sourceHash, outputHash: treeHash(outputs) }
   writeFileSync(cacheFile, JSON.stringify(cache)); report.backendBuild = { ...cache, reused: false }
 }

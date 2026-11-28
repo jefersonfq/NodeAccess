@@ -100,6 +100,10 @@ Roadmap consolidado em Revisões 43 nesta interação. Triagem OpenSSL continua 
 
 ## Diário de interações
 
+### 2026-11-28T14:20:00-03:00 — vault-site-terminal sem npm do runner
+
+CI do #92 (`a8438d1ce`): Vitest, Node/TLS, `vault-sites` e comparação Sonar PASS; restou `vault-site-terminal` (wrapper linha 36) e, por consequência, cobertura nova 75,2%. Mesma causa do `vault-sites`: `buildBackend()` chamava `npm` pelo `resolveExecutable`, que recusa o npm do toolcache e não tenta o próximo do PATH. Trocado por `tsc -p` direto com `process.execPath` (os scripts `build` são exatamente isso; TypeScript só existe na raiz), mantendo 441 linhas e a linha 240 da fixture idêntica. Revisão independente PASS_WITH_WARNINGS; aviso de `maxBuffer`/`stdio` incorporado. Fixture do Gitleaks atualizada só no `fileSha256` com nota. Ran: harness real com build do zero 13 PASS duas vezes, cleanup; `scan-local` Gitleaks 43/43 e Semgrep 0.
+
 ### 2026-11-28T11:10:00-03:00 — PRs empilhados integrados e correções do coletor
 
 Usuário fez pelo GitHub o merge de #94 em NA-0206 e de #93 em NA-0203 (2026-11-28T13:16Z); a branch do #92 passa a conter NA-0203, NA-0206 e NA-0207. CI do #94 apontou duas regressões minhas em `ensurePinnedImages`: regra Sonar `javascript:S8786` (backtracking na regex) e quebra dos testes do coletor quando o script do harness não existe. Regex trocada por captura entre aspas com classe sem `@` (linear); leitura tolerante (sem download se o script não existir). Ran: `browser.test.mjs` 49 PASS. Planned: `validate:sonar` local no SHA limpo e CI do #92. Pendência de processo: `change-governance` do #92 não aceita commits de outros Change IDs nem merges do GitHub; decisão do usuário.
