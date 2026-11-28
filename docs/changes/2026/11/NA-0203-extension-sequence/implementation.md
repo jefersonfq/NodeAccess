@@ -100,6 +100,10 @@ Roadmap consolidado em Revisões 43 nesta interação. Triagem OpenSSL continua 
 
 ## Diário de interações
 
+### 2026-11-28T09:30:00-03:00 — Terceiro ciclo de CI: vault-sites
+
+Duplicação resolvida (gate OK em #93/#94). CI passou a nomear o harness: `vault-sites` falha só no runner, sem diagnóstico porque `harness-diagnostics.cjs` não conhecia os scripts do NA-0203 e o harness não imprimia a pilha. Hipótese principal: era o único harness que resolvia `npm` pelo `resolveExecutable` (toolcache do runner). React/ReactDOM 18.3.1 passam a ser baixados por `fetch` do registro público com sha512 fixado (conferido com o registro e com execuções anteriores) e extraídos pelo `tar` do sistema. Lista de diagnóstico ampliada; harness imprime a pilha (o sanitizador só extrai linha/coluna). `ha` falhou uma vez no #92 sem mudança relacionada; observar no próximo ciclo. Ran: `sites-smoke` 99 PASS no navegador real; testes de diagnóstico 29 PASS.
+
 ### 2026-11-27T19:10:00-03:00 — Segundo ciclo de CI: diagnóstico, duplicação e triagem de imagens
 
 CI remoto: `sonar-real` parava no primeiro harness novo sem diagnóstico porque `tools/sonarqube/ci-coverage-diagnostics.mjs` só aceitava os 11 harnesses anteriores; lista ampliada para os 17, com teste que a compara com `requiredBrowserHarnesses`. Quality Gate do PR #92 (base master) acusou duplicação nova de 3,76% (> 3%): `sites-smoke.mjs` e `adoption-smoke.mjs` repetiam ~230 linhas. Blocos comuns extraídos para `tools/vault-extension/smoke-kit.mjs` (API sintética, JWE, popup real, lançamento Chromium/Xvfb), comportamento preservado; diferenças viram parâmetros. Única mudança observável: no adoption, a liberação de usuário passa a ser validada por schema e contada, como no sites. `upgrade-restore`: imagem Redis agora com OpenSSL 3.5.9-r2; espelhados sem alteração os arquivos de triagem já revisados em NA-0206 (`6f956b2a0`, `release-image-review.md`). Ran: `sites-smoke` 99 checks PASS e `adoption-smoke` 39 checks PASS no navegador real, cleanup; testes do sanitizador 21 PASS; políticas de imagem 337 PASS. Nenhum bloco ≥8 linhas restante entre os dois harnesses.
