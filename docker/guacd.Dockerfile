@@ -3,7 +3,7 @@
 ARG BASE=alpine:3.24.3@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a
 FROM ${BASE} AS build
 RUN sed -i s/dl-cdn.alpinelinux.org/dl-4.alpinelinux.org/g /etc/apk/repositories && apk add --no-cache \
-    "zlib-dev>=1.4-r0" build-base autoconf automake libtool pkgconf cairo-dev cunit-dev freerdp-dev=3.32.2-r0 \
+    "zlib-dev>=1.4-r0" build-base autoconf automake libtool pkgconf cairo-dev cunit-dev freerdp-dev=3.33.1-r0 \
     libjpeg-turbo-dev libpng-dev libwebp-dev libvncserver-dev=0.9.15-r0 openssl-dev=3.5.9-r1 \
     pango-dev libssh2-dev libwebsockets-dev pulseaudio-dev util-linux-dev
 ADD --checksum=sha256:8bc45675da96d7b6f39728160181e3d4ff3c08f460f6d26de5805b642bf13f2b https://downloads.apache.org/guacamole/1.6.0/source/guacamole-server-1.6.0.tar.gz /tmp/guacamole-server.tar.gz
@@ -18,13 +18,13 @@ FROM ${BASE}
 RUN sed -i s/dl-cdn.alpinelinux.org/dl-4.alpinelinux.org/g /etc/apk/repositories
 COPY --from=build /opt/guacamole /opt/guacamole
 COPY --from=build /usr/lib/freerdp3/*guac*.so /usr/lib/freerdp3/
-RUN apk add --no-cache "zlib>=1.4-r0" "libssl3>=3.5.9-r1" "libcrypto3>=3.5.9-r1" freerdp-libs=3.32.2-r0 ca-certificates font-noto-cjk ghostscript netcat-openbsd shadow terminus-font ttf-dejavu ttf-liberation util-linux-login && \
+RUN apk add --no-cache "zlib>=1.4-r0" "libssl3>=3.5.9-r1" "libcrypto3>=3.5.9-r1" freerdp-libs=3.33.1-r0 ca-certificates font-noto-cjk ghostscript netcat-openbsd shadow terminus-font ttf-dejavu ttf-liberation util-linux-login && \
     xargs apk add --no-cache < /opt/guacamole/DEPENDENCIES && \
     groupadd --gid 1000 guacd && useradd --system --create-home --shell /sbin/nologin --uid 1000 --gid 1000 guacd
 ADD --checksum=sha256:e9d92102c6537a036cc3f4e27f97fe860f944f3b26565d9991bfdbe21c2a4caa https://dl-4.alpinelinux.org/alpine/edge/main/x86_64/alsa-lib-1.2.16.1-r0.apk /tmp/alsa-lib-1.2.16.1-r0.apk
 # Official stable GLib release fixes CVE-2026-58016; keep edge scoped to this APK.
-ADD --checksum=sha256:8d48e2c7f088607dae754001ad45bf3017a67615ca3213a7206e21b9eda4a2f3 https://dl-cdn.alpinelinux.org/alpine/edge/main/x86_64/glib-2.90.1-r0.apk /tmp/glib-2.90.1-r0.apk
-RUN apk add --no-cache /tmp/alsa-lib-1.2.16.1-r0.apk /tmp/glib-2.90.1-r0.apk && rm /tmp/alsa-lib-1.2.16.1-r0.apk /tmp/glib-2.90.1-r0.apk
+ADD --checksum=sha256:5a41e523a576a8da396dc083ffeb2125320c27975058024845e5fd67403a27e5 https://dl-cdn.alpinelinux.org/alpine/edge/main/x86_64/glib-2.90.2-r0.apk /tmp/glib-2.90.2-r0.apk
+RUN apk add --no-cache /tmp/alsa-lib-1.2.16.1-r0.apk /tmp/glib-2.90.2-r0.apk && rm /tmp/alsa-lib-1.2.16.1-r0.apk /tmp/glib-2.90.2-r0.apk
 # SQLite 3.54.1 fixes the reviewed FTS5/session memory errors; pin only this APK.
 ADD --checksum=sha256:5dfd76936e795efd988d6bad4949b8d20c410d6dc9dd256da884111f668f3915 https://dl-4.alpinelinux.org/alpine/edge/main/x86_64/sqlite-libs-3.54.1-r0.apk /tmp/sqlite-libs-3.54.1-r0.apk
 RUN apk add --no-cache /tmp/sqlite-libs-3.54.1-r0.apk && rm /tmp/sqlite-libs-3.54.1-r0.apk && test ! -e /usr/bin/sqlite3
