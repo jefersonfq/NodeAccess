@@ -4,6 +4,8 @@
 
 Capítulo Hosts: passo 1 passa a citar o **Usuário RDP** opcional (com usuário e senha a sessão entra direto; sem usuário, aparece a tela de login do servidor) e o passo 5 deixa de afirmar que a sessão gráfica no navegador não existe. Texto aprovado pelo usuário em 30/11/2026; `reviewedAt`/`reviewedSourceHash` atualizados depois da aprovação. Ran: `test:manual` 3+18 PASS e `manual:check-reviewed` PASS. Skipped: `manual:capture` (as cinco capturas demonstrativas não exibem o formulário RDP alterado). Manual: reteste de RDP/VNC pelo usuário após publicação.
 
+Revalidação sem impacto no procedimento (mesmo dia): o campo **Usuário RDP** passou para o componente `HostRdpUserField.vue` com os mesmos textos e comportamento; texto do capítulo inalterado. Hash de revisão atualizado com autorização do usuário para este assunto; `manual:check-reviewed` PASS.
+
 ## Revalidação de 24/11/2026 — NA-0201 / itens pessoais na extensão
 
 Capítulo Hosts documenta cadastro pessoal, edição de metadados sem revelar a senha, substituição explícita do valor, gerador, importação PEM sem exportação e recuperação de erros. Corrigida a descrição antiga que limitava revelar/copiar ao portal. Mapeadas fontes da extensão no manifesto. Testes do manual: 2 Node +18 Vitest PASS. Chromium da extensão: 44 verificações PASS; formulário real inspecionado em captura clara, sem overflow. `manual:capture` PASS no frontend isolado 5174, versão esperada NA-0201: cinco capítulos, mobile, busca, ajuda sem reconexão, erros/recuperação, 60 estados de compartilhamento e dois ciclos de tenant. Cinco capturas regeneradas e inspecionadas: controles legíveis, dados fictícios e enquadramento preservado; demais procedimentos revalidados sem alteração funcional.

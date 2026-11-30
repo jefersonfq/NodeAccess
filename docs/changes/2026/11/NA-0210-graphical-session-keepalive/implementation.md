@@ -33,3 +33,7 @@ Usuário aprovou o texto do manual e autorizou atualizar a revisão e encaminhar
 ### 2026-11-30T13:10:00-03:00 — Travas de revisão revalidadas
 
 CI do #98 e Sonar local falharam por revisão desatualizada do controle `connections` (fonte `host.service.ts`), que quebra o build do frontend, e por três fixtures do Gitleaks (hash de `host.service.test.ts`; linhas dos exemplos PEM deslocadas +3 nos locales). Revisão independente: A PASS (mudança não toca verificação de chave, bastion, SFTP nem túneis) e B PASS (conteúdo marcado idêntico). Atualizados só hash/linha/nota das fixtures e `sourceHash`/`sourceRevision`/`reviewedAt` do controle. Ran: `build.test.cjs` 9 PASS, catálogo carrega, `scan-local` Gitleaks 43/43 e Semgrep 0, build do frontend e `manual:check-reviewed` PASS.
+
+### 2026-11-30T13:00:00-03:00 — Cobertura de código novo
+
+Sonar local: cobertura nova 37,5% (views sem teste) e scanner bloqueado por cache do Grype com dono root (corrigido). Lógica nova extraída para peças testáveis: `useGuacdKeepAlive` (para sozinho ao desmontar), `useTransientVisibility`, `resolveGuacdErrorMessage`, componente `HostRdpUserField.vue` e `graphicalHostUser`; as views só chamam. Testes novos: composables 4, componente/helper 3, serviço +2. Ran: typecheck, `lint:changed`, Vitest 1165 PASS (hosts, graphical, services, composables, components), build do frontend; capítulo Hosts revalidado sem mudança de procedimento.

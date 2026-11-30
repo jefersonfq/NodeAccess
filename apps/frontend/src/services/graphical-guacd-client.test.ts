@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   GuacdClipboardStreamDecoder,
   GuacdDisplayCommandDecoder,
@@ -13,6 +13,7 @@ import {
   encodeGuacdNop,
   GUACD_KEEPALIVE_INTERVAL_MS,
   guacdStatusMessageKey,
+  resolveGuacdErrorMessage,
   keysymFromKeyboardEvent,
   startGuacdKeepAlive,
   resolveGuacdDisplayMetrics,
@@ -306,5 +307,26 @@ describe('NA-0210 guacd keep-alive and status messages', () => {
     expect(guacdStatusMessageKey('999')).toBeNull()
     expect(guacdStatusMessageKey(undefined)).toBeNull()
     expect(guacdStatusMessageKey('abc')).toBeNull()
+  })
+})
+
+describe('NA-0210 guacd error messages and default timers', () => {
+  it('prefers credential retry, then a known status, then the raw message', () => {
+    expect(resolveGuacdErrorMessage(['Aborted. See logs.', '776'], true, 'x')).toEqual({ key: 'rdpCredentialsRequired' })
+    expect(resolveGuacdErrorMessage(['Aborted. See logs.', '776'], false, 'x')).toEqual({ key: 'clientTimeout' })
+    expect(resolveGuacdErrorMessage(['Algo novo', '512'], false, 'x')).toEqual({ key: 'remoteProtocol', params: { message: 'Algo novo' } })
+    expect(resolveGuacdErrorMessage([], false, 'gateway')).toEqual({ key: 'remoteProtocol', params: { message: 'gateway' } })
+  })
+
+  it('uses the global timers by default', () => {
+    vi.useFakeTimers()
+    try {
+      const sent: string[] = []
+      const stop = startGuacdKeepAlive(data => sent.push(data))
+      vi.advanceTimersByTime(10_000)
+      stop()
+      vi.advanceTimersByTime(10_000)
+      expect(sent).toEqual(['3.nop;', '3.nop;'])
+    } finally { vi.useRealTimers() }
   })
 })

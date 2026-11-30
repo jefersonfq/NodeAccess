@@ -7,6 +7,8 @@ import TrialResourcesPanel from '@/components/TrialResourcesPanel.vue'
 import { duplicateHostDraft } from '@/services/host-duplicate'
 import { hostFolderBreadcrumb } from '@/utils/host-folder-breadcrumb'
 import HostFormTabNav from '@/components/HostFormTabNav.vue'
+import HostRdpUserField from '@/components/HostRdpUserField.vue'
+import { graphicalHostUser } from '@/services/host-credentials'
 import type { HostFormTab } from '@/types/host-form'
 import ManualLink from '@/components/manual/ManualLink.vue'
 import { useManualStore } from '@/stores/manual'
@@ -4103,7 +4105,7 @@ async function submitHost(): Promise<void> {
       delete payload.bastionId
     } else if (!usesSshCredentials(payload.accessProtocol)) {
       // NA-0210: RDP keeps an optional user for the remote login; other graphical protocols have none.
-      payload.sshUser = payload.accessProtocol === 'rdp' ? payload.sshUser.trim() : ''
+      payload.sshUser = graphicalHostUser(payload.accessProtocol, payload.sshUser)
       payload.authType = 'password'
       delete payload.pemKeyId
       delete payload.onePasswordRef
@@ -7358,23 +7360,11 @@ const showImport = ref(false)
                   @input="resetTestResult"
                 />
               </NFormItem>
-              <!-- NA-0210: RDP sends this user to the remote server; the gateway reads host.sshUser. -->
-              <NFormItem
+              <HostRdpUserField
                 v-if="form.accessProtocol === 'rdp'"
-                :label="$t('hosts.form.rdpUser')"
-              >
-                <NInput
-                  v-model:value="form.sshUser"
-                  :input-props="{ id: 'host-form-rdp-user', 'aria-label': $t('hosts.form.rdpUser'), 'aria-describedby': 'host-form-rdp-user-hint' }"
-                  :placeholder="$t('hosts.form.rdpUserPlaceholder')"
-                  autocomplete="off"
-                  name="rdp-user"
-                  @input="resetTestResult"
-                />
-                <template #feedback>
-                  <span id="host-form-rdp-user-hint">{{ $t('hosts.form.rdpUserHint') }}</span>
-                </template>
-              </NFormItem>
+                v-model="form.sshUser"
+                @input="resetTestResult"
+              />
               <NFormItem
                 v-if="isSshHostForm"
                 :label="$t('hosts.form.authType')"

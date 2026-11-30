@@ -40,11 +40,12 @@ import {
   encodeGuacdKey,
   encodeGuacdMouse,
   encodeGuacdSize,
-  guacdStatusMessageKey,
   keysymFromKeyboardEvent,
-  startGuacdKeepAlive,
+  resolveGuacdErrorMessage,
   resolveGuacdDisplayMetrics,
 } from '@/services/graphical-guacd-client'
+import { useGuacdKeepAlive } from '@/composables/useGuacdKeepAlive'
+import { useTransientVisibility } from '@/composables/useTransientVisibility'
 
 type GraphicalSessionStatus = 'loading' | 'connecting' | 'pending' | 'connected' | 'disconnecting' | 'closed' | 'not-applicable' | 'error'
 type RdpCredentialMode = 'remote-login' | 'session'
@@ -169,10 +170,10 @@ const sessionRootRef = ref<HTMLElement | null>(null)
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 const keyboardReturnRef = ref<HTMLButtonElement | null>(null)
 const canvasFocused = ref(false)
-// NA-0210: the keyboard hint is shown briefly on focus, then kept only for assistive technology.
-const keyboardHintVisible = ref(false)
-let keyboardHintTimer: number | null = null
-const KEYBOARD_HINT_VISIBLE_MS = 6000
+// NA-0210: keyboard hint shown briefly on focus, then kept only for assistive technology.
+const keyboardHintVisible = useTransientVisibility(() => canvasFocused.value && status.value === 'connected', 6000)
+// NA-0210: guacd drops a silent user after ~15 s; send nop keep-alive while connected.
+const guacdKeepAlive = useGuacdKeepAlive(sendGuacd)
 const localKeyboardMode = ref(false)
 const keyboardHintId = useId()
 const pressedRemoteKeys = new Set<number>()
@@ -186,7 +187,6 @@ const layerOpacities = new Map<string, number>()
 const layerClips = new Map<string, { x: number; y: number; width: number; height: number } | null>()
 const unknownDisplayOpcodeCounts = ref<Record<string, number>>({})
 let ws: WebSocket | null = null
-let stopKeepAlive: (() => void) | null = null
 let resizeObserver: ResizeObserver | null = null
 let resizeDebounceTimer: number | null = null
 let renderQueue = Promise.resolve()
@@ -447,13 +447,8 @@ async function refreshTokenIfNeeded(): Promise<boolean> {
   return ok
 }
 
-function stopGuacdKeepAlive(): void {
-  stopKeepAlive?.()
-  stopKeepAlive = null
-}
-
 function closeSocket(): void {
-  stopGuacdKeepAlive()
+  guacdKeepAlive.stop()
   releaseRemoteKeys()
   clearRdpActivationWakeups()
   ws?.close(1000)
@@ -1396,12 +1391,8 @@ function handleGuacdError(args: string[]): void {
 
   clearRemoteVideoFallback()
   status.value = 'error'
-  const statusKey = guacdStatusMessageKey(args[1])
-  errorMessage.value = canRetryWithCredentials
-    ? t('graphicalSession.errors.rdpCredentialsRequired')
-    : statusKey
-      ? t(`graphicalSession.errors.${statusKey}`)
-      : t('graphicalSession.errors.remoteProtocol', { message: remoteMessage })
+  const message = resolveGuacdErrorMessage(args, canRetryWithCredentials, remoteMessage)
+  errorMessage.value = t(`graphicalSession.errors.${message.key}`, message.params ?? {})
   setRemoteVideoMessage(errorMessage.value)
   remoteVideoCredentialFallback.value = canRetryWithCredentials
   drawDisplayPlaceholder()
@@ -1485,8 +1476,7 @@ async function openGatewaySocket(currentHost: HostPublic, credentialMode: RdpCre
     if (msg.type === 'graphical_gateway_connected') {
       gatewayMessage.value = msg
       status.value = 'connected'
-      stopGuacdKeepAlive()
-      stopKeepAlive = startGuacdKeepAlive(sendGuacd)
+      guacdKeepAlive.start()
       emit('connected', msg.hostName)
       emit('session-change', msg.sessionId ?? null)
       debugGraphical('gateway-connected', { sessionId: msg.sessionId, protocol: msg.protocol })
@@ -1600,7 +1590,7 @@ async function openGatewaySocket(currentHost: HostPublic, credentialMode: RdpCre
 
   ws.onclose = (): void => {
     if (ws !== currentWs) return
-    stopGuacdKeepAlive()
+    guacdKeepAlive.stop()
     clearDisconnectFallback()
     clearRemoteVideoFallback()
     socketClosed.value = true
@@ -1696,16 +1686,6 @@ function backToHosts(): void {
 }
 
 watch(hostId, () => { void loadSession() }, { immediate: true })
-watch(() => canvasFocused.value && status.value === 'connected', (active) => {
-  if (keyboardHintTimer !== null) window.clearTimeout(keyboardHintTimer)
-  keyboardHintTimer = null
-  keyboardHintVisible.value = active
-  if (!active) return
-  keyboardHintTimer = window.setTimeout(() => {
-    keyboardHintVisible.value = false
-    keyboardHintTimer = null
-  }, KEYBOARD_HINT_VISIBLE_MS)
-})
 watch(status, (nextStatus) => {
   emit('status-change', nextStatus)
   if (nextStatus === 'closed') emit('remote-closed')
@@ -1732,8 +1712,6 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
-  stopGuacdKeepAlive()
-  if (keyboardHintTimer !== null) window.clearTimeout(keyboardHintTimer)
   clearPendingMouseMove()
   document.removeEventListener('fullscreenchange', handleFullscreenChange)
   clearDisconnectFallback()

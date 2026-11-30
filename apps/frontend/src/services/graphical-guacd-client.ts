@@ -327,6 +327,17 @@ export function guacdStatusMessageKey(statusCode: string | undefined): string | 
   return Number.isInteger(code) ? GUACD_STATUS_MESSAGE_KEYS[code] ?? null : null
 }
 
+/** Chooses the i18n message (key under graphicalSession.errors) for a guacd `error` instruction. */
+export function resolveGuacdErrorMessage(args: string[], canRetryWithCredentials: boolean, fallbackMessage: string): {
+  key: string
+  params?: Record<string, string>
+} {
+  if (canRetryWithCredentials) return { key: 'rdpCredentialsRequired' }
+  const statusKey = guacdStatusMessageKey(args[1])
+  if (statusKey) return { key: statusKey }
+  return { key: 'remoteProtocol', params: { message: args[0]?.trim() || fallbackMessage } }
+}
+
 export interface GuacdDisplayMetrics {
   width: number
   height: number
