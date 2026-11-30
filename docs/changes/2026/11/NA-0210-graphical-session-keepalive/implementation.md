@@ -41,3 +41,7 @@ Sonar local: cobertura nova 37,5% (views sem teste) e scanner bloqueado por cach
 ### 2026-11-30T13:40:00-03:00 — Gate Sonar
 
 Sonar local: gate com cobertura nova 84,4% no servidor, mas 77,7% no diff e 1 violação (`typescript:S7737`, objeto literal como padrão de parâmetro). Temporizadores padrão viraram constante do módulo; o keep-alive passa a seguir o estado `connected` sozinho (sem chamadas espalhadas na view); mensagem de erro em uma chamada (`formatGuacdError`). Ran: 37 testes dos arquivos afetados, typecheck e `lint:changed` PASS.
+
+### 2026-11-30T14:20:00-03:00 — Falsos positivos revisados realinhados
+
+Gate OK (84,5%, 0 violações), mas `REVIEW_SOURCE_CHANGED`: SQ-0246 (HostsView) e SQ-0240 (GraphicalSessionView) presos ao hash dos arquivos. Sonar confirma mesmo hash de trecho; revisão independente PASS_WITH_WARNINGS (texto idêntico, deslocamento só por inserções, justificativas válidas). Atualizados faixa e `sourceSha256`; justificativa em `docs/sonarqube/validation-NA-0210.md`. Pausa de escrita da sessão NA-0208 no checkout coordenada e encerrada.
