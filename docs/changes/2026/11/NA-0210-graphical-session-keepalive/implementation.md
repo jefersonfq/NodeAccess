@@ -18,7 +18,7 @@ Reverter o PR; sem migração.
 
 ## Pendências
 
-Sonar, CI, publicação e reteste do usuário em produção. Colar com botão direito fica como proposta separada.
+Deploy na VPS bloqueado até o MSI do agente ser regenerado e assinado (material privado não localizado; padrão no NA-0211). Alternativa: publicar só o frontend. Reteste do usuário em produção e remoção do container de teste NA-0209. Colar com botão direito fica como proposta separada.
 
 ## Diário de interações
 
@@ -45,3 +45,7 @@ Sonar local: gate com cobertura nova 84,4% no servidor, mas 77,7% no diff e 1 vi
 ### 2026-11-30T14:20:00-03:00 — Falsos positivos revisados realinhados
 
 Gate OK (84,5%, 0 violações), mas `REVIEW_SOURCE_CHANGED`: SQ-0246 (HostsView) e SQ-0240 (GraphicalSessionView) presos ao hash dos arquivos. Sonar confirma mesmo hash de trecho; revisão independente PASS_WITH_WARNINGS (texto idêntico, deslocamento só por inserções, justificativas válidas). Atualizados faixa e `sourceSha256`; justificativa em `docs/sonarqube/validation-NA-0210.md`. Pausa de escrita da sessão NA-0208 no checkout coordenada e encerrada.
+
+### 2026-11-30T15:30:00-03:00 — Merge e bloqueio do deploy completo
+
+CI do PR #98 verde em `9670bc9a9`; merge commit `f85f63554b54a9806ac6d91ed2f125e45a05fc0d` (MERGED, MASTER_SYNCED). Build do backend recusado por `validate-agents` (artefatos Windows desatualizados desde NA-0206); imagem do frontend `2.2.0-na0210.1` construída localmente. Material de assinatura não localizado; padrão e decisão tratados no NA-0211. Deploy pendente.

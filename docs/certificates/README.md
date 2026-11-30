@@ -30,6 +30,7 @@ Get-FileHash .\nodeaccess-publisher.cer -Algorithm SHA256
 Get-AuthenticodeSignature .\nodeaccess-agent-windows-x64.msi
 ```
 
-Consulte também `docs/OPERATIONS-agent-windows-installer.md`. Material privado
+Consulte também `docs/OPERATIONS-agent-windows-installer.md` e o padrão de
+assinatura em `docs/OPERATIONS-agent-signing-standard.md`. Material privado
 permanece no armazenamento restrito do responsável pela release e não deve ser
 copiado para usuários, sites, imagem Docker ou pacote de distribuição.

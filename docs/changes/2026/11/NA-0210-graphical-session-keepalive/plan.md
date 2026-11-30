@@ -2,7 +2,7 @@
 change_id: NA-0210
 title: Sessão gráfica estável (keep-alive guacd), usuário RDP no cadastro e mensagens claras
 type: fix
-status: in-development
+status: merged
 created_at: 2026-11-30T11:50:00-03:00
 base_branch: master
 base_sha: 903beac0200ba36606aeea8ba5300128c0cc3555
