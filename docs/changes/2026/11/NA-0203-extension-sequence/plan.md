@@ -2,7 +2,7 @@
 change_id: NA-0203
 title: Diagnóstico do cofre e sequência E4, sites e E7
 type: feature
-status: in-development
+status: merged
 created_at: 2026-11-24T17:24:32-03:00
 base_branch: master
 base_sha: 9d2fc71768a0e7aee34a6495e4ec11eceb338076
@@ -143,3 +143,7 @@ Hosts/diagnóstico podem ser desabilitados removendo a superfície de leitura. M
 - Decisão: GO_WITH_RISKS para o programa e regras acima; priorizar redução de fricção sem reduzir segurança.
 - Usuário confirmou em 2026-11-24 a proposta E4 e a reutilização do acesso existente aos hosts. Não há pergunta de ACL pendente; migração de permissões do portal requer análise de compatibilidade antes da implementação.
 - A skill lifecycle exige aprovação de mudanças materiais. Este documento torna as mudanças de ACL/fluxo de credenciais concretas para decisão; não concede commit, publicação, habilitação com senhas reais ou dispensa de gates.
+
+## Encerramento — 2026-11-30
+
+Integrada ao `master` pelo PR #95 (merge `29b930462`), consolidação de NA-0203, NA-0204, NA-0205, NA-0206 e NA-0207 com árvore idêntica à validada no `4383b726f` (todos os checks obrigatórios PASS; Sonar real: cobertura nova 86,2%, duplicação 0,05%, 0 violações, 17 harnesses). PRs #92 (fechado, substituído), #93 e #94 (merge empilhado). `master` local sincronizado. Merge antes da homologação humana por decisão do responsável; homologação (roteiro NA-0207), pentest do preenchimento e ensaio de restauração continuam pendentes. `upgrade-restore` (não obrigatório) falha por rotação de pacotes do Alpine no guacd, sem relação com esta entrega; tratado em NA-0209.

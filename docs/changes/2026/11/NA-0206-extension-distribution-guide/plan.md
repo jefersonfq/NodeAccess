@@ -2,11 +2,11 @@
 change_id: NA-0206
 title: Consolidar o cofre e distribuir a extensão na VPS existente
 type: release
-status: in-homologation
+status: merged
 created_at: 2026-11-26T13:50:46-03:00
 base_branch: master
-base_sha: 9d2fc71768a0e7aee34a6495e4ec11eceb338076
-branch: release/NA-0206-20261129-vault-consolidation
+base_sha: 29b9304629529f7bec4cdec0350f97c7e99fe9c7
+branch: docs/NA-0206-20261130-closure
 owner: codex
 planner: codex
 risk: high
@@ -93,3 +93,7 @@ Usuário autorizou explicitamente as duas contas gestoras após a atualização;
 ## Consolidação para o master — 2026-11-29
 
 Os PRs empilhados #94 (NA-0207) e #93 (NA-0206) foram integrados pelo responsável na branch do NA-0203 (#92). O #92 passou em todos os checks técnicos no SHA `4383b726f` (Sonar real: cobertura nova 86,2%, duplicação 0,05%, 0 violações, 17 harnesses), mas não satisfaz `change-governance`, exigido pelo ruleset do master, por conter commits de três Change IDs e merges do GitHub. Por decisão do usuário, esta branch parte do `master` (`9d2fc71`) com um único commit NA-0206 cuja árvore é idêntica à do `4383b726f`, mais este registro. Consolida NA-0203 (`docs/changes/2026/11/NA-0203-extension-sequence/plan.md`), NA-0204, NA-0205 e NA-0207 (`docs/changes/2026/11/NA-0207-extension-manifest-description/plan.md`). Histórico detalhado preservado em `feature/NA-0203-20261124-vault-diagnostics`. Sem bypass de ruleset; base e branch acima atualizadas para esta consolidação.
+
+## Encerramento — 2026-11-30
+
+Integrada ao `master` pelo PR #95 (merge `29b930462`), consolidação de NA-0203, NA-0204, NA-0205, NA-0206 e NA-0207 com árvore idêntica à validada no `4383b726f` (todos os checks obrigatórios PASS; Sonar real: cobertura nova 86,2%, duplicação 0,05%, 0 violações, 17 harnesses). PRs #92 (fechado, substituído), #93 e #94 (merge empilhado). `master` local sincronizado. Merge antes da homologação humana por decisão do responsável; homologação (roteiro NA-0207), pentest do preenchimento e ensaio de restauração continuam pendentes. `upgrade-restore` (não obrigatório) falha por rotação de pacotes do Alpine no guacd, sem relação com esta entrega; tratado em NA-0209.

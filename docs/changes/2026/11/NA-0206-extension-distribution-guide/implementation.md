@@ -48,6 +48,10 @@ Gitleaks: dois blocos de fixtures dos locales foram comparados integralmente com
 
 ## Diário de interações
 
+### 2026-11-30T09:50:00-03:00 — Merge no master e registro de encerramento
+
+PR #95 integrado (merge `29b930462`) com todos os checks obrigatórios PASS; `upgrade-restore` (não obrigatório) falhou por rotação de pacotes do Alpine no guacd (GLib edge 2.90.1 retirado, FreeRDP 3.32.2 fora do 3.24), igual no master; patch inicial do GLib guardado em `.tmp/NA-0207/guacd-glib-2.90.2.patch` para NA-0209. #92 fechado como substituído; `master` local sincronizado. Esta branch registra só o encerramento: status `merged` em NA-0203 a NA-0207, índice e planilha (Revisões linha 56, hash antes `9b02879b…`, depois `b2f13b64…`). Ran: `validate:change`. Manual: homologação, pentest, ensaio de restauração.
+
 ### 2026-11-29T09:00:00-03:00 — PR de consolidação para o master
 
 #92 com todos os checks técnicos verdes no `4383b726f`; `change-governance` (obrigatório por ruleset) falha por commits de vários Change IDs. Usuário escolheu PR de consolidação em vez de bypass de admin. Branch `release/NA-0206-20261129-vault-consolidation` a partir de `origin/master` com squash do `4383b726f` (árvore idêntica verificada com `git diff --cached --quiet`). Diretórios com dono root (três migrações e docs do NA-0202) impediram a troca de branch; conteúdo conferido byte a byte com o commit antes de corrigir dono e recriar. Próximo: governança, push, PR, CI e merge.
