@@ -29,3 +29,7 @@ Diagnóstico a partir dos logs do teste do usuário e reprodução local. Implem
 ### 2026-11-30T12:00:00-03:00 — Manual aprovado e publicação autorizada
 
 Usuário aprovou o texto do manual e autorizou atualizar a revisão e encaminhar a atualização da VPS. Hash de revisão atualizado só após essa aprovação.
+
+### 2026-11-30T13:10:00-03:00 — Travas de revisão revalidadas
+
+CI do #98 e Sonar local falharam por revisão desatualizada do controle `connections` (fonte `host.service.ts`), que quebra o build do frontend, e por três fixtures do Gitleaks (hash de `host.service.test.ts`; linhas dos exemplos PEM deslocadas +3 nos locales). Revisão independente: A PASS (mudança não toca verificação de chave, bastion, SFTP nem túneis) e B PASS (conteúdo marcado idêntico). Atualizados só hash/linha/nota das fixtures e `sourceHash`/`sourceRevision`/`reviewedAt` do controle. Ran: `build.test.cjs` 9 PASS, catálogo carrega, `scan-local` Gitleaks 43/43 e Semgrep 0, build do frontend e `manual:check-reviewed` PASS.
