@@ -74,6 +74,8 @@ function usesPasswordCredential(protocol: PrismaAccessProtocol): boolean {
 }
 
 function normalizeSshUserForProtocol(protocol: PrismaAccessProtocol, sshUser: string | undefined): string {
+  // NA-0210: RDP keeps an optional user; the graphical gateway sends it to the remote login.
+  if (toSharedAccessProtocol(protocol) === 'rdp') return sshUser?.trim() ?? ''
   if (!usesSshCredentials(toSharedAccessProtocol(protocol))) return ''
   const normalized = sshUser?.trim() ?? ''
   if (!normalized) throw new ValidationError('Usuário SSH é obrigatório para hosts SSH')
@@ -550,6 +552,10 @@ export class HostService {
     const sshUser = shouldValidateSshUser
       ? normalizeSshUserForProtocol(nextProtocol, dto.sshUser ?? host.sshUser)
       : (host.sshUser ?? '').trim()
+    // NA-0210: RDP keeps an explicit user, keeps the stored one on edits, and never inherits another protocol's user.
+    const rdpUser = dto.sshUser !== undefined
+      ? normalizeSshUserForProtocol(nextProtocol, dto.sshUser)
+      : nextProtocol === currentProtocol ? (host.sshUser ?? '').trim() : ''
     if (isSshProtocol) {
       this.assertValidHostAuth(dto, 'update', {
         authType: host.authType,
@@ -618,7 +624,7 @@ export class HostService {
             ...(dto.sshUser   !== undefined && { sshUser }),
             ...(dto.authType  !== undefined && { authType: mapAuthType(dto.authType) }),
           }
-        : { sshUser: '', authType: 'PASSWORD' as const }),
+        : { sshUser: toSharedAccessProtocol(nextProtocol) === 'rdp' ? rdpUser : '', authType: 'PASSWORD' as const }),
       ...(dto.connectionMode !== undefined && { connectionMode: mapConnectionMode(dto.connectionMode) }),
       ...((dto.connectionMode !== undefined || dto.privateAccessConnectorId !== undefined) && {
         privateAccessConnectorId: dto.connectionMode === 'private_access_connector' ? dto.privateAccessConnectorId ?? null : null,

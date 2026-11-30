@@ -204,15 +204,15 @@ const baseDto: Omit<CreateHostDto, 'inventoryParentId'> = {
 }
 
 describe('HostService protocol-specific credential handling', () => {
-  it('persists password but not SSH-only fields when creating a graphical host', async () => {
+  it('persists password and the optional RDP user but not SSH-only fields when creating a graphical host', async () => {
     const { service, createdInputs, appEventBus } = makeService()
 
-    await service.create({ ...baseDto, inventoryParentId: 44 }, 1, 2)
+    await service.create({ ...baseDto, sshUser: '  admin  ', inventoryParentId: 44 }, 1, 2)
 
     expect(createdInputs).toHaveLength(1)
     expect(createdInputs[0]).toMatchObject({
       accessProtocol: 'RDP',
-      sshUser: '',
+      sshUser: 'admin',
       authType: 'PASSWORD',
       inventoryParentId: 44,
     })
@@ -254,6 +254,28 @@ describe('HostService protocol-specific credential handling', () => {
       onePasswordRef: null,
     })
     expect(updatedInputs[0]).not.toHaveProperty('passwordEncrypted')
+  })
+
+  it('NA-0210 keeps the stored RDP user on edits and stores an explicit one trimmed', async () => {
+    const { service, updatedInputs, setExistingHost } = makeService()
+    setExistingHost(makeHostRow({ accessProtocol: 'RDP', sshUser: 'operador', authType: 'PASSWORD', passwordEncrypted: '{"encrypted":"x","iv":"y"}' }))
+
+    await service.update(10, { port: 3390 }, 1, 2, 'ADMIN')
+    await service.update(10, { sshUser: '  novo  ' }, 1, 2, 'ADMIN')
+
+    expect(updatedInputs[0]).toMatchObject({ sshUser: 'operador', authType: 'PASSWORD' })
+    expect(updatedInputs[1]).toMatchObject({ sshUser: 'novo', authType: 'PASSWORD' })
+  })
+
+  it('NA-0210 does not carry an SSH user into a host switched to RDP, nor keep a user for VNC', async () => {
+    const { service, updatedInputs, setExistingHost } = makeService()
+    setExistingHost(makeHostRow({ accessProtocol: 'SSH', sshUser: 'root', authType: 'PASSWORD' }))
+    await service.update(10, { accessProtocol: 'rdp', port: 3389 }, 1, 2, 'ADMIN')
+    setExistingHost(makeHostRow({ accessProtocol: 'RDP', sshUser: 'operador', authType: 'PASSWORD' }))
+    await service.update(10, { accessProtocol: 'vnc', port: 5900 }, 1, 2, 'ADMIN')
+
+    expect(updatedInputs[0]).toMatchObject({ accessProtocol: 'RDP', sshUser: '' })
+    expect(updatedInputs[1]).toMatchObject({ accessProtocol: 'VNC', sshUser: '' })
   })
 
   it('stores a replacement VNC password when updating a graphical host', async () => {

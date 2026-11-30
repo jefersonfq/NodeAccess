@@ -4102,7 +4102,8 @@ async function submitHost(): Promise<void> {
       delete payload.onePasswordRef
       delete payload.bastionId
     } else if (!usesSshCredentials(payload.accessProtocol)) {
-      payload.sshUser = ''
+      // NA-0210: RDP keeps an optional user for the remote login; other graphical protocols have none.
+      payload.sshUser = payload.accessProtocol === 'rdp' ? payload.sshUser.trim() : ''
       payload.authType = 'password'
       delete payload.pemKeyId
       delete payload.onePasswordRef
@@ -7356,6 +7357,23 @@ const showImport = ref(false)
                   name="ssh-user"
                   @input="resetTestResult"
                 />
+              </NFormItem>
+              <!-- NA-0210: RDP sends this user to the remote server; the gateway reads host.sshUser. -->
+              <NFormItem
+                v-if="form.accessProtocol === 'rdp'"
+                :label="$t('hosts.form.rdpUser')"
+              >
+                <NInput
+                  v-model:value="form.sshUser"
+                  :input-props="{ id: 'host-form-rdp-user', 'aria-label': $t('hosts.form.rdpUser'), 'aria-describedby': 'host-form-rdp-user-hint' }"
+                  :placeholder="$t('hosts.form.rdpUserPlaceholder')"
+                  autocomplete="off"
+                  name="rdp-user"
+                  @input="resetTestResult"
+                />
+                <template #feedback>
+                  <span id="host-form-rdp-user-hint">{{ $t('hosts.form.rdpUserHint') }}</span>
+                </template>
               </NFormItem>
               <NFormItem
                 v-if="isSshHostForm"

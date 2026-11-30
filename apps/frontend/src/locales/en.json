@@ -993,6 +993,9 @@
       "accessProtocol": "Protocol",
       "operatingSystem": "Operating system",
       "sshUser": "SSH User",
+      "rdpUser": "RDP user",
+      "rdpUserPlaceholder": "e.g. administrator (optional)",
+      "rdpUserHint": "Optional. Without a user, the server’s own login screen appears when connecting.",
       "authType": "Authentication type",
       "connectionMode": "Connection mode",
       "connectionDirect": "Direct",
@@ -1124,7 +1127,7 @@
         "resources": "Resources",
         "hasError": "Check the fields",
         "accessPending": "Select a folder",
-        "graphicalHint": "The test checks port connectivity. A graphical browser session is not yet available for this protocol.",
+        "graphicalHint": "The test only checks port connectivity. The graphical session opens in the browser from the host connect button.",
         "testPort": "Test port",
         "nameRequired": "Enter the host name.",
         "addressRequired": "Enter the host address.",
@@ -2159,7 +2162,13 @@
       "rdpCredentialsRequired": "The RDP server refused negotiation without credentials. Enter a username and password to try again.",
       "invalidHost": "Invalid host.",
       "load": "Could not load the host.",
-      "notApplicable": "This host does not use the graphical gateway."
+      "notApplicable": "This host does not use the graphical gateway.",
+      "clientTimeout": "The graphical session ended because the browser connection stopped responding. Check your network and connect again.",
+      "upstreamTimeout": "The remote server did not respond in time. Check that it is running and reachable, then try again.",
+      "upstreamError": "The remote server ended the graphical session because of an error on its side. Try again; if it persists, check the remote service.",
+      "upstreamUnreachable": "The remote server could not be reached. Check the address, the port and whether the service is running.",
+      "sessionTimeout": "The graphical session expired on the remote server. Connect again.",
+      "remoteUnauthorized": "The remote server rejected the credentials. Check the host username and password."
     }
   },
   "snippets": {

@@ -1,0 +1,31 @@
+# NA-0210 — Registro da implementação
+
+## Pedido e objetivo
+
+Usuário testou RDP/VNC em produção contra alvo descartável: VNC caía após alguns segundos parado, RDP sem tela, aviso de teclado sobre a imagem e ausência do campo de usuário RDP. Aprovou a frente de correção em 2026-11-30.
+
+## Implementação
+
+Base `903beac02`. Keep-alive `nop` (5 s) e mapa de status em `apps/frontend/src/services/graphical-guacd-client.ts`; integração em `apps/frontend/src/views/GraphicalSessionView.vue` (início ao conectar; parada em `closeSocket`, `onclose` e desmontagem); aviso de teclado temporário (6 s, depois `sr-only`). Campo **Usuário RDP** em `HostsView.vue`; payload e `host.service.ts` preservam o usuário RDP com regra explícita. Locales PT/EN; capítulo Hosts do manual.
+
+## Validação
+
+Ran: baseline 22 PASS; prova de protocolo com imagem guacd de produção (60 s parado aborta com 776 sem keep-alive; estável com `nop` a cada 5 s); Vitest 66 PASS nos arquivos alterados e 941 PASS em hosts/graphical/services; `npm run typecheck` e `lint:changed` PASS; `test:manual` 3+18 PASS. Skipped: `manual:capture` (as cinco capturas demonstrativas não mostram o formulário RDP alterado). Revisão do capítulo Hosts aprovada pelo usuário; `reviewedAt`/`reviewedSourceHash` atualizados e `manual:check-reviewed` PASS; registro em `docs/OPERATIONS-manual-pilot.md`. Pendente: `validate:sonar`.
+
+## Recuperação
+
+Reverter o PR; sem migração.
+
+## Pendências
+
+Sonar, CI, publicação e reteste do usuário em produção. Colar com botão direito fica como proposta separada.
+
+## Diário de interações
+
+### 2026-11-30T11:50:00-03:00 — Abertura e implementação
+
+Diagnóstico a partir dos logs do teste do usuário e reprodução local. Implementação e testes acima. Tentativa de atualizar `reviewedSourceHash` do manual pelo implementador foi bloqueada pela política de permissões; decisão do usuário.
+
+### 2026-11-30T12:00:00-03:00 — Manual aprovado e publicação autorizada
+
+Usuário aprovou o texto do manual e autorizou atualizar a revisão e encaminhar a atualização da VPS. Hash de revisão atualizado só após essa aprovação.

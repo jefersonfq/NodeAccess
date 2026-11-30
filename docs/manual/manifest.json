@@ -3,7 +3,7 @@
     "id": "hosts",
     "title": "Hosts e sessões abertas",
     "summary": "Encontre o equipamento certo e retome seu trabalho com segurança.",
-    "reviewedAt": "2026-11-26T16:59:28.953Z",
+    "reviewedAt": "2026-11-30T14:59:39.816Z",
     "sourceFiles": [
       "apps/frontend/src/views/HostsView.vue",
       "apps/frontend/src/components/TrialResourcesPanel.vue",
@@ -95,7 +95,7 @@
       "Conferir o destino",
       "Conectar ou retomar"
     ],
-    "reviewedSourceHash": "aaeef05bd55923b6987a6240eaf1e363ce263b921e0f387890da24e0ddc272b0"
+    "reviewedSourceHash": "8f32d390fd44fcb382662bd1569a042bb584dd1e5afb2fd4e1f4121fc4a38343"
   },
   {
     "id": "terminal",

@@ -10,7 +10,11 @@ import {
   encodeGuacdClipboardText,
   encodeGuacdMouse,
   encodeGuacdSize,
+  encodeGuacdNop,
+  GUACD_KEEPALIVE_INTERVAL_MS,
+  guacdStatusMessageKey,
   keysymFromKeyboardEvent,
+  startGuacdKeepAlive,
   resolveGuacdDisplayMetrics,
 } from './graphical-guacd-client'
 
@@ -267,5 +271,40 @@ describe('graphical-guacd-client', () => {
       y: 55,
       data: 'png-data',
     })
+  })
+})
+
+describe('NA-0210 guacd keep-alive and status messages', () => {
+  it('encodes the protocol nop instruction', () => {
+    expect(encodeGuacdNop()).toBe('3.nop;')
+  })
+
+  it('sends a nop every interval until stopped, and stopping twice is harmless', () => {
+    const sent: string[] = []
+    let tick: (() => void) | null = null
+    let cleared = 0
+    const stop = startGuacdKeepAlive(data => sent.push(data), GUACD_KEEPALIVE_INTERVAL_MS, {
+      setInterval: (cb, ms) => { expect(ms).toBe(5000); tick = cb; return 'handle' },
+      clearInterval: handle => { expect(handle).toBe('handle'); cleared += 1 },
+    })
+    tick!(); tick!()
+    expect(sent).toEqual(['3.nop;', '3.nop;'])
+    stop(); stop()
+    expect(cleared).toBe(1)
+  })
+
+  it('keeps the guacd idle timeout well below the keep-alive margin', () => {
+    // guacd drops a user after ~15 s without instructions.
+    expect(GUACD_KEEPALIVE_INTERVAL_MS).toBeLessThanOrEqual(5000)
+  })
+
+  it('maps known Guacamole status codes to user-facing message keys', () => {
+    expect(guacdStatusMessageKey('776')).toBe('clientTimeout')
+    expect(guacdStatusMessageKey('769')).toBe('remoteUnauthorized')
+    expect(guacdStatusMessageKey('519')).toBe('upstreamUnreachable')
+    expect(guacdStatusMessageKey('514')).toBe('upstreamTimeout')
+    expect(guacdStatusMessageKey('999')).toBeNull()
+    expect(guacdStatusMessageKey(undefined)).toBeNull()
+    expect(guacdStatusMessageKey('abc')).toBeNull()
   })
 })

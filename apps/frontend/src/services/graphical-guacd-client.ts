@@ -280,6 +280,53 @@ export function encodeGuacdSize(width: number, height: number, dpi = 96): string
   return encodeGuacdInstruction('size', String(Math.round(width)), String(Math.round(height)), String(Math.round(dpi)))
 }
 
+/**
+ * NA-0210: guacd aborts a user after ~15 s without any instruction ("User is not responding",
+ * status 776). A static remote screen produces no sync to answer, so the client must send its
+ * own `nop`, like the official Guacamole client (every 5 s).
+ */
+export const GUACD_KEEPALIVE_INTERVAL_MS = 5000
+
+export function encodeGuacdNop(): string {
+  return encodeGuacdInstruction('nop')
+}
+
+export interface GuacdKeepAliveTimers {
+  setInterval(callback: () => void, ms: number): unknown
+  clearInterval(handle: unknown): void
+}
+
+/** Starts the keep-alive and returns an idempotent stop function. */
+export function startGuacdKeepAlive(
+  send: (data: string) => void,
+  intervalMs = GUACD_KEEPALIVE_INTERVAL_MS,
+  timers: GuacdKeepAliveTimers = { setInterval: (cb, ms) => globalThis.setInterval(cb, ms), clearInterval: handle => globalThis.clearInterval(handle as ReturnType<typeof setInterval>) },
+): () => void {
+  let handle: unknown = timers.setInterval(() => send(encodeGuacdNop()), intervalMs)
+  return () => {
+    if (handle === null) return
+    timers.clearInterval(handle)
+    handle = null
+  }
+}
+
+/** Guacamole protocol status codes with a user-facing explanation (i18n key under graphicalSession.errors). */
+const GUACD_STATUS_MESSAGE_KEYS: Readonly<Record<number, string>> = {
+  514: 'upstreamTimeout',
+  515: 'upstreamError',
+  519: 'upstreamUnreachable',
+  520: 'upstreamUnreachable',
+  522: 'sessionTimeout',
+  769: 'remoteUnauthorized',
+  771: 'remoteUnauthorized',
+  776: 'clientTimeout',
+}
+
+export function guacdStatusMessageKey(statusCode: string | undefined): string | null {
+  const code = Number(statusCode)
+  return Number.isInteger(code) ? GUACD_STATUS_MESSAGE_KEYS[code] ?? null : null
+}
+
 export interface GuacdDisplayMetrics {
   width: number
   height: number
