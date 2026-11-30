@@ -10,18 +10,19 @@ assina, como rotacionar e o que fazer em caso de perda.
 | --- | --- | --- | --- |
 | Certificado TLS do site | HTTPS de `app.nodeaccess.com.br` | VPS (proxy) | **Não** |
 | Authenticode do editor (PFX + senha) | Assinar EXE, bandeja e MSI; o Windows mostra o editor | Estação de assinatura do responsável | Sim |
-| Chave RSA de release (PEM ≥ 3072 bits) | Assinar o manifesto; o agente instalado confere atualizações | Estação de assinatura do responsável | Sim |
+| Chave RSA de release (PEM ≥ 3072 bits) | Assinar o manifesto do pacote (não o binário); o agente instalado confere atualizações | Estação de assinatura do responsável | Sim, o manifesto |
 
 Os dois últimos são independentes: perder um não compromete o outro, mas os dois são exigidos
 pelo build de release.
 
-## Padrão atual: CA privada
+## Padrão atual: CA privada (proposto; confirmação do responsável no NA-0211)
 
 | Item | Valor público |
 | --- | --- |
 | Editor | `CN=NodeAccess Private Publisher, O=Clavinci Tecnologia` |
 | Emissor (raiz privada) | `CN=NodeAccess Private Code Signing Root, O=Clavinci Tecnologia` |
 | Validade do editor | até 2027-10-24 |
+| Thumbprint SHA-1 do editor (usado pelo build) | `76B76E2F9B54ACFA058E550BAD90A6E22E330339` |
 | Fingerprints SHA-256 | ver `docs/certificates/README.md` |
 
 Escolha: custo zero e já confiada por quem instalou a raiz. Limitação: sem cadeia pública, o
@@ -41,8 +42,8 @@ outro Change ID, porque muda o editor fixado nos agentes instalados (ver Rotaç�
   extensão (arquivo `.enc` com senha separada), com teste de restauração registrado.
 - **Nunca**: Git, imagem Docker, VPS, pacote distribuído, chat com assistente, e-mail.
 
-A chave **pública** de release pode ficar no WSL (`~/.config/nodeaccess/agent-build-*/release-public.pem`)
-e é usada para validar artefatos importados.
+A chave **pública** de release pode ficar no WSL, fora do repositório (sugestão:
+`~/.config/nodeaccess/agent-build-<frente>/release-public.pem`), e é usada para validar artefatos importados.
 
 ## Quem assina e como
 
@@ -55,24 +56,30 @@ O responsável executa o build assinado; o assistente prepara e valida, sem rece
    ```powershell
    $s = "$env:USERPROFILE\NodeAccessSigning"
    $env:NODEACCESS_CODE_SIGN_CERTIFICATE = "$s\nodeaccess-code-signing.pfx"
-   $env:NODEACCESS_CODE_SIGN_PASSWORD   = [Net.NetworkCredential]::new('', (Read-Host 'Senha do PFX (cofre)' -AsSecureString)).Password
-   $env:NODEACCESS_CODE_SIGN_THUMBPRINT = (Get-PfxCertificate $env:NODEACCESS_CODE_SIGN_CERTIFICATE).Thumbprint
+   # Thumbprint esperado vem da documentação pública, nunca do próprio PFX
+   $env:NODEACCESS_CODE_SIGN_THUMBPRINT = '76B76E2F9B54ACFA058E550BAD90A6E22E330339'
    $env:NODEACCESS_RELEASE_SIGNING_KEY  = "$s\release-private.pem"
    $env:NODEACCESS_RELEASE_PUBLIC_KEY   = "$s\release-public.pem"
    $env:NODEACCESS_TIMESTAMP_URL        = 'http://timestamp.digicert.com'
-   apps/agent/installer/windows/build-msi.ps1
-   Remove-Item Env:NODEACCESS_CODE_SIGN_PASSWORD
+   try {
+     $env:NODEACCESS_CODE_SIGN_PASSWORD = [Net.NetworkCredential]::new('', (Read-Host 'Senha do PFX (cofre)' -AsSecureString)).Password
+     apps/agent/installer/windows/build-msi.ps1
+   } finally {
+     Remove-Item Env:NODEACCESS_CODE_SIGN_PASSWORD -ErrorAction SilentlyContinue
+   }
    ```
 
-   Confira que o thumbprint obtido é o do editor esperado antes de continuar.
+   O build recusa o resultado se o editor assinado não tiver o thumbprint esperado
+   (`build-msi.ps1`), o que barra um PFX errado. Se o editor for renovado, atualize primeiro
+   o thumbprint público nesta página e em `docs/certificates/`.
 3. Assistente: importa os artefatos no WSL com `AGENT_WINDOWS_ARTIFACTS_DIR=<pasta>` e
-   `NODEACCESS_RELEASE_PUBLIC_KEY`, roda `validate-agents` e só então constrói a imagem do backend.
+   `NODEACCESS_RELEASE_PUBLIC_KEY`, roda `node scripts/release/validate-agents.mjs` e só então constrói a imagem do backend.
 4. Registro no `implementation.md` da frente: SHA, versão do agente, `Get-AuthenticodeSignature`
    `Valid`, editor e validade. Nunca a senha nem o caminho de backups.
 
 ## Rotação
 
-Os agentes instalados fixam em `trust.json` um **único** thumbprint de editor e uma **lista** de
+Os agentes instalados fixam em `release-trust.json` um **único** thumbprint de editor e uma **lista** de
 chaves públicas de release (`AgentUpdates.ps1` recusa o que não confere).
 
 - **Chave de release**: publicar antes uma release, assinada pela chave atual, que inclua a
@@ -100,5 +107,5 @@ Se o PFX, a senha ou a chave de release não forem localizados:
 - [ ] Editor dentro da validade (alerta a partir de 60 dias do vencimento).
 - [ ] Build assinado executado pelo responsável; senha removida da sessão.
 - [ ] `Get-AuthenticodeSignature` `Valid` no EXE, bandeja e MSI com o editor esperado.
-- [ ] `validate-agents` aprovado no WSL com a chave pública de release.
+- [ ] `node scripts/release/validate-agents.mjs` aprovado no WSL com a chave pública de release.
 - [ ] Registro na frente, sem segredos.

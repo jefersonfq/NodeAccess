@@ -94,6 +94,7 @@ Somente documentação: guia operacional novo e referências cruzadas, derivados
 | Verificação | Estado |
 | --- | --- |
 | `validate:change` | Ran |
+| Validação independente (subagente) | Ran: PASS_WITH_WARNINGS; 6 avisos corrigidos |
 | CI do PR (governança, segredos, manual) | Planned |
 | Sonar | Skipped (sem código) |
 | Assinatura do MSI de 26/11 conferida (`Valid`, editor/emissor/validade) | Ran |

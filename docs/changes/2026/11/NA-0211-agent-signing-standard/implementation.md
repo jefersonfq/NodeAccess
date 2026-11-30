@@ -36,3 +36,7 @@ Reverter o PR. Nada em produção, chaves ou artefatos foi alterado.
 Pedido: plano e documentação do padrão de assinatura; merge completo se couber. Ação: PR #98 (NA-0210)
 mergeado após CI verde (`f85f6355`), master sincronizado, frente NA-0211 aberta com plano e guia
 operacional. Próximo passo: responsável confirma a decisão e informa se localizou o material.
+
+### 2026-11-30T16:10:00-03:00 — Validação independente
+
+Validador independente: PASS_WITH_WARNINGS (afirmações conferem com `build-msi.ps1`, `release-signing.mjs`, `AgentUpdates.ps1`, `prepare-agents.mjs` e com os `.cer` públicos; sem segredos; escopo conforme plano). Avisos corrigidos: nome `release-trust.json`, thumbprint esperado fixado a partir do certificado público (não do PFX), senha removida em `finally`, padrão marcado como proposto até a confirmação, comando `validate-agents` explícito, chave de release descrita como assinatura do manifesto. Corpo do PR ajustado ao modelo de governança.
