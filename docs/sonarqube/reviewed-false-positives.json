@@ -2139,12 +2139,12 @@
       "file": "apps/frontend/src/views/HostsView.vue",
       "hash": "cdc25cdd05ee25c9ea83a53a4aa750dd",
       "range": {
-        "startLine": 7502,
-        "endLine": 7508,
+        "startLine": 7510,
+        "endLine": 7516,
         "startOffset": 18,
         "endOffset": 19
       },
-      "sourceSha256": "5ed0c2975896aa77976bb8df944fa7f82b13a4a43bb1b78b9b895d141e97f512",
+      "sourceSha256": "9d0a17bf4a0b3196065e2f2525a3a135f41f36ab8003e3dea70b2ff1de9f99af",
       "ruleSha256": "364063b4ce150ed114c1a468ac33e4685efcba303096bd136991b75e4031bd4a",
       "rationale": "O input hostPemKeyFileInput de seleção da chave no formulário de host usa class hidden (display:none) e não é o controle apresentado ao usuário. A seleção é aberta por acionador visível nomeado; adicionar label ao elemento oculto não corrige uma falta de nome na interface. A regra exige nome/associação para controles apresentados ao usuário; este controle com display:none não participa da árvore de acessibilidade. Não se usa tabindex=-1 isoladamente como justificativa.",
       "evidence": [
@@ -3655,12 +3655,12 @@
       "file": "apps/frontend/src/views/GraphicalSessionView.vue",
       "hash": "8d8e78883cb541b5ea126f124886181b",
       "range": {
-        "startLine": 2005,
-        "endLine": 2022,
+        "startLine": 2010,
+        "endLine": 2027,
         "startOffset": 12,
         "endOffset": 14
       },
-      "sourceSha256": "7696386f811f7c5da803d67b6c433eaa69ac074fe1752f2fe8ce40de0ac9ff64",
+      "sourceSha256": "c1bf34e22a33b48994e7985dce63c7a1572a70bf81fa4def3fa7582bba6a810e",
       "ruleSha256": "d5314ec06fed05cc86c1c822a3a41489719d4870c42f7f30974564c09172f512",
       "rationale": "S6843 proíbe atribuir semântica não interativa a elemento interativo. Aqui application descreve uma superfície de desktop remoto com teclado, ponteiro, roda e colagem, sem padrão de widget nativo equivalente. A definição normativa de application prevê entrada personalizada e não descreve conteúdo estático. O canvas não está sendo convertido semanticamente em artigo/imagem; a generalização do analisador é inadequada neste caso. NA0148 adicionou instrução de saída, liberação das teclas e retorno local, preservando Tab/Escape remotos.",
       "evidence": [

@@ -7,6 +7,8 @@ import TrialResourcesPanel from '@/components/TrialResourcesPanel.vue'
 import { duplicateHostDraft } from '@/services/host-duplicate'
 import { hostFolderBreadcrumb } from '@/utils/host-folder-breadcrumb'
 import HostFormTabNav from '@/components/HostFormTabNav.vue'
+import HostRdpUserField from '@/components/HostRdpUserField.vue'
+import { graphicalHostUser } from '@/services/host-credentials'
 import type { HostFormTab } from '@/types/host-form'
 import ManualLink from '@/components/manual/ManualLink.vue'
 import { useManualStore } from '@/stores/manual'
@@ -4102,7 +4104,8 @@ async function submitHost(): Promise<void> {
       delete payload.onePasswordRef
       delete payload.bastionId
     } else if (!usesSshCredentials(payload.accessProtocol)) {
-      payload.sshUser = ''
+      // NA-0210: RDP keeps an optional user for the remote login; other graphical protocols have none.
+      payload.sshUser = graphicalHostUser(payload.accessProtocol, payload.sshUser)
       payload.authType = 'password'
       delete payload.pemKeyId
       delete payload.onePasswordRef
@@ -7357,6 +7360,11 @@ const showImport = ref(false)
                   @input="resetTestResult"
                 />
               </NFormItem>
+              <HostRdpUserField
+                v-if="form.accessProtocol === 'rdp'"
+                v-model="form.sshUser"
+                @input="resetTestResult"
+              />
               <NFormItem
                 v-if="isSshHostForm"
                 :label="$t('hosts.form.authType')"

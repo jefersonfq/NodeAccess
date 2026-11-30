@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   GuacdClipboardStreamDecoder,
   GuacdDisplayCommandDecoder,
@@ -10,7 +10,13 @@ import {
   encodeGuacdClipboardText,
   encodeGuacdMouse,
   encodeGuacdSize,
+  encodeGuacdNop,
+  GUACD_KEEPALIVE_INTERVAL_MS,
+  guacdStatusMessageKey,
+  resolveGuacdErrorMessage,
+  formatGuacdError,
   keysymFromKeyboardEvent,
+  startGuacdKeepAlive,
   resolveGuacdDisplayMetrics,
 } from './graphical-guacd-client'
 
@@ -267,5 +273,67 @@ describe('graphical-guacd-client', () => {
       y: 55,
       data: 'png-data',
     })
+  })
+})
+
+describe('NA-0210 guacd keep-alive and status messages', () => {
+  it('encodes the protocol nop instruction', () => {
+    expect(encodeGuacdNop()).toBe('3.nop;')
+  })
+
+  it('sends a nop every interval until stopped, and stopping twice is harmless', () => {
+    const sent: string[] = []
+    let tick: (() => void) | null = null
+    let cleared = 0
+    const stop = startGuacdKeepAlive(data => sent.push(data), GUACD_KEEPALIVE_INTERVAL_MS, {
+      setInterval: (cb, ms) => { expect(ms).toBe(5000); tick = cb; return 'handle' },
+      clearInterval: handle => { expect(handle).toBe('handle'); cleared += 1 },
+    })
+    tick!(); tick!()
+    expect(sent).toEqual(['3.nop;', '3.nop;'])
+    stop(); stop()
+    expect(cleared).toBe(1)
+  })
+
+  it('keeps the guacd idle timeout well below the keep-alive margin', () => {
+    // guacd drops a user after ~15 s without instructions.
+    expect(GUACD_KEEPALIVE_INTERVAL_MS).toBeLessThanOrEqual(5000)
+  })
+
+  it('maps known Guacamole status codes to user-facing message keys', () => {
+    expect(guacdStatusMessageKey('776')).toBe('clientTimeout')
+    expect(guacdStatusMessageKey('769')).toBe('remoteUnauthorized')
+    expect(guacdStatusMessageKey('519')).toBe('upstreamUnreachable')
+    expect(guacdStatusMessageKey('514')).toBe('upstreamTimeout')
+    expect(guacdStatusMessageKey('999')).toBeNull()
+    expect(guacdStatusMessageKey(undefined)).toBeNull()
+    expect(guacdStatusMessageKey('abc')).toBeNull()
+  })
+})
+
+describe('NA-0210 guacd error messages and default timers', () => {
+  it('prefers credential retry, then a known status, then the raw message', () => {
+    expect(resolveGuacdErrorMessage(['Aborted. See logs.', '776'], true, 'x')).toEqual({ key: 'rdpCredentialsRequired' })
+    expect(resolveGuacdErrorMessage(['Aborted. See logs.', '776'], false, 'x')).toEqual({ key: 'clientTimeout' })
+    expect(resolveGuacdErrorMessage(['Algo novo', '512'], false, 'x')).toEqual({ key: 'remoteProtocol', params: { message: 'Algo novo' } })
+    expect(resolveGuacdErrorMessage([], false, 'gateway')).toEqual({ key: 'remoteProtocol', params: { message: 'gateway' } })
+  })
+
+  it('formats the translated error message', () => {
+    const t = (key: string, params: Record<string, string>): string => `${key}|${JSON.stringify(params)}`
+    expect(formatGuacdError(t, ['Aborted. See logs.', '776'], false, 'x')).toBe('graphicalSession.errors.clientTimeout|{}')
+    expect(formatGuacdError(t, ['Outro', '512'], false, 'x')).toBe('graphicalSession.errors.remoteProtocol|{"message":"Outro"}')
+  })
+
+  it('uses the global timers by default', () => {
+    vi.useFakeTimers()
+    try {
+      const sent: string[] = []
+      const stop = startGuacdKeepAlive(data => sent.push(data))
+      vi.advanceTimersByTime(10_000)
+      stop()
+      vi.advanceTimersByTime(10_000)
+      expect(sent).toEqual(['3.nop;', '3.nop;'])
+    } finally { vi.useRealTimers() }
   })
 })

@@ -41,8 +41,11 @@ import {
   encodeGuacdMouse,
   encodeGuacdSize,
   keysymFromKeyboardEvent,
+  formatGuacdError,
   resolveGuacdDisplayMetrics,
 } from '@/services/graphical-guacd-client'
+import { useGuacdKeepAlive } from '@/composables/useGuacdKeepAlive'
+import { useTransientVisibility } from '@/composables/useTransientVisibility'
 
 type GraphicalSessionStatus = 'loading' | 'connecting' | 'pending' | 'connected' | 'disconnecting' | 'closed' | 'not-applicable' | 'error'
 type RdpCredentialMode = 'remote-login' | 'session'
@@ -167,6 +170,10 @@ const sessionRootRef = ref<HTMLElement | null>(null)
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 const keyboardReturnRef = ref<HTMLButtonElement | null>(null)
 const canvasFocused = ref(false)
+// NA-0210: keyboard hint shown briefly on focus, then kept only for assistive technology.
+const keyboardHintVisible = useTransientVisibility(() => canvasFocused.value && status.value === 'connected', 6000)
+// NA-0210: guacd drops a silent user after ~15 s; send nop keep-alive while connected.
+useGuacdKeepAlive(sendGuacd, () => status.value === 'connected')
 const localKeyboardMode = ref(false)
 const keyboardHintId = useId()
 const pressedRemoteKeys = new Set<number>()
@@ -1383,9 +1390,7 @@ function handleGuacdError(args: string[]): void {
 
   clearRemoteVideoFallback()
   status.value = 'error'
-  errorMessage.value = canRetryWithCredentials
-    ? t('graphicalSession.errors.rdpCredentialsRequired')
-    : t('graphicalSession.errors.remoteProtocol', { message: remoteMessage })
+  errorMessage.value = formatGuacdError(t, args, canRetryWithCredentials, remoteMessage)
   setRemoteVideoMessage(errorMessage.value)
   remoteVideoCredentialFallback.value = canRetryWithCredentials
   drawDisplayPlaceholder()
@@ -2023,7 +2028,7 @@ onBeforeUnmount(() => {
             <p
               :id="keyboardHintId"
               class="pointer-events-none absolute top-12 left-2 right-2 z-30 m-0 w-fit max-w-[calc(100%-1rem)] rounded bg-black/85 px-2 py-1 text-xs text-white"
-              :class="canvasFocused && status === 'connected' ? '' : 'sr-only'"
+              :class="keyboardHintVisible && canvasFocused && status === 'connected' ? '' : 'sr-only'"
             >
               {{ $t('graphicalSession.keyboardExitHint') }}
             </p>

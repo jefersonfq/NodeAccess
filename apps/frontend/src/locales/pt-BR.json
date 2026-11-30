@@ -996,6 +996,9 @@
       "accessProtocol": "Protocolo",
       "operatingSystem": "Sistema operacional",
       "sshUser": "Usuário SSH",
+      "rdpUser": "Usuário RDP",
+      "rdpUserPlaceholder": "Ex.: administrador (opcional)",
+      "rdpUserHint": "Opcional. Sem usuário, a tela de login do próprio servidor aparece ao conectar.",
       "authType": "Tipo de autenticação",
       "connectionMode": "Modo de conexão",
       "connectionDirect": "Direto",
@@ -1127,7 +1130,7 @@
         "resources": "Recursos",
         "hasError": "Verifique os campos",
         "accessPending": "Selecione a pasta",
-        "graphicalHint": "O teste verifica a conectividade da porta. A sessão gráfica no navegador ainda não está disponível para este protocolo.",
+        "graphicalHint": "O teste verifica apenas a conectividade da porta. A sessão gráfica abre no navegador pelo botão de conexão do host.",
         "testPort": "Testar porta",
         "nameRequired": "Informe o nome do host.",
         "addressRequired": "Informe o endereço do host.",
@@ -2163,7 +2166,13 @@
       "rdpCredentialsRequired": "O servidor RDP recusou a negociação sem credenciais. Informe usuário e senha para tentar novamente.",
       "invalidHost": "Host inválido.",
       "load": "Não foi possível carregar o host.",
-      "notApplicable": "Este host não usa o gateway gráfico."
+      "notApplicable": "Este host não usa o gateway gráfico.",
+      "clientTimeout": "A sessão gráfica foi encerrada porque a conexão com o navegador ficou sem resposta. Verifique a rede e conecte novamente.",
+      "upstreamTimeout": "O servidor remoto não respondeu a tempo. Verifique se ele está ligado e acessível e tente novamente.",
+      "upstreamError": "O servidor remoto encerrou a sessão gráfica por um erro do lado dele. Tente novamente; se persistir, verifique o serviço remoto.",
+      "upstreamUnreachable": "Não foi possível alcançar o servidor remoto. Confira o endereço, a porta e se o serviço está ativo.",
+      "sessionTimeout": "A sessão gráfica expirou no servidor remoto. Conecte novamente.",
+      "remoteUnauthorized": "O servidor remoto recusou as credenciais. Confira usuário e senha do host."
     }
   },
   "snippets": {
