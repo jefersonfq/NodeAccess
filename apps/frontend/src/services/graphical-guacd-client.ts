@@ -296,11 +296,16 @@ export interface GuacdKeepAliveTimers {
   clearInterval(handle: unknown): void
 }
 
+const GLOBAL_KEEPALIVE_TIMERS: GuacdKeepAliveTimers = {
+  setInterval: (cb, ms) => globalThis.setInterval(cb, ms),
+  clearInterval: handle => globalThis.clearInterval(handle as ReturnType<typeof setInterval>),
+}
+
 /** Starts the keep-alive and returns an idempotent stop function. */
 export function startGuacdKeepAlive(
   send: (data: string) => void,
   intervalMs = GUACD_KEEPALIVE_INTERVAL_MS,
-  timers: GuacdKeepAliveTimers = { setInterval: (cb, ms) => globalThis.setInterval(cb, ms), clearInterval: handle => globalThis.clearInterval(handle as ReturnType<typeof setInterval>) },
+  timers: GuacdKeepAliveTimers = GLOBAL_KEEPALIVE_TIMERS,
 ): () => void {
   let handle: unknown = timers.setInterval(() => send(encodeGuacdNop()), intervalMs)
   return () => {
@@ -325,6 +330,17 @@ const GUACD_STATUS_MESSAGE_KEYS: Readonly<Record<number, string>> = {
 export function guacdStatusMessageKey(statusCode: string | undefined): string | null {
   const code = Number(statusCode)
   return Number.isInteger(code) ? GUACD_STATUS_MESSAGE_KEYS[code] ?? null : null
+}
+
+/** Translated message for a guacd `error` instruction. */
+export function formatGuacdError(
+  t: (key: string, params: Record<string, string>) => string,
+  args: string[],
+  canRetryWithCredentials: boolean,
+  fallbackMessage: string,
+): string {
+  const message = resolveGuacdErrorMessage(args, canRetryWithCredentials, fallbackMessage)
+  return t(`graphicalSession.errors.${message.key}`, message.params ?? {})
 }
 
 /** Chooses the i18n message (key under graphicalSession.errors) for a guacd `error` instruction. */

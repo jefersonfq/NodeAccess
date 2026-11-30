@@ -36,6 +36,24 @@ describe('NA-0210 useGuacdKeepAlive', () => {
     unmount()
   })
 
+  it('follows the connected state when given an active getter', async () => {
+    vi.useFakeTimers()
+    const send = vi.fn()
+    const connected = ref(false)
+    const { value: keepAlive, unmount } = mountComposable(() => useGuacdKeepAlive(send, () => connected.value))
+    expect(keepAlive.isRunning()).toBe(false)
+    connected.value = true
+    await nextTick()
+    vi.advanceTimersByTime(5000)
+    expect(send).toHaveBeenCalledTimes(1)
+    connected.value = false
+    await nextTick()
+    vi.advanceTimersByTime(20_000)
+    expect(send).toHaveBeenCalledTimes(1)
+    expect(keepAlive.isRunning()).toBe(false)
+    unmount()
+  })
+
   it('stops the keep-alive when the owning component unmounts', () => {
     vi.useFakeTimers()
     const send = vi.fn()

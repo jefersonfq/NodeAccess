@@ -1,11 +1,11 @@
-import { onBeforeUnmount } from 'vue'
+import { onBeforeUnmount, watch } from 'vue'
 import { GUACD_KEEPALIVE_INTERVAL_MS, startGuacdKeepAlive, type GuacdKeepAliveTimers } from '@/services/graphical-guacd-client'
 
 /**
- * NA-0210: keeps a graphical guacd session alive while connected. `start` restarts cleanly,
- * `stop` is idempotent, and the keep-alive always stops when the owning component unmounts.
+ * NA-0210: keeps a graphical guacd session alive while connected. With `active`, it starts and
+ * stops by itself; `start` restarts cleanly, `stop` is idempotent, and it always stops on unmount.
  */
-export function useGuacdKeepAlive(send: (data: string) => void, timers?: GuacdKeepAliveTimers): {
+export function useGuacdKeepAlive(send: (data: string) => void, active?: () => boolean, timers?: GuacdKeepAliveTimers): {
   start: () => void
   stop: () => void
   isRunning: () => boolean
@@ -19,6 +19,7 @@ export function useGuacdKeepAlive(send: (data: string) => void, timers?: GuacdKe
     stop()
     stopCurrent = startGuacdKeepAlive(send, GUACD_KEEPALIVE_INTERVAL_MS, timers)
   }
+  if (active) watch(active, isActive => { if (isActive) start(); else stop() }, { immediate: true })
   onBeforeUnmount(stop)
   return { start, stop, isRunning: () => stopCurrent !== null }
 }

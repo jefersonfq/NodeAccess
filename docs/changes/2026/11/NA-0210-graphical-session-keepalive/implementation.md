@@ -37,3 +37,7 @@ CI do #98 e Sonar local falharam por revisão desatualizada do controle `connect
 ### 2026-11-30T13:00:00-03:00 — Cobertura de código novo
 
 Sonar local: cobertura nova 37,5% (views sem teste) e scanner bloqueado por cache do Grype com dono root (corrigido). Lógica nova extraída para peças testáveis: `useGuacdKeepAlive` (para sozinho ao desmontar), `useTransientVisibility`, `resolveGuacdErrorMessage`, componente `HostRdpUserField.vue` e `graphicalHostUser`; as views só chamam. Testes novos: composables 4, componente/helper 3, serviço +2. Ran: typecheck, `lint:changed`, Vitest 1165 PASS (hosts, graphical, services, composables, components), build do frontend; capítulo Hosts revalidado sem mudança de procedimento.
+
+### 2026-11-30T13:40:00-03:00 — Gate Sonar
+
+Sonar local: gate com cobertura nova 84,4% no servidor, mas 77,7% no diff e 1 violação (`typescript:S7737`, objeto literal como padrão de parâmetro). Temporizadores padrão viraram constante do módulo; o keep-alive passa a seguir o estado `connected` sozinho (sem chamadas espalhadas na view); mensagem de erro em uma chamada (`formatGuacdError`). Ran: 37 testes dos arquivos afetados, typecheck e `lint:changed` PASS.

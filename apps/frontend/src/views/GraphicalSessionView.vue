@@ -41,7 +41,7 @@ import {
   encodeGuacdMouse,
   encodeGuacdSize,
   keysymFromKeyboardEvent,
-  resolveGuacdErrorMessage,
+  formatGuacdError,
   resolveGuacdDisplayMetrics,
 } from '@/services/graphical-guacd-client'
 import { useGuacdKeepAlive } from '@/composables/useGuacdKeepAlive'
@@ -173,7 +173,7 @@ const canvasFocused = ref(false)
 // NA-0210: keyboard hint shown briefly on focus, then kept only for assistive technology.
 const keyboardHintVisible = useTransientVisibility(() => canvasFocused.value && status.value === 'connected', 6000)
 // NA-0210: guacd drops a silent user after ~15 s; send nop keep-alive while connected.
-const guacdKeepAlive = useGuacdKeepAlive(sendGuacd)
+useGuacdKeepAlive(sendGuacd, () => status.value === 'connected')
 const localKeyboardMode = ref(false)
 const keyboardHintId = useId()
 const pressedRemoteKeys = new Set<number>()
@@ -448,7 +448,6 @@ async function refreshTokenIfNeeded(): Promise<boolean> {
 }
 
 function closeSocket(): void {
-  guacdKeepAlive.stop()
   releaseRemoteKeys()
   clearRdpActivationWakeups()
   ws?.close(1000)
@@ -1391,8 +1390,7 @@ function handleGuacdError(args: string[]): void {
 
   clearRemoteVideoFallback()
   status.value = 'error'
-  const message = resolveGuacdErrorMessage(args, canRetryWithCredentials, remoteMessage)
-  errorMessage.value = t(`graphicalSession.errors.${message.key}`, message.params ?? {})
+  errorMessage.value = formatGuacdError(t, args, canRetryWithCredentials, remoteMessage)
   setRemoteVideoMessage(errorMessage.value)
   remoteVideoCredentialFallback.value = canRetryWithCredentials
   drawDisplayPlaceholder()
@@ -1476,7 +1474,6 @@ async function openGatewaySocket(currentHost: HostPublic, credentialMode: RdpCre
     if (msg.type === 'graphical_gateway_connected') {
       gatewayMessage.value = msg
       status.value = 'connected'
-      guacdKeepAlive.start()
       emit('connected', msg.hostName)
       emit('session-change', msg.sessionId ?? null)
       debugGraphical('gateway-connected', { sessionId: msg.sessionId, protocol: msg.protocol })
@@ -1590,7 +1587,6 @@ async function openGatewaySocket(currentHost: HostPublic, credentialMode: RdpCre
 
   ws.onclose = (): void => {
     if (ws !== currentWs) return
-    guacdKeepAlive.stop()
     clearDisconnectFallback()
     clearRemoteVideoFallback()
     socketClosed.value = true

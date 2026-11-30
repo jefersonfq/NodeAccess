@@ -14,6 +14,7 @@ import {
   GUACD_KEEPALIVE_INTERVAL_MS,
   guacdStatusMessageKey,
   resolveGuacdErrorMessage,
+  formatGuacdError,
   keysymFromKeyboardEvent,
   startGuacdKeepAlive,
   resolveGuacdDisplayMetrics,
@@ -316,6 +317,12 @@ describe('NA-0210 guacd error messages and default timers', () => {
     expect(resolveGuacdErrorMessage(['Aborted. See logs.', '776'], false, 'x')).toEqual({ key: 'clientTimeout' })
     expect(resolveGuacdErrorMessage(['Algo novo', '512'], false, 'x')).toEqual({ key: 'remoteProtocol', params: { message: 'Algo novo' } })
     expect(resolveGuacdErrorMessage([], false, 'gateway')).toEqual({ key: 'remoteProtocol', params: { message: 'gateway' } })
+  })
+
+  it('formats the translated error message', () => {
+    const t = (key: string, params: Record<string, string>): string => `${key}|${JSON.stringify(params)}`
+    expect(formatGuacdError(t, ['Aborted. See logs.', '776'], false, 'x')).toBe('graphicalSession.errors.clientTimeout|{}')
+    expect(formatGuacdError(t, ['Outro', '512'], false, 'x')).toBe('graphicalSession.errors.remoteProtocol|{"message":"Outro"}')
   })
 
   it('uses the global timers by default', () => {
