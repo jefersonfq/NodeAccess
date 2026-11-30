@@ -17,7 +17,7 @@ usando seu transporte separado.
   oficial via HTTPS; não se presume uma cadeia independente de confiança PGP.
   O Dockerfile fixa os bytes revisados com `ADD --checksum` e preserva LICENSE/NOTICE
   da distribuição em `/opt/guacamole/licenses/`.
-- Base Alpine 3.24.3 por digest no Dockerfile; bibliotecas FreeRDP 3.32.2-r0,
+- Base Alpine 3.24.3 por digest no Dockerfile; bibliotecas FreeRDP 3.33.1-r0 (3.32.2-r0 saiu do Alpine 3.24 em 2026-11-30, NA-0209),
   libvncserver 0.9.15-r0 e OpenSSL 3.5.9-r1 (build; corrige os CVEs da NA-0181) provenientes do APK oficial.
   Desenvolvimento e runtime fixam a mesma revisão FreeRDP: dependências por SONAME
   sozinhas não invalidam uma camada runtime antiga no cache Docker.
@@ -28,10 +28,11 @@ usando seu transporte separado.
   de exatamente um pacote. Não adicionamos edge aos repositórios nem desativamos
   assinatura APK. Revisar disponibilidade, ABI e vulnerabilidades a cada rebuild.
 
-- GLib 2.90.1-r0: APK oficial edge com release estável corrigido para
-  CVE-2026-58016; SHA256 `8d48e2c7f088607dae754001ad45bf3017a67615ca3213a7206e21b9eda4a2f3`.
-  Substitui 2.90.0-r0, retirado do edge (404 em 2026-11-22, NA-0185); assinatura
-  conferida com `apk verify` na base do guacd.
+- GLib 2.90.2-r0: APK oficial edge com release estável corrigido para
+  CVE-2026-58016; SHA256 `5a41e523a576a8da396dc083ffeb2125320c27975058024845e5fd67403a27e5`
+  (idêntico em dl-cdn, dl-4 e dl-2). Substitui 2.90.1-r0, retirado do edge (404 em
+  2026-11-29, NA-0206), que substituíra 2.90.0-r0 (NA-0185); instalação sem
+  `--allow-untrusted`, assinatura validada pelo `apk` na base do guacd.
   [Correção upstream MR5156](https://gitlab.gnome.org/GNOME/glib/-/merge_requests/5156)
   está presente no código fonte da tag2.90.0. Alpine3.24 oferece2.88.1-r1 sem esse
   backport. A transação simulada atualiza apenas GLib; SONAMEs requeridos já estão
