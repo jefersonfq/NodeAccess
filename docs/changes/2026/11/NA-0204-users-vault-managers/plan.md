@@ -2,7 +2,7 @@
 change_id: NA-0204
 title: Identificar gestores do cofre na administração de usuários
 type: feature
-status: blocked
+status: merged
 created_at: 2026-11-25T19:32:51-03:00
 base_branch: feature/NA-0203-20261124-vault-diagnostics
 base_sha: 0ff5c1f9a8cf87c2b4715728ef7d91f96c37cf6e
@@ -54,3 +54,7 @@ O lint do controller tocado revelou 3 erros/17 avisos anteriores, fora do métod
 ## Resultado local
 
 Implementação e validações técnicas concluídas. Validação formal bloqueada por `REVIEW_CHECKOUT_CHANGED`, sem contorno do guard ou commit não autorizado. Detalhes, falhas preservadas e limites no registro de implementação.
+
+## Encerramento — 2026-11-30
+
+Integrada ao `master` pelo PR #95 (merge `29b930462`), consolidação de NA-0203, NA-0204, NA-0205, NA-0206 e NA-0207 com árvore idêntica à validada no `4383b726f` (todos os checks obrigatórios PASS; Sonar real: cobertura nova 86,2%, duplicação 0,05%, 0 violações, 17 harnesses). PRs #92 (fechado, substituído), #93 e #94 (merge empilhado). `master` local sincronizado. Merge antes da homologação humana por decisão do responsável; homologação (roteiro NA-0207), pentest do preenchimento e ensaio de restauração continuam pendentes. `upgrade-restore` (não obrigatório) falha por rotação de pacotes do Alpine no guacd, sem relação com esta entrega; tratado em NA-0209.

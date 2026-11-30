@@ -4,12 +4,13 @@ Planos e registros versionados por implementação. PRs e checkpoints identifica
 
 | Mudança | Plano | Registro IA |
 |---|---|---|
-| NA-0206-extension-distribution-guide (LOCAL_WIP; pacote candidato; gate PASS, revisão formal bloqueada) | [plano](2026/11/NA-0206-extension-distribution-guide/plan.md) | [registro](2026/11/NA-0206-extension-distribution-guide/implementation.md) |
-| NA-0205-extension-popup-ux (LOCAL_WIP integrado; testes/gate PASS; revisão formal bloqueada) | [plano](2026/11/NA-0205-extension-popup-ux/plan.md) | [registro](2026/11/NA-0205-extension-popup-ux/implementation.md) |
-| NA-0204-users-vault-managers (LOCAL_WIP; testes/gate OK; revisão formal bloqueada até commit) | [plano](2026/11/NA-0204-users-vault-managers/plan.md) | [registro](2026/11/NA-0204-users-vault-managers/implementation.md) |
-| NA-0203-extension-sequence (sequência integrada; commit local autorizado; gate pré-commit OK; homologação/pentest pendentes) | [plano](2026/11/NA-0203-extension-sequence/plan.md) | [registro](2026/11/NA-0203-extension-sequence/implementation.md) |
-| NA-0202-vault-mobile-reasons (integrada à NA-0203; gate pré-commit OK) | [plano](2026/11/NA-0202-vault-mobile-reasons/plan.md) | [registro](2026/11/NA-0202-vault-mobile-reasons/implementation.md) |
-| NA-0201-extension-personal-items (E3 integrada à NA-0203; gate pré-commit OK) | [plano](2026/11/NA-0201-extension-personal-items/plan.md) | [registro](2026/11/NA-0201-extension-personal-items/implementation.md) |
+| NA-0207-extension-manifest-description (MERGED/MASTER_SYNCED via #95 (`29b930462`, 2026-11-30); extensão 0.1.1 publicada; homologação pendente) | [plano](2026/11/NA-0207-extension-manifest-description/plan.md) | [registro](2026/11/NA-0207-extension-manifest-description/implementation.md) |
+| NA-0206-extension-distribution-guide (MERGED/MASTER_SYNCED via #95 (`29b930462`, 2026-11-30); homologação pendente) | [plano](2026/11/NA-0206-extension-distribution-guide/plan.md) | [registro](2026/11/NA-0206-extension-distribution-guide/implementation.md) |
+| NA-0205-extension-popup-ux (MERGED/MASTER_SYNCED via #95 (`29b930462`, 2026-11-30)) | [plano](2026/11/NA-0205-extension-popup-ux/plan.md) | [registro](2026/11/NA-0205-extension-popup-ux/implementation.md) |
+| NA-0204-users-vault-managers (MERGED/MASTER_SYNCED via #95 (`29b930462`, 2026-11-30)) | [plano](2026/11/NA-0204-users-vault-managers/plan.md) | [registro](2026/11/NA-0204-users-vault-managers/implementation.md) |
+| NA-0203-extension-sequence (MERGED/MASTER_SYNCED via #95 (`29b930462`, 2026-11-30); homologação/pentest pendentes) | [plano](2026/11/NA-0203-extension-sequence/plan.md) | [registro](2026/11/NA-0203-extension-sequence/implementation.md) |
+| NA-0202-vault-mobile-reasons (integrada à NA-0203; MERGED/MASTER_SYNCED via #95 (`29b930462`, 2026-11-30)) | [plano](2026/11/NA-0202-vault-mobile-reasons/plan.md) | [registro](2026/11/NA-0202-vault-mobile-reasons/implementation.md) |
+| NA-0201-extension-personal-items (E3 integrada à NA-0203; MERGED/MASTER_SYNCED via #95 (`29b930462`, 2026-11-30)) | [plano](2026/11/NA-0201-extension-personal-items/plan.md) | [registro](2026/11/NA-0201-extension-personal-items/implementation.md) |
 | NA-0178-vault-delivery (implementação e validação; sem deploy) | [plano](2026/11/NA-0178-vault-delivery/plan.md) | [registro](2026/11/NA-0178-vault-delivery/implementation.md) |
 | NA-0177-vault-security-contract (contrato documental; revisão independente, sem runtime) | [plano](2026/11/NA-0177-vault-security-contract/plan.md) | [registro](2026/11/NA-0177-vault-security-contract/implementation.md) |
 | NA-0176-base-reconciliation (PR65; gate local PASS; CI/merge pendentes) | [plano](2026/11/NA-0176-base-reconciliation/plan.md) | [registro](2026/11/NA-0176-base-reconciliation/implementation.md) |

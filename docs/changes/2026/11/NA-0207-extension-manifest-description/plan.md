@@ -2,7 +2,7 @@
 change_id: NA-0207
 title: Extensão 0.1.1 com descrição fiel às funções atuais
 type: fix
-status: in-homologation
+status: merged
 created_at: 2026-11-27T14:03:00-03:00
 base_branch: release/NA-0206-20261126-vault-production
 base_sha: 109add8bf3cdbabdb64ca93d11abaca04b3454f9
@@ -66,3 +66,7 @@ Nenhuma.
 
 - Decisão: `GO`
 - Usuário pediu "ajustar todos os itens fim a fim" em 2026-11-27, escolhendo VPS só local e push/PR sem merge.
+
+## Encerramento — 2026-11-30
+
+Integrada ao `master` pelo PR #95 (merge `29b930462`), consolidação de NA-0203, NA-0204, NA-0205, NA-0206 e NA-0207 com árvore idêntica à validada no `4383b726f` (todos os checks obrigatórios PASS; Sonar real: cobertura nova 86,2%, duplicação 0,05%, 0 violações, 17 harnesses). PRs #92 (fechado, substituído), #93 e #94 (merge empilhado). `master` local sincronizado. Merge antes da homologação humana por decisão do responsável; homologação (roteiro NA-0207), pentest do preenchimento e ensaio de restauração continuam pendentes. `upgrade-restore` (não obrigatório) falha por rotação de pacotes do Alpine no guacd, sem relação com esta entrega; tratado em NA-0209.
