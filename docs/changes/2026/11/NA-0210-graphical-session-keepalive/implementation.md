@@ -18,7 +18,7 @@ Reverter o PR; sem migração.
 
 ## Pendências
 
-Deploy na VPS bloqueado até o MSI do agente ser regenerado e assinado (material privado não localizado; padrão no NA-0211). Alternativa: publicar só o frontend. Reteste do usuário em produção e remoção do container de teste NA-0209. Colar com botão direito fica como proposta separada.
+Reteste do usuário em produção e remoção do container de teste NA-0209. Colar com botão direito fica como proposta separada.
 
 ## Diário de interações
 
@@ -49,3 +49,15 @@ Gate OK (84,5%, 0 violações), mas `REVIEW_SOURCE_CHANGED`: SQ-0246 (HostsView)
 ### 2026-11-30T15:30:00-03:00 — Merge e bloqueio do deploy completo
 
 CI do PR #98 verde em `9670bc9a9`; merge commit `f85f63554b54a9806ac6d91ed2f125e45a05fc0d` (MERGED, MASTER_SYNCED). Build do backend recusado por `validate-agents` (artefatos Windows desatualizados desde NA-0206); imagem do frontend `2.2.0-na0210.1` construída localmente. Material de assinatura não localizado; padrão e decisão tratados no NA-0211. Deploy pendente.
+
+### 2026-12-01T12:12:00-03:00 — Publicado na VPS
+
+Agentes regenerados com a identidade nova (NA-0212). Imagens `nodeaccess-backend:2.2.0-na0210.1`
+(`sha256:be37888f…`, código do master `80c5fd17`) e `nodeaccess-frontend:2.2.0-na0210.1` (`sha256:919a87b8…`)
+transferidas com hash conferido. Sessão NA-0208 avisada e de acordo. `update.py` em `/opt/nodeaccess/maintenance/NA-0210-deploy-202612011205`:
+preflight PASS, backup PASS (dump 2,9 MB, `gzip -t`), apply PASS; api/ssh-gateway/frontend com as novas
+imagens; mysql/redis/guacd não recriados; descritor ativo atualizado. Smoke: `/health/ready` interno
+`ok` versão `2.2.0-na0210.1` (mysql, redis e storage ok), sem erros no log da api; MSI embutido com
+SHA-256 `74e34bd0…` (o assinado no NA-0212); feed da extensão público 200 com versão 0.1.1; portal 200.
+Rollback disponível: `update.py rollback` (Compose e descritor antigos no backup).
+Próximo passo: reteste RDP/VNC pelo usuário e remoção do container de teste NA-0209.
