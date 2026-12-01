@@ -27,7 +27,7 @@ Base `80c5fd17d31dad51ce36c5e7ec56eb838bc543f3`.
 Ran: `openssl verify` da cadeia editor→raiz R2 OK; digest das fontes conferido nas duas cópias.
 Ran: raiz R2 confiada pelo responsável em `CurrentUser\Root` (a primeira tentativa caiu em
 Intermediárias e foi refeita). Build Windows isolado exit 0; staging privado apagado (restou só a
-chave pública). `Get-AuthenticodeSignature`: `nodeaccess-agent-win.exe`, `nodeaccess-desktop.exe` e
+chave pública). `Get-AuthenticodeSignature` executado pelo assistente via PowerShell do Windows: `nodeaccess-agent-win.exe`, `nodeaccess-desktop.exe` e
 MSI `Valid`, editor `96F033F1…1633A8D8`, com carimbo de tempo. MSI SHA-256
 `74E34BD0368A01F447C79AE9B8B4AAC9E55F747EFD5E1D6CF1B84C0E21D77CC4`.
 Ran: `prepare-agents.mjs` importou o Windows e regenerou Linux/macOS assinados com a chave nova;
@@ -53,7 +53,15 @@ Usuário autorizou emitir novo material e salvar em pasta do projeto. Material e
 documentados; importação da raiz no Windows negada pela política de permissões e não contornada.
 Próximo passo: responsável confia a raiz; depois build assinado, importação e validação.
 
-### 2026-12-01T12:30:00-03:00 — Agentes regenerados e validados
+### 2026-12-01T12:00:00-03:00 — Agentes regenerados e validados
 
 Raiz confiada pelo responsável; build assinado, verificação Authenticode e validação dos três agentes
 concluídos (ver Validação). Próximo passo: imagem do backend e deploy do NA-0210.
+
+### 2026-12-01T12:10:00-03:00 — Validação independente
+
+Validador independente: PASS_WITH_WARNINGS. Diff só com `.cer` públicos e documentação, sem material
+privado. Os `.cer` são idênticos byte a byte aos emitidos e conferem com a documentação (cadeia, EKU,
+validade, fingerprints). `validate-agents` PASS e `sourceSha256` igual ao digest. Permissões 700/600
+conferidas. Avisos corrigidos: transição da guarda (senhas em arquivo e raiz na estação) documentada
+como pendência; horário do registro corrigido; autoria da verificação Authenticode explicitada.

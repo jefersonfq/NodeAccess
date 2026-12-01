@@ -40,8 +40,12 @@ outro Change ID, porque muda o editor fixado nos agentes instalados (ver Rotaç�
 - **PFX do editor e chave de release**: pasta `/home/jeferson/projects/NodeAccess-signing/` no WSL
   do responsável (permissão 700, arquivos 600), vizinha do projeto e fora do repositório, do Gitleaks e
   do contexto Docker. Na estação Windows, o equivalente é `%USERPROFILE%\NodeAccessSigning\`.
-- **Senha do PFX**: no cofre de senhas do responsável; carregada na sessão do PowerShell no
-  momento do build, nunca em arquivo, histórico, chat ou variável persistente.
+- **Senha do PFX**: destino é o cofre de senhas do responsável, carregada na sessão do PowerShell
+  no momento do build, nunca em histórico, chat ou variável persistente.
+- **Transição (NA-0212)**: hoje a chave da raiz, as duas senhas (`pfx-password.txt`,
+  `root-key-password.txt`) e o PFX estão juntos na pasta do WSL, e o build lê a senha do arquivo
+  (cópia temporária apagada ao final). Pendência do responsável: mover raiz e senhas para backup
+  offline e cofre; até lá, a pasta é a única cópia e a estação de build também guarda a raiz.
 - **Backup**: cópia cifrada offline dos três materiais, no mesmo padrão do backup da chave da
   extensão (arquivo `.enc` com senha separada), com teste de restauração registrado.
 - **Nunca**: Git, imagem Docker, VPS, pacote distribuído, chat com assistente, e-mail.
