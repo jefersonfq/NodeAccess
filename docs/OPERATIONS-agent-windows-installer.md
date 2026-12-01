@@ -43,6 +43,8 @@ O script assina os executáveis antes de incorporá-los e assina o MSI ao final.
 
 A chave de release deve ser RSA de pelo menos 3072 bits e é independente do certificado Authenticode. O script atual usa PFX; token/HSM e assinatura em nuvem exigem integração específica.
 
+Padrão operacional (guarda do material, quem assina, rotação e perda): `docs/OPERATIONS-agent-signing-standard.md`.
+
 O build também executa o EXE gerado e exige que a versão seja a mesma de
 `apps/agent/package.json` e que a opção segura `--token-file` esteja presente.
 Ao final são gerados checksums SHA-256 e o manifesto
