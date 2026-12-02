@@ -34,8 +34,8 @@ Fora do escopo: mudanças de código, migração de banco, troca de frontend, my
 
 ## Critérios de aceitação
 
-- [ ] Testes do agente e Vitest sem regressão; `npm audit` 0.
-- [ ] Authenticode `Valid` no EXE, bandeja e MSI 2.1.1 com o editor R2; `validate-agents` PASS com a chave de release atual.
+- [x] Testes do agente e Vitest sem regressão; `npm audit` 0.
+- [x] Authenticode `Valid` no EXE, bandeja e MSI 2.1.1 com o editor R2; `validate-agents` PASS com a chave de release atual.
 - [ ] Imagem do backend construída a partir do `master` após o merge, com ws 8.23.1.
 - [ ] Na VPS: preflight, backup e apply PASS; health `ready` com a versão `2.2.0-na0216.1`; mysql, redis e guacd não recriados.
 - [ ] Manifesto do agente servido pela produção com a versão 2.1.1.
@@ -54,8 +54,8 @@ Mesmo fluxo do NA-0210/NA-0212: cópia do código-fonte no Windows a partir do S
 
 | Verificação | Estado |
 | --- | --- |
-| Agente `test:security`, Vitest, `npm audit` | Planned |
-| Authenticode e `validate-agents` | Planned |
+| Agente `test:security`, Vitest, `npm audit` | Ran: 19/19; 5067 PASS (34 arquivos MySQL pulados); audit 0 |
+| Authenticode e `validate-agents` | Ran: EXE, bandeja e MSI `Valid` (editor `96F033F1…`, com carimbo); `validate-agents` PASS |
 | CI do PR | Planned |
 | Deploy na VPS (preflight/backup/apply/health) | Planned |
 | Sonar local | Skipped (sem código de aplicação; só a versão do agente) |
