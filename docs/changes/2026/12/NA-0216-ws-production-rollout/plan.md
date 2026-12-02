@@ -2,11 +2,11 @@
 change_id: NA-0216
 title: Levar a correção do ws (NA-0214) à produção — agente 2.1.1 e nova imagem do backend
 type: chore
-status: in-development
+status: merged
 created_at: 2026-12-02T16:47:00-03:00
 base_branch: master
 base_sha: 341dc147e2e0495b70fe0587321e90b9996876f4
-branch: chore/NA-0216-20261202-ws-production-rollout
+branch: docs/NA-0216-20261202-deploy-record
 owner: Jeferson Quintana
 planner: claude-code
 risk: medium
@@ -36,9 +36,9 @@ Fora do escopo: mudanças de código, migração de banco, troca de frontend, my
 
 - [x] Testes do agente e Vitest sem regressão; `npm audit` 0.
 - [x] Authenticode `Valid` no EXE, bandeja e MSI 2.1.1 com o editor R2; `validate-agents` PASS com a chave de release atual.
-- [ ] Imagem do backend construída a partir do `master` após o merge, com ws 8.23.1.
-- [ ] Na VPS: preflight, backup e apply PASS; health `ready` com a versão `2.2.0-na0216.1`; mysql, redis e guacd não recriados.
-- [ ] Manifesto do agente servido pela produção com a versão 2.1.1.
+- [x] Imagem do backend construída a partir do `master` após o merge, com ws 8.23.1.
+- [x] Na VPS: preflight, backup e apply PASS; health `ready` com a versão `2.2.0-na0216.1`; mysql, redis e guacd não recriados.
+- [x] Manifesto do agente servido pela produção com a versão 2.1.1.
 
 ## Estratégia técnica
 
@@ -56,8 +56,8 @@ Mesmo fluxo do NA-0210/NA-0212: cópia do código-fonte no Windows a partir do S
 | --- | --- |
 | Agente `test:security`, Vitest, `npm audit` | Ran: 19/19; 5067 PASS (34 arquivos MySQL pulados); audit 0 |
 | Authenticode e `validate-agents` | Ran: EXE, bandeja e MSI `Valid` (editor `96F033F1…`, com carimbo); `validate-agents` PASS |
-| CI do PR | Planned |
-| Deploy na VPS (preflight/backup/apply/health) | Planned |
+| CI do PR #104 | Ran: obrigatórios PASS (`sonar-real` na 1ª execução); `upgrade-restore` e `native-agent` macOS falharam pelos motivos conhecidos (não obrigatórios) |
+| Deploy na VPS (preflight/backup/apply/health) | Ran: PASS |
 | Sonar local | Skipped (sem código de aplicação; só a versão do agente) |
 
 ## Baseline
@@ -72,6 +72,8 @@ Rodar o estágio `rollback` do script de deploy (volta para o Compose do NA-0210
 
 - 2026-12-02: a versão do agente sobe para 2.1.1 porque o próprio agente usa o ws; sem isso os agentes instalados não receberiam a correção.
 - Frontend não é reconstruído: as dependências corrigidas não fazem parte do runtime estático.
+- A imagem foi construída da árvore da HEAD testada (`439fb3463`) enquanto o CI rodava; após o merge, `git diff 439fb3463 e92068a04` ficou vazio, então o conteúdo é o mesmo do `master`.
+- A implementação entrou pelo PR #104 (branch `chore/NA-0216-20261202-ws-production-rollout`); o campo `branch` aponta para a branch do registro porque a governança exige a branch atual. O registro do deploy vai num PR só de documentação, que também corrige o status do plano do NA-0212 (ficou `in-development` no merge do #100).
 
 ## Aprovação
 
