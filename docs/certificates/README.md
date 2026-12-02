@@ -1,13 +1,18 @@
 # Certificados públicos da assinatura privada
 
 Estes arquivos contêm somente certificados públicos. Não contêm chave privada,
-senha nem autorização para assinar novos aplicativos. O EXE/MSI2.1.0 foi assinado
-por NodeAccess Private Publisher, emitido pela raiz privada de assinatura de código.
+senha nem autorização para assinar novos aplicativos. Desde 2026-12-01 (NA-0212) o EXE/MSI é
+assinado por NodeAccess Private Publisher, emitido pela raiz privada
+NodeAccess Private Code Signing Root R2. A identidade anterior (raiz sem R2) foi aposentada:
+agentes instalados com ela precisam ser reinstalados.
 
 | Arquivo | SHA-256 do certificado DER |
 | --- | --- |
-| nodeaccess-code-signing-root.cer | 934A64AC01794E620B0EE8CB7EF80DF22749D4C9D7D2A83957969E077CF2A4CF |
-| nodeaccess-publisher.cer | F4C7EBE0C2526F06E35AB443AF181407FABD948CD1DBF268556A2B40CE7849C1 |
+| nodeaccess-code-signing-root.cer | 1D393454757A6E95F3E2D6ED8D2206C72C0471949A33D81D9E402BF3F922E8C3 |
+| nodeaccess-publisher.cer | AC6C4A4D1EF7CF26A66BD30D5439202A3F6802F7A85F1CE8648F74BBF1BE6711 |
+
+Validade: raiz até 2036-11-28; editor até 2029-11-30. Thumbprint SHA-1 do editor (exibido pelo
+Windows): `96F033F1E4ABC769E7B3FBEA6F2687281633A8D8`.
 
 Confira a origem do pacote e os fingerprints por um canal confiável antes de
 conceder confiança. Cada pessoa ou administrador decide a instalação dos

@@ -2,7 +2,7 @@
 change_id: NA-0213
 title: Correção dos alertas npm de cross-spawn (crítico) e glob (moderado)
 type: fix
-status: in-development
+status: merged
 created_at: 2026-12-01T13:30:00-03:00
 base_branch: master
 base_sha: 80c5fd17d31dad51ce36c5e7ec56eb838bc543f3
@@ -38,7 +38,7 @@ Fora do escopo: outras atualizações, mudança de código.
 
 - [x] `npm audit` e `security:check` (com SBOM) sem vulnerabilidades.
 - [x] Diff de dependências restrito aos dois pacotes.
-- [ ] Testes e lint sem regressão; CI verde.
+- [x] Testes e lint sem regressão; CI verde.
 
 ## Estratégia técnica
 

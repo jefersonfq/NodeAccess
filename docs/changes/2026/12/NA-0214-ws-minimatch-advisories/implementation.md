@@ -26,3 +26,7 @@ Reverter o PR restaura `package.json` e o lock; sem banco, configuração ou art
 ### 2026-12-01T15:00:00-03:00 — Abertura
 
 O #100 foi bloqueado por novos alertas. A frente foi aberta seguindo a decisão do NA-0213 e o lock foi atualizado com audit 0. Próximo passo: testes, PR e merge.
+
+### 2026-12-01T22:30:00-03:00 — Merge
+
+Checks obrigatórios do PR #102 passaram. O `sonar-real` falhou uma vez no harness `vault-sites`, que já tinha falhado de forma intermitente no #99, e passou na nova execução sem mudança. Merge `890e9f0fb3243c6e58fb513ce42627cba5561af4`. Os checks não obrigatórios `upgrade-restore` (OpenSSL do Alpine) e `native-agent` macOS (timeout) continuam como no NA-0213. Registro feito na branch do NA-0212.

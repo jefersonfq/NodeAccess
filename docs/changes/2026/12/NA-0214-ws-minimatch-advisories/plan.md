@@ -2,7 +2,7 @@
 change_id: NA-0214
 title: Correção dos alertas npm de ws (alto, DoS) e minimatch (alto)
 type: fix
-status: in-development
+status: merged
 created_at: 2026-12-01T15:00:00-03:00
 base_branch: master
 base_sha: 25fe4258593b5140e2916e95be716dff0a5b30e4
@@ -36,7 +36,7 @@ Fora do escopo: outras atualizações e mudanças de código. Regenerar os agent
 
 - [x] `npm audit` e `security:check` (com SBOM) sem vulnerabilidades.
 - [x] Patch de compatibilidade do TypeDoc continua aplicável.
-- [ ] Testes (Vitest e agente) sem regressão; CI verde.
+- [x] Testes (Vitest e agente) sem regressão; CI verde.
 
 ## Estratégia técnica
 
@@ -53,7 +53,7 @@ Mesma do NA-0213: o lock é re-resolvido com o npm portátil 11.21.3.
 | --- | --- |
 | `npm audit` (11.21.3) | Ran: 0 |
 | `npm ci` (patch TypeDoc `applied`), `security:check` 0/0 com SBOM, Vitest 5067 PASS, agente `test:security` 19/19 | Ran |
-| CI do PR | Planned |
+| CI do PR | Ran: obrigatórios PASS (`sonar-real` só na 2ª execução: `vault-sites` intermitente) |
 | Sonar local | Skipped (sem código de aplicação; `sonar-real` roda no CI) |
 
 ## Baseline

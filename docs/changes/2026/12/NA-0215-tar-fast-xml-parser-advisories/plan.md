@@ -2,7 +2,7 @@
 change_id: NA-0215
 title: Correção dos alertas npm de tar (alto, via @yao-pkg/pkg) e fast-xml-parser (moderado)
 type: fix
-status: in-development
+status: merged
 created_at: 2026-12-02T09:30:00-03:00
 base_branch: master
 base_sha: 890e9f0fb3243c6e58fb513ce42627cba5561af4
@@ -38,7 +38,7 @@ Fora do escopo: trocar ou atualizar o pkg, mudar código e regenerar os agentes 
 
 - [x] `npm audit` e `security:check` (com SBOM) sem vulnerabilidades.
 - [x] pkg com tar 8 gera os binários Linux e macOS do agente, também com cache vazio, e o binário Linux executa.
-- [ ] Vitest e testes do agente sem regressão; CI verde.
+- [x] Vitest e testes do agente sem regressão; CI verde.
 
 ## Estratégia técnica
 
@@ -56,7 +56,8 @@ Lock re-resolvido com o npm portátil 11.21.3. O pkg é validado gerando os bin�
 | `npm audit` (11.21.3) | Ran: 0 |
 | pkg com tar 8: Linux e macOS com cache; Linux com cache vazio, `--version` | Ran: PASS |
 | `security:check` 0/0 com SBOM, Vitest 5067 PASS, agente `test:security` 19/19 | Ran |
-| CI do PR | Planned |
+| CI do PR | Ran: obrigatórios PASS na 3ª execução do `sonar-real` |
+| `validate:sonar` local | Ran: BLOCKED pelo ambiente local (TLS lab real `TLS_LAB_LIVE_FAILED`, coletores incompletos); cobertura nova da mudança 100% (0 linhas) |
 | Sonar local | Skipped (sem código de aplicação; `sonar-real` no CI) |
 
 ## Baseline

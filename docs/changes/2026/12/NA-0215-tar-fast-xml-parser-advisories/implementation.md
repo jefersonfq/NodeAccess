@@ -27,3 +27,17 @@ Reverter o PR restaura `package.json` e o lock; nenhum artefato de release foi a
 ### 2026-12-02T09:30:00-03:00 — Abertura e validação do pkg
 
 O usuário escolheu o override. O lock foi atualizado com audit 0 e o build real do pkg com tar 8 foi validado. Próximo passo: testes, PR e merge.
+
+### 2026-12-02T12:00:00-03:00 — CI, Sonar e merge
+
+- **`sonar-real` no CI do PR #103:** três execuções no mesmo SHA `748b66a6f`.
+  - 1ª: falhou nos testes Node e no laboratório TLS.
+  - 2ª: falhou no harness de navegador `terminal` e no pipeline de cobertura.
+  - 3ª: PASS.
+  - Os testes unitários (5090) e o gate do Sonar estiveram verdes em todas. As falhas mudaram de lugar a cada execução e não envolvem tar nem fast-xml-parser.
+- **`validate:sonar` local (wrapper privado, base `890e9f0f`):** falhou por ambiente.
+  - O laboratório TLS real deu `TLS_LAB_LIVE_FAILED`, e os coletores Vitest e de navegador ficaram incompletos.
+  - O gate local acusou `new_coverage` 71,4%, sobre o período desde 2026-11-03, efeito da coleta incompleta.
+  - A cobertura do código novo desta mudança é 100% (0 linhas). Fica registrado como bloqueio do ambiente local, não como aprovação.
+- **Merge:** `cc1f2c6488db7593d2b3d11377713d98f99223a6`.
+- **Pendência:** investigar a instabilidade dos harnesses `vault-sites`/`terminal` e do laboratório TLS em frente própria.
