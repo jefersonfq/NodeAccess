@@ -224,6 +224,9 @@
     "minimatch": "11.0.10",
     "@fastify/static": {
       "glob": "14.0.7"
+    },
+    "@yao-pkg/pkg": {
+      "tar": "8.0.5"
     }
   },
   "allowScripts": {
