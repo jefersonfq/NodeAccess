@@ -15,11 +15,16 @@ Base `794eae939b94a99d9041c971f4b9511d4d19420f`.
 
 ## Validação
 
+Ran:
+
 - Laboratório antes: Ctrl+V não entrega nos quatro servidores (só teclas, `V` maiúsculo); botão e remoto → navegador entregam.
 - Depois: Ctrl+V entrega o texto no x11vnc e no RDP Xorg, inclusive sem permissão de leitura do clipboard (via evento `paste`); sequência Ctrl, clipboard, `v`.
 - `xev`: Ctrl + `V` chega como Ctrl+Shift+V em x11vnc, RDP Xorg e RDP→VNC; Ctrl + `v` chega como Ctrl+V.
 - Tamanho: RDP Xorg 1492x840 → 1112x620 (janela) → 1790x990 (tela cheia), imagem ocupando todo o espaço; VNC fixo 1024x768 ajustado à altura sem distorção.
-- Vitest: `graphical-paste-shortcut.test.ts` e `graphical-guacd-client.test.ts` 39/39; typecheck do frontend e `lint:changed` PASS.
+- Vitest completo: 398 arquivos e 5077 testes PASS (34 arquivos MySQL pulados localmente); typecheck do frontend e `lint:changed` PASS.
+- Validação independente em `ae8fdc2e4`: PASS_WITH_WARNINGS. Corrigidos: tecla engolida que podia ficar pendente (macOS sem keyup do V com Cmd; CapsLock) e modificador solto antes da repetição (Ctrl é pressionado de novo só para o atalho).
+
+Planned: Sonar local, CI, deploy do frontend.
 
 ## Recuperação
 

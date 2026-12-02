@@ -104,6 +104,36 @@ describe('GraphicalPasteShortcut', () => {
     expect(calls).toEqual([])
   })
 
+  it('clears a swallowed keyup on a new press or a keyup of the other case', () => {
+    const { shortcut } = setup()
+    shortcut.handleKey({ key: 'v', metaKey: true }, V, true)
+    shortcut.handlePaste('x')
+    // macOS: no keyup for V while Cmd is held; the next plain v must reach the remote side normally.
+    expect(shortcut.handleKey({ key: 'v' }, V, true)).toBe('forward')
+    expect(shortcut.handleKey({ key: 'v' }, V, false)).toBe('forward')
+    shortcut.handleKey({ key: 'v', ctrlKey: true }, V, true)
+    shortcut.handlePaste('x')
+    // CapsLock with Ctrl already released: keyup arrives as uppercase V.
+    expect(shortcut.handleKey({ key: 'V' }, 0x56, false)).toBe('swallowed')
+    expect(shortcut.handleKey({ key: 'v' }, V, false)).toBe('forward')
+  })
+
+  it('re-presses Ctrl when it was released before the replay', () => {
+    const pressed = new Set<number>()
+    const { shortcut, calls, runTimers } = setup({ isRemoteKeyPressed: (keysym) => pressed.has(keysym) })
+    shortcut.handleKey({ key: 'v', ctrlKey: true }, V, true)
+    runTimers()
+    expect(calls).toEqual(['key:ffe3:1', 'key:76:1', 'key:76:0', 'key:ffe3:0'])
+  })
+
+  it('does not add a modifier that is still held', () => {
+    const pressed = new Set<number>([0xffe1])
+    const { shortcut, calls } = setup({ isRemoteKeyPressed: (keysym) => pressed.has(keysym) })
+    shortcut.handleKey({ key: 'Insert', shiftKey: true }, INSERT, true)
+    shortcut.handlePaste('')
+    expect(calls).toEqual(['key:ff63:1', 'key:ff63:0'])
+  })
+
   it('uses window timers by default', () => {
     vi.useFakeTimers()
     try {

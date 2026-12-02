@@ -1305,6 +1305,7 @@ const pasteShortcut = new GraphicalPasteShortcut({
   readClipboardText: navigator.clipboard?.readText ? (): Promise<string> => navigator.clipboard.readText() : undefined,
   replayDelayMs: (): number => (isCurrentRdpSession() ? RDP_PASTE_REPLAY_DELAY_MS : 0),
   onReadDenied: (): void => setClipboardMessage(t('graphicalSession.clipboard.denied')),
+  isRemoteKeyPressed: (keysym): boolean => pressedRemoteKeys.has(keysym),
 })
 
 function handleCanvasKey(event: KeyboardEvent, pressed: boolean): void {

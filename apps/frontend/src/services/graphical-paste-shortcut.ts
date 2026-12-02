@@ -23,6 +23,8 @@ export interface PasteShortcutDeps {
   /** Delay before replaying the shortcut; RDP fetches announced clipboard data on demand. */
   replayDelayMs: () => number
   onReadDenied: () => void
+  /** Whether the remote side currently holds this key (used to re-press a modifier released too early). */
+  isRemoteKeyPressed?: (keysym: number) => boolean
   setTimer?: (callback: () => void, ms: number) => TimerHandle
   clearTimer?: (id: TimerHandle) => void
 }
@@ -31,11 +33,20 @@ type TimerHandle = ReturnType<typeof setTimeout> | number
 
 export type PasteKeyResult = 'pending' | 'swallowed' | 'forward'
 
+const CONTROL_KEYSYMS = [0xffe3, 0xffe4]
+const SHIFT_KEYSYMS = [0xffe1, 0xffe2]
+
+function sameLetterKeysyms(keysym: number): number[] {
+  if (keysym >= 0x41 && keysym <= 0x5a) return [keysym, keysym + 0x20]
+  if (keysym >= 0x61 && keysym <= 0x7a) return [keysym, keysym - 0x20]
+  return [keysym]
+}
+
 export const PASTE_EVENT_WAIT_MS = 300
 export const RDP_PASTE_REPLAY_DELAY_MS = 120
 
 export class GraphicalPasteShortcut {
-  private pending: { keysym: number; timer: TimerHandle } | null = null
+  private pending: { keysym: number; modifiers: number[] | null; timer: TimerHandle } | null = null
   private readonly swallowedKeyups = new Set<number>()
   private readonly setTimer: (callback: () => void, ms: number) => TimerHandle
   private readonly clearTimer: (id: TimerHandle) => void
@@ -52,10 +63,20 @@ export class GraphicalPasteShortcut {
   /** Returns `pending` when the browser must keep the keydown (no preventDefault) so it fires `paste`. */
   handleKey(event: PasteShortcutKeyEvent, keysym: number, pressed: boolean): PasteKeyResult {
     if (pressed && isPasteShortcut(event)) {
-      this.begin(keysym)
+      this.begin(keysym, event.key === 'Insert' ? SHIFT_KEYSYMS : event.ctrlKey ? CONTROL_KEYSYMS : null)
       return 'pending'
     }
-    if (!pressed && this.swallowedKeyups.delete(keysym)) return 'swallowed'
+    // A keyup may never arrive (macOS drops V's keyup while Cmd is held) or arrive with another case:
+    // a new press of the same letter, or a keyup of either case, clears the swallowed entry.
+    const variants = sameLetterKeysyms(keysym)
+    if (pressed) {
+      for (const variant of variants) this.swallowedKeyups.delete(variant)
+      return 'forward'
+    }
+    if (variants.some((variant) => this.swallowedKeyups.has(variant))) {
+      for (const variant of variants) this.swallowedKeyups.delete(variant)
+      return 'swallowed'
+    }
     return 'forward'
   }
 
@@ -71,11 +92,11 @@ export class GraphicalPasteShortcut {
     this.swallowedKeyups.clear()
   }
 
-  private begin(keysym: number): void {
+  private begin(keysym: number, modifiers: number[] | null): void {
     this.clearPending()
     this.swallowedKeyups.add(keysym)
     const timer = this.setTimer(() => this.fallback(), this.eventWaitMs)
-    this.pending = { keysym, timer }
+    this.pending = { keysym, modifiers, timer }
   }
 
   private fallback(): void {
@@ -92,7 +113,7 @@ export class GraphicalPasteShortcut {
       })
   }
 
-  private clearPending(): { keysym: number } | null {
+  private clearPending(): { keysym: number; modifiers: number[] | null } | null {
     const pending = this.pending
     if (pending) this.clearTimer(pending.timer)
     this.pending = null
@@ -104,8 +125,15 @@ export class GraphicalPasteShortcut {
     if (!pending) return
     if (text) this.deps.sendClipboardText(text.replace(/\r\n/g, '\n'))
     const replay = (): void => {
+      // If the modifier was released before the replay (slow fallback), press it again for the shortcut only.
+      const isPressed = this.deps.isRemoteKeyPressed
+      const missingModifier = pending.modifiers && isPressed && !pending.modifiers.some((key) => isPressed(key))
+        ? pending.modifiers[0]
+        : null
+      if (missingModifier !== null) this.deps.sendKey(missingModifier, true)
       this.deps.sendKey(pending.keysym, true)
       this.deps.sendKey(pending.keysym, false)
+      if (missingModifier !== null) this.deps.sendKey(missingModifier, false)
     }
     const delay = this.deps.replayDelayMs()
     if (delay > 0) this.setTimer(replay, delay)
