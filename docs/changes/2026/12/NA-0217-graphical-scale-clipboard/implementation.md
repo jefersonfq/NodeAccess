@@ -24,7 +24,9 @@ Ran:
 - Vitest completo: 398 arquivos e 5077 testes PASS (34 arquivos MySQL pulados localmente); typecheck do frontend e `lint:changed` PASS.
 - Validação independente em `ae8fdc2e4`: PASS_WITH_WARNINGS. Corrigidos: tecla engolida que podia ficar pendente (macOS sem keyup do V com Cmd; CapsLock) e modificador solto antes da repetição (Ctrl é pressionado de novo só para o atalho).
 
-Planned: Sonar local, CI, deploy do frontend.
+- Sonar local em `11ac62c77` (relatório privado `.sonar-reports/validation-1796253055409-…`): Quality Gate OK (cobertura nova no servidor 84,4%, 0 violações novas, duplicação 0,08%), análise verificada, 0 achados inesperados. Falhou a cobertura local do diff: 77,8% (64/83 linhas; a ligação na tela não é carregada por teste). Também `REVIEW_SOURCE_CHANGED`, já visto no NA-0178 como limitação do ambiente local (sem divergência nas 235 fontes revisadas). Correção: a ligação foi movida para `createSessionPasteShortcut` com testes (46/46) e o laboratório repetido (x11vnc e RDP Xorg PASS).
+
+Planned: Sonar local no commit final, CI, deploy do frontend.
 
 ## Recuperação
 

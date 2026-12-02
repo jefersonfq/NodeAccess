@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { GraphicalPasteShortcut, isPasteShortcut, type PasteShortcutDeps } from './graphical-paste-shortcut'
+import { createSessionPasteShortcut, GraphicalPasteShortcut, isPasteShortcut, type PasteShortcutDeps } from './graphical-paste-shortcut'
 
 const V = 0x76
 const INSERT = 0xff63
@@ -150,5 +150,70 @@ describe('GraphicalPasteShortcut', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+})
+
+describe('createSessionPasteShortcut', () => {
+  function bridge(overrides: { connected?: boolean; rdp?: boolean; clipboard?: { readText: () => Promise<string> } | null } = {}) {
+    const calls: string[] = []
+    const held = new Set<number>([0xffe3])
+    const shortcut = createSessionPasteShortcut({
+      isConnected: () => overrides.connected ?? true,
+      isRdp: () => overrides.rdp ?? false,
+      sendKeyInstruction: (keysym, pressed) => calls.push(`key:${keysym.toString(16)}:${pressed ? 1 : 0}`),
+      sendClipboardText: (text) => calls.push(`clipboard:${text}`),
+      isRemoteKeyPressed: (keysym) => held.has(keysym),
+      onReadDenied: () => calls.push('denied'),
+      clipboard: overrides.clipboard === undefined ? null : overrides.clipboard,
+    })
+    return { shortcut, calls }
+  }
+
+  it('wires a VNC paste immediately while connected', () => {
+    const { shortcut, calls } = bridge()
+    shortcut.handleKey({ key: 'v', ctrlKey: true }, V, true)
+    shortcut.handlePaste('vnc')
+    expect(calls).toEqual(['clipboard:vnc', 'key:76:1', 'key:76:0'])
+  })
+
+  it('delays the RDP replay and drops input once disconnected', () => {
+    vi.useFakeTimers()
+    try {
+      let connected = true
+      const calls: string[] = []
+      const shortcut = createSessionPasteShortcut({
+        isConnected: () => connected,
+        isRdp: () => true,
+        sendKeyInstruction: (keysym, pressed) => calls.push(`key:${keysym.toString(16)}:${pressed ? 1 : 0}`),
+        sendClipboardText: (text) => calls.push(`clipboard:${text}`),
+        isRemoteKeyPressed: () => true,
+        onReadDenied: () => calls.push('denied'),
+      })
+      shortcut.handleKey({ key: 'v', ctrlKey: true }, V, true)
+      shortcut.handlePaste('rdp')
+      connected = false
+      vi.advanceTimersByTime(120)
+      expect(calls).toEqual(['clipboard:rdp'])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('reads the browser clipboard when no paste event arrives', async () => {
+    vi.useFakeTimers()
+    try {
+      const { shortcut, calls } = bridge({ clipboard: { readText: () => Promise.resolve('') } })
+      shortcut.handleKey({ key: 'v', ctrlKey: true }, V, true)
+      await vi.advanceTimersByTimeAsync(300)
+      expect(calls).toEqual(['key:76:1', 'key:76:0'])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('does not swallow keyups of non-letter keys that were never held back', () => {
+    const { shortcut } = bridge()
+    expect(shortcut.handleKey({ key: 'Insert' }, INSERT, false)).toBe('forward')
+    expect(shortcut.handleKey({ key: 'Enter' }, 0xff0d, true)).toBe('forward')
   })
 })

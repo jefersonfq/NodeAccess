@@ -45,7 +45,7 @@ import {
   resolveGuacdDisplayMetrics,
 } from '@/services/graphical-guacd-client'
 import { useGuacdKeepAlive } from '@/composables/useGuacdKeepAlive'
-import { GraphicalPasteShortcut, RDP_PASTE_REPLAY_DELAY_MS } from '@/services/graphical-paste-shortcut'
+import { createSessionPasteShortcut } from '@/services/graphical-paste-shortcut'
 import { useTransientVisibility } from '@/composables/useTransientVisibility'
 
 type GraphicalSessionStatus = 'loading' | 'connecting' | 'pending' | 'connected' | 'disconnecting' | 'closed' | 'not-applicable' | 'error'
@@ -1295,17 +1295,14 @@ function handleCanvasBlur(): void {
 }
 
 // NA-0217: the local clipboard reaches the remote side before the paste shortcut is replayed.
-const pasteShortcut = new GraphicalPasteShortcut({
+const pasteShortcut = createSessionPasteShortcut({
+  isConnected: (): boolean => status.value === 'connected',
+  isRdp: isCurrentRdpSession,
+  sendKeyInstruction: (keysym, pressed): void => { sendUserInputGuacd(encodeGuacdKey(keysym, pressed)) },
   sendClipboardText: (text): void => { sendClipboardText(text) },
-  sendKey: (keysym, pressed): void => {
-    if (status.value !== 'connected') return
-    sendUserInputGuacd(encodeGuacdKey(keysym, pressed))
-    inputEventCount.value += 1
-  },
-  readClipboardText: navigator.clipboard?.readText ? (): Promise<string> => navigator.clipboard.readText() : undefined,
-  replayDelayMs: (): number => (isCurrentRdpSession() ? RDP_PASTE_REPLAY_DELAY_MS : 0),
-  onReadDenied: (): void => setClipboardMessage(t('graphicalSession.clipboard.denied')),
   isRemoteKeyPressed: (keysym): boolean => pressedRemoteKeys.has(keysym),
+  onReadDenied: (): void => setClipboardMessage(t('graphicalSession.clipboard.denied')),
+  clipboard: navigator.clipboard,
 })
 
 function handleCanvasKey(event: KeyboardEvent, pressed: boolean): void {

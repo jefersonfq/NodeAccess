@@ -31,6 +31,17 @@ export interface PasteShortcutDeps {
 
 type TimerHandle = ReturnType<typeof setTimeout> | number
 
+/** What the graphical session exposes to the paste shortcut (kept small so the view only wires callbacks). */
+export interface GraphicalPasteSessionBridge {
+  isConnected: () => boolean
+  isRdp: () => boolean
+  sendKeyInstruction: (keysym: number, pressed: boolean) => void
+  sendClipboardText: (text: string) => void
+  isRemoteKeyPressed: (keysym: number) => boolean
+  onReadDenied: () => void
+  clipboard?: Pick<Clipboard, 'readText'> | null
+}
+
 export type PasteKeyResult = 'pending' | 'swallowed' | 'forward'
 
 const CONTROL_KEYSYMS = [0xffe3, 0xffe4]
@@ -139,4 +150,20 @@ export class GraphicalPasteShortcut {
     if (delay > 0) this.setTimer(replay, delay)
     else replay()
   }
+}
+
+export function createSessionPasteShortcut(bridge: GraphicalPasteSessionBridge): GraphicalPasteShortcut {
+  const clipboard = bridge.clipboard
+  return new GraphicalPasteShortcut({
+    sendClipboardText: (text): void => {
+      if (bridge.isConnected()) bridge.sendClipboardText(text)
+    },
+    sendKey: (keysym, pressed): void => {
+      if (bridge.isConnected()) bridge.sendKeyInstruction(keysym, pressed)
+    },
+    readClipboardText: clipboard?.readText ? (): Promise<string> => clipboard.readText() : undefined,
+    replayDelayMs: (): number => (bridge.isRdp() ? RDP_PASTE_REPLAY_DELAY_MS : 0),
+    onReadDenied: bridge.onReadDenied,
+    isRemoteKeyPressed: bridge.isRemoteKeyPressed,
+  })
 }
