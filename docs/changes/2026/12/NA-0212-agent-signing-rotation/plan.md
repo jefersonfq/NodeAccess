@@ -2,7 +2,7 @@
 change_id: NA-0212
 title: Rotação do material de assinatura dos agentes (nova CA privada, editor e chave de release)
 type: chore
-status: in-development
+status: merged
 created_at: 2026-12-01T09:00:00-03:00
 base_branch: master
 base_sha: 80c5fd17d31dad51ce36c5e7ec56eb838bc543f3
