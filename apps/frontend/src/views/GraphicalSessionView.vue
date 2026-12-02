@@ -45,6 +45,7 @@ import {
   resolveGuacdDisplayMetrics,
 } from '@/services/graphical-guacd-client'
 import { useGuacdKeepAlive } from '@/composables/useGuacdKeepAlive'
+import { GraphicalPasteShortcut, RDP_PASTE_REPLAY_DELAY_MS } from '@/services/graphical-paste-shortcut'
 import { useTransientVisibility } from '@/composables/useTransientVisibility'
 
 type GraphicalSessionStatus = 'loading' | 'connecting' | 'pending' | 'connected' | 'disconnecting' | 'closed' | 'not-applicable' | 'error'
@@ -1290,7 +1291,21 @@ function releaseRemoteKeys(): void {
 function handleCanvasBlur(): void {
   canvasFocused.value = false
   releaseRemoteKeys()
+  pasteShortcut.reset()
 }
+
+// NA-0217: the local clipboard reaches the remote side before the paste shortcut is replayed.
+const pasteShortcut = new GraphicalPasteShortcut({
+  sendClipboardText: (text): void => { sendClipboardText(text) },
+  sendKey: (keysym, pressed): void => {
+    if (status.value !== 'connected') return
+    sendUserInputGuacd(encodeGuacdKey(keysym, pressed))
+    inputEventCount.value += 1
+  },
+  readClipboardText: navigator.clipboard?.readText ? (): Promise<string> => navigator.clipboard.readText() : undefined,
+  replayDelayMs: (): number => (isCurrentRdpSession() ? RDP_PASTE_REPLAY_DELAY_MS : 0),
+  onReadDenied: (): void => setClipboardMessage(t('graphicalSession.clipboard.denied')),
+})
 
 function handleCanvasKey(event: KeyboardEvent, pressed: boolean): void {
   if (status.value !== 'connected') return
@@ -1304,6 +1319,12 @@ function handleCanvasKey(event: KeyboardEvent, pressed: boolean): void {
   }
   const keysym = keysymFromKeyboardEvent(event)
   if (keysym === null) return
+  const pasteResult = pasteShortcut.handleKey(event, keysym, pressed)
+  if (pasteResult === 'pending') return
+  if (pasteResult === 'swallowed') {
+    event.preventDefault()
+    return
+  }
   event.preventDefault()
   if (pressed) pressedRemoteKeys.add(keysym)
   else pressedRemoteKeys.delete(keysym)
@@ -1344,9 +1365,9 @@ async function sendClipboardFromBrowser(): Promise<void> {
 function handleCanvasPaste(event: ClipboardEvent): void {
   if (status.value !== 'connected') return
   const text = event.clipboardData?.getData('text/plain') ?? ''
-  if (!text) return
   event.preventDefault()
-  sendClipboardText(text)
+  if (pasteShortcut.handlePaste(text)) return
+  if (text) sendClipboardText(text)
 }
 
 async function applyRemoteClipboard(text: string): Promise<void> {
@@ -1715,6 +1736,7 @@ onBeforeUnmount(() => {
   if (transientMessageTimer !== null) window.clearTimeout(transientMessageTimer)
   if (redirectAfterDisconnectTimer !== null) window.clearTimeout(redirectAfterDisconnectTimer)
   if (resizeDebounceTimer !== null) window.clearTimeout(resizeDebounceTimer)
+  pasteShortcut.reset()
   closeSocket()
   resizeObserver?.disconnect()
 })

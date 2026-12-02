@@ -1,0 +1,124 @@
+import { describe, expect, it, vi } from 'vitest'
+import { GraphicalPasteShortcut, isPasteShortcut, type PasteShortcutDeps } from './graphical-paste-shortcut'
+
+const V = 0x76
+const INSERT = 0xff63
+
+function setup(overrides: Partial<PasteShortcutDeps> = {}) {
+  const timers: Array<{ id: number; callback: () => void; ms: number; cleared: boolean }> = []
+  const calls: string[] = []
+  const deps: PasteShortcutDeps = {
+    sendClipboardText: (text) => calls.push(`clipboard:${text}`),
+    sendKey: (keysym, pressed) => calls.push(`key:${keysym.toString(16)}:${pressed ? 1 : 0}`),
+    replayDelayMs: () => 0,
+    onReadDenied: () => calls.push('denied'),
+    setTimer: (callback, ms) => { const id = timers.length + 1; timers.push({ id, callback, ms, cleared: false }); return id },
+    clearTimer: (id) => { const timer = timers.find((t) => t.id === id); if (timer) timer.cleared = true },
+    ...overrides,
+  }
+  const runTimers = (): void => { for (const timer of timers.splice(0)) if (!timer.cleared) timer.callback() }
+  return { shortcut: new GraphicalPasteShortcut(deps), calls, timers, runTimers }
+}
+
+describe('isPasteShortcut', () => {
+  it('recognises Ctrl+V, Cmd+V and Shift+Insert only', () => {
+    expect(isPasteShortcut({ key: 'v', ctrlKey: true })).toBe(true)
+    expect(isPasteShortcut({ key: 'V', ctrlKey: true })).toBe(true)
+    expect(isPasteShortcut({ key: 'v', metaKey: true })).toBe(true)
+    expect(isPasteShortcut({ key: 'Insert', shiftKey: true })).toBe(true)
+    expect(isPasteShortcut({ key: 'v' })).toBe(false)
+    expect(isPasteShortcut({ key: 'V', ctrlKey: true, shiftKey: true })).toBe(false)
+    expect(isPasteShortcut({ key: 'v', ctrlKey: true, altKey: true })).toBe(false)
+    expect(isPasteShortcut({ key: 'Insert', shiftKey: true, ctrlKey: true })).toBe(false)
+    expect(isPasteShortcut({ key: 'Insert' })).toBe(false)
+    expect(isPasteShortcut({ key: 'c', ctrlKey: true })).toBe(false)
+  })
+})
+
+describe('GraphicalPasteShortcut', () => {
+  it('sends the pasted text before replaying the shortcut and swallows the keyup', () => {
+    const { shortcut, calls, timers } = setup()
+    expect(shortcut.handleKey({ key: 'v', ctrlKey: true }, V, true)).toBe('pending')
+    expect(shortcut.isPending).toBe(true)
+    expect(shortcut.handlePaste('linha 1\r\nlinha 2')).toBe(true)
+    expect(calls).toEqual(['clipboard:linha 1\nlinha 2', 'key:76:1', 'key:76:0'])
+    expect(timers[0]?.cleared).toBe(true)
+    expect(shortcut.handleKey({ key: 'v', ctrlKey: true }, V, false)).toBe('swallowed')
+    expect(shortcut.handleKey({ key: 'v', ctrlKey: true }, V, false)).toBe('forward')
+  })
+
+  it('replays the shortcut alone when the paste event carries no text', () => {
+    const { shortcut, calls } = setup()
+    shortcut.handleKey({ key: 'Insert', shiftKey: true }, INSERT, true)
+    expect(shortcut.handlePaste('')).toBe(true)
+    expect(calls).toEqual(['key:ff63:1', 'key:ff63:0'])
+  })
+
+  it('lets the caller handle a paste with no pending shortcut', () => {
+    const { shortcut, calls } = setup()
+    expect(shortcut.handlePaste('texto')).toBe(false)
+    expect(shortcut.handleKey({ key: 'a' }, 0x61, true)).toBe('forward')
+    expect(calls).toEqual([])
+  })
+
+  it('falls back to the Clipboard API when no paste event arrives', async () => {
+    const readClipboardText = vi.fn().mockResolvedValue('do clipboard')
+    const { shortcut, calls, runTimers } = setup({ readClipboardText })
+    shortcut.handleKey({ key: 'v', ctrlKey: true }, V, true)
+    runTimers()
+    await vi.waitFor(() => expect(calls).toEqual(['clipboard:do clipboard', 'key:76:1', 'key:76:0']))
+    expect(shortcut.handlePaste('tarde demais')).toBe(false)
+  })
+
+  it('reports a denied read and still replays the shortcut', async () => {
+    const { shortcut, calls, runTimers } = setup({ readClipboardText: () => Promise.reject(new Error('denied')) })
+    shortcut.handleKey({ key: 'v', ctrlKey: true }, V, true)
+    runTimers()
+    await vi.waitFor(() => expect(calls).toEqual(['denied', 'key:76:1', 'key:76:0']))
+  })
+
+  it('replays the shortcut alone when the Clipboard API is unavailable', () => {
+    const { shortcut, calls, runTimers } = setup()
+    shortcut.handleKey({ key: 'v', metaKey: true }, V, true)
+    runTimers()
+    expect(calls).toEqual(['key:76:1', 'key:76:0'])
+  })
+
+  it('delays the replay for RDP so the server can fetch the announced clipboard', () => {
+    const { shortcut, calls, timers, runTimers } = setup({ replayDelayMs: () => 120 })
+    shortcut.handleKey({ key: 'v', ctrlKey: true }, V, true)
+    shortcut.handlePaste('rdp')
+    expect(calls).toEqual(['clipboard:rdp'])
+    expect(timers.at(-1)?.ms).toBe(120)
+    runTimers()
+    expect(calls).toEqual(['clipboard:rdp', 'key:76:1', 'key:76:0'])
+  })
+
+  it('reset drops the pending shortcut and swallowed keyups', () => {
+    const { shortcut, calls, runTimers } = setup()
+    shortcut.handleKey({ key: 'v', ctrlKey: true }, V, true)
+    shortcut.reset()
+    runTimers()
+    expect(shortcut.isPending).toBe(false)
+    expect(shortcut.handleKey({ key: 'v', ctrlKey: true }, V, false)).toBe('forward')
+    expect(calls).toEqual([])
+  })
+
+  it('uses window timers by default', () => {
+    vi.useFakeTimers()
+    try {
+      const calls: string[] = []
+      const shortcut = new GraphicalPasteShortcut({
+        sendClipboardText: () => calls.push('clipboard'),
+        sendKey: (_keysym, pressed) => calls.push(pressed ? 'down' : 'up'),
+        replayDelayMs: () => 0,
+        onReadDenied: () => calls.push('denied'),
+      })
+      shortcut.handleKey({ key: 'v', ctrlKey: true }, V, true)
+      vi.advanceTimersByTime(300)
+      expect(calls).toEqual(['down', 'up'])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})

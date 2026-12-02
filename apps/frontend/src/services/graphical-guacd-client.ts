@@ -385,6 +385,7 @@ export interface GuacdKeyboardLikeEvent {
   code?: string
   ctrlKey?: boolean
   metaKey?: boolean
+  shiftKey?: boolean
 }
 
 export function keysymFromKeyboardEvent(event: GuacdKeyboardLikeEvent): number | null {
@@ -399,7 +400,13 @@ export function keysymFromKeyboardEvent(event: GuacdKeyboardLikeEvent): number |
 
   if (event.key.length === 1) {
     if (event.ctrlKey || event.metaKey) {
-      return event.key.toUpperCase().charCodeAt(0)
+      // NA-0217: an uppercase keysym makes guacd/the server inject Shift (Ctrl+V arrives as Ctrl+Shift+V).
+      // Letters keep their case from Shift only, so Ctrl shortcuts reach the remote side unchanged.
+      const letter = event.key.toLowerCase()
+      if (letter >= 'a' && letter <= 'z') {
+        return (event.shiftKey ? letter.toUpperCase() : letter).charCodeAt(0)
+      }
+      return event.key.codePointAt(0) ?? null
     }
     return event.key.codePointAt(0) ?? null
   }

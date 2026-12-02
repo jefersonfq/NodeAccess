@@ -158,7 +158,12 @@ describe('graphical-guacd-client', () => {
     expect(keysymFromKeyboardEvent({ key: 'a' })).toBe(97)
     expect(keysymFromKeyboardEvent({ key: 'Enter' })).toBe(0xff0d)
     expect(keysymFromKeyboardEvent({ key: 'F2' })).toBe(0xffbf)
-    expect(keysymFromKeyboardEvent({ key: 'x', ctrlKey: true })).toBe(88)
+    // NA-0217: Ctrl/Meta shortcuts keep lowercase keysyms; an uppercase keysym makes the server inject Shift.
+    expect(keysymFromKeyboardEvent({ key: 'x', ctrlKey: true })).toBe(0x78)
+    expect(keysymFromKeyboardEvent({ key: 'V', ctrlKey: true })).toBe(0x76)
+    expect(keysymFromKeyboardEvent({ key: 'v', metaKey: true })).toBe(0x76)
+    expect(keysymFromKeyboardEvent({ key: 'V', ctrlKey: true, shiftKey: true })).toBe(0x56)
+    expect(keysymFromKeyboardEvent({ key: '1', ctrlKey: true })).toBe(0x31)
     expect(keysymFromKeyboardEvent({ key: 'Unidentified' })).toBeNull()
   })
 
