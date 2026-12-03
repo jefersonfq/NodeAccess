@@ -41,7 +41,7 @@ Depois do NA-0218 (RDP preenche o quadro inteiro), o responsável relatou em pro
 
 - `apps/frontend/src/services/graphical-guacd-client.ts`: `resolveGuacdDisplayMetrics(width, height)` sem `devicePixelRatio`; remove o campo `scale`.
 - `GraphicalSessionView.vue`: as duas chamadas deixam de passar `window.devicePixelRatio`.
-- Teste unitário atualizado.
+- Teste unitário atualizado e teste de montagem da tela com escala 2x.
 - `docs/sonarqube/reviewed-false-positives.json`: SQ-0240 com faixa deslocada (2030–2047 → 2029–2046) e novo `sourceSha256`, trecho idêntico.
 
 ## Riscos
