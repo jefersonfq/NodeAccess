@@ -2,11 +2,11 @@
 change_id: NA-0219
 title: Sessão gráfica — tamanho remoto em pixels CSS (desktop não encolhe com zoom/HiDPI)
 type: fix
-status: in-development
+status: merged
 created_at: 2026-12-03T11:00:00-03:00
 base_branch: master
 base_sha: 70db5d2be6cdc4da4f27da2c12ed54fbf058f30a
-branch: fix/NA-0219-20261203-graphical-css-size
+branch: docs/NA-0219-20261203-deploy-record
 owner: Jeferson Quintana
 planner: claude-code
 risk: low
@@ -41,7 +41,7 @@ Pedir o tamanho remoto em pixels CSS da área visível, com DPI fixo em 96, em V
 - [x] Com escala 1, 1,1 e 2, o tamanho pedido ao guacd é igual à área visível em pixels CSS e o DPI é 96.
 - [x] Tela cheia continua redimensionando o remoto (RDP `reconnect`).
 - [x] Testes unitários, typecheck e lint passam.
-- [ ] Sonar local e CI do PR (inclusive `sonar-real`) passam.
+- [x] Sonar local e CI do PR (inclusive `sonar-real`) passam.
 - [ ] Homologação do responsável em produção.
 
 ## Estratégia técnica
@@ -75,6 +75,7 @@ Reverter o PR e recriar o `frontend` com a imagem anterior (`57d32c6b…`, manti
 
 ## Mudanças de escopo e decisões
 
+- A implementação entrou pelo PR #110 (branch `fix/NA-0219-20261203-graphical-css-size`, merge `50400799`); o campo `branch` aponta para a branch do registro porque a governança exige a branch atual.
 - 2026-12-03: teste de montagem da tela incluído porque a cobertura do diff local ficou em 0% (1 linha nova na tela).
 
 ## Aprovação
