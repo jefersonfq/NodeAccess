@@ -35,6 +35,7 @@ Sessões RDP devem mostrar a tela completa desde a conexão e após redimensiona
 - `docker/guacd/na0218-last-frame.patch` (novo), aplicado com SHA256 e sem fuzz no `docker/guacd.Dockerfile`.
 - BusyBox 1.37.0-r32 no runtime (CVE-2026-140044 High, publicada após o NA-0209; bloqueava o scan da imagem).
 - README do guacd e teste de política que confere os patches.
+- OpenSSL 3.5.10-r0 no build/runtime do guacd (revisão anterior retirada do Alpine).
 - Excluído: troca de versão do guacd/FreeRDP, frontend, backend.
 
 ## Critérios de aceitação
@@ -77,6 +78,7 @@ Recriar o `guacd` com a imagem anterior (`cc59cc0d…`, mantida na VPS) e revert
 ## Mudanças de escopo e decisões
 
 - 2026-12-03: BusyBox incluído porque o scan da imagem (gate de release) falhava por CVE nova; sem ele a imagem não seria publicável.
+- 2026-12-03: OpenSSL 3.5.9-r1 → 3.5.10-r0 (build e runtime) porque o Alpine retirou a revisão fixada e o build limpo falhava (`upgrade-restore`); correção necessária para publicar a imagem.
 
 ## Aprovação
 

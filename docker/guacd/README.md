@@ -18,7 +18,7 @@ usando seu transporte separado.
   O Dockerfile fixa os bytes revisados com `ADD --checksum` e preserva LICENSE/NOTICE
   da distribuição em `/opt/guacamole/licenses/`.
 - Base Alpine 3.24.3 por digest no Dockerfile; bibliotecas FreeRDP 3.33.1-r0 (3.32.2-r0 saiu do Alpine 3.24 em 2026-11-30, NA-0209),
-  libvncserver 0.9.15-r0 e OpenSSL 3.5.9-r1 (build; corrige os CVEs da NA-0181) provenientes do APK oficial.
+  libvncserver 0.9.15-r0 e OpenSSL 3.5.10-r0 (build e runtime; 3.5.9-r1 saiu do Alpine 3.24 em 2026-12, NA-0218; a 3.5.9 corrigia os CVEs da NA-0181) provenientes do APK oficial.
   Desenvolvimento e runtime fixam a mesma revisão FreeRDP: dependências por SONAME
   sozinhas não invalidam uma camada runtime antiga no cache Docker.
   O mirror oficial `dl-4.alpinelinux.org` mantém verificação normal de assinaturas.
