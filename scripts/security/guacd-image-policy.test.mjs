@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -74,6 +75,19 @@ test('guacd pins matching FreeRDP build and runtime revisions across Docker cach
   const runtime = dockerfile.match(/freerdp-libs=([\d.]+-r\d+)/)?.[1]
   assert.ok(build, 'development package must be version pinned')
   assert.equal(runtime, build, 'runtime must invalidate cache with the same package revision')
+})
+
+test('guacd verifies and applies the reviewed source patches without fuzz', () => {
+  const dockerfile = readFileSync(new URL('../../docker/guacd.Dockerfile', import.meta.url), 'utf8')
+  for (const [name, sha] of [
+    ['guacamole-2328.patch', 'b47b3c026839a4e002e39515017e40d75631e1880abbe7688e0d4d3ffec48e46'],
+    ['na0218-last-frame.patch', '60689cecda7a58b2e6c5888a045112eab029ec83731051003d4673520491c10c'],
+  ]) {
+    const bytes = readFileSync(new URL(`../../docker/guacd/${name}`, import.meta.url))
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), sha, `${name} content must match the reviewed digest`)
+    assert.ok(dockerfile.includes(`${sha}  /tmp/${name}`), `${name} must be checksum-verified in the build`)
+    assert.ok(dockerfile.includes(`patch -d /src -p1 --fuzz=0 < /tmp/${name}`), `${name} must be applied without fuzz`)
+  }
 })
 
 test('removed CVE-2026-59851 is not covered by the renewal', () => {

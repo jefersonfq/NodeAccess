@@ -1,0 +1,26 @@
+--- a/src/libguac/display-flush.c
++++ b/src/libguac/display-flush.c
+@@ -142,14 +142,21 @@
+ 
+             guac_mem_free(current->last_frame.buffer);
+             current->last_frame.buffer = guac_mem_zalloc(buffer_size);
+-            memcpy(current->last_frame.buffer, current->pending_frame.buffer, buffer_size);
+ 
+             current->last_frame.buffer_stride = current->pending_frame.buffer_stride;
+             current->last_frame.buffer_width = current->pending_frame.buffer_width;
+             current->last_frame.buffer_height = current->pending_frame.buffer_height;
+ 
+             current->last_frame.dirty = current->pending_frame.dirty;
+-            current->pending_frame.dirty = (guac_rect) { 0 };
++
++            /* NodeAccess NA-0218: the replacement buffer (e.g. FreeRDP 3's
++             * GDI buffer, initialized and painted outside the dirty rect)
++             * may hold pixels that were never sent. Copying it into the last
++             * frame would make the client appear up to date for those
++             * regions forever. Start from an empty last frame instead and
++             * compare the whole layer on the next frame. */
++            guac_rect_init(&current->pending_frame.dirty, 0, 0,
++                    current->pending_frame.width, current->pending_frame.height);
+ 
+             retval = 1;
+ 

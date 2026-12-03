@@ -1,0 +1,37 @@
+# NA-0218 — Registro da implementação
+
+## Pedido e objetivo
+
+Captura do responsável (2026-12-03): sessão RDP em produção "não carrega 100%". Avaliar, simular e corrigir.
+
+## Implementação
+
+Base `478361d82c841777833792c321b4360c121d701a`. Diagnóstico no laboratório do NA-0217 (guacd em debug/trace, gravação do fluxo guacd, entrada de segundo usuário, comparação com imagens oficiais 1.5.5, 1.6.0 e `latest`, e build do `main` com FreeRDP 3.33). Duas hipóteses descartadas por teste: região inválida por operação do FreeRDP e marcar a tela inteira após resize. Correção em `display-flush.c` (`docker/guacd/na0218-last-frame.patch`). BusyBox 1.37.0-r32 fixado no runtime.
+
+## Validação
+
+Ran:
+
+- Gravação guacd RDP Xorg: antes só 4 blocos 64x64 e faixas pretas; depois 6 preenchimentos brancos adicionais (janela completa).
+- Navegador com a tela real (harness do NA-0217): RDP completo ao conectar e em tela cheia; VNC, Ctrl+V, botão e remoto → navegador PASS.
+- Smoke real do NA-0209 na imagem final `sha256:2f8f104249a68e6ea3c99a459424ca8a3e248ac66dda610fb5640d3162444c99`: RDP TLS, VNC e SSH PASS, sem asserção.
+- `security:images nodeaccess-guacd:1.6.0-1`: PASS (Highs restantes são as triagens vigentes: sqlite CLI, cups, libssh2).
+- `guacd-image-policy.test.mjs` e `image-policy.test.mjs`: 9/9.
+
+Skipped: Sonar (sem código de aplicação). Planned: CI e deploy.
+
+## Recuperação
+
+Recriar o `guacd` com a imagem anterior e reverter o PR.
+
+## Pendências
+
+- CI, decisão de deploy (derruba sessões gráficas abertas) e homologação.
+- Outras imagens também têm BusyBox r31 (CVE-2026-140044); tratar em frente própria.
+- Sem homologação em Windows real.
+
+## Diário de interações
+
+### 2026-12-03T07:40:00-03:00 — Diagnóstico e correção
+
+Captura avaliada, causa isolada no guacd com FreeRDP 3, patch validado no laboratório e na imagem final.
