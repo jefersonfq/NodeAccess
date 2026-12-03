@@ -2,11 +2,11 @@
 change_id: NA-0219
 title: Sessão gráfica — tamanho remoto em pixels CSS (desktop não encolhe com zoom/HiDPI)
 type: fix
-status: merged
+status: closed
 created_at: 2026-12-03T11:00:00-03:00
 base_branch: master
 base_sha: 70db5d2be6cdc4da4f27da2c12ed54fbf058f30a
-branch: docs/NA-0219-20261203-deploy-record
+branch: docs/NA-0219-20261203-homologation-close
 owner: Jeferson Quintana
 planner: claude-code
 risk: low
