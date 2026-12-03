@@ -30,7 +30,9 @@ Ran:
 
 - CI do PR #106 em `0a1692d75`: obrigatórios PASS exceto `sonar-real` com `REVIEW_SOURCE_CHANGED` (não era só ambiente local): o falso positivo revisado SQ-0240 (Web:S6843, canvas `role="application"`) está preso ao hash de `GraphicalSessionView.vue`. Trecho idêntico, deslocado 2010–2027 → 2030–2047; atualizados só faixa e `sourceSha256`, com `docs/sonarqube/validation-NA-0217.md` e revisão independente PASS_WITH_WARNINGS (avisos de redação, corrigidos).
 
-Planned: CI do PR #106 no SHA final e deploy do frontend.
+- CI do PR #106 em `4ef5ef8ce`: obrigatórios PASS, inclusive `sonar-real`. Merge `cd7754b65c93e8bd5b874b1a9dd504153617e058`.
+- Deploy em 2026-12-02 (operação `/opt/nodeaccess/maintenance/NA-0217-deploy-202612022223`): imagem `nodeaccess-frontend:2.2.0-na0217.1` `sha256:57d32c6ba60e8eb2eacd623e628d5d325e6cf5f58e46810a4c14fe3fe39cbda2`, construída do `master` `cd7754b6`. Preflight, backup (dump 2,9 MB) e apply PASS; só o `frontend` trocado; api, ssh-gateway, mysql, redis e guacd não recriados. Site 200 servindo `2.2.0-na0217.1`; `/health/ready` ok.
+- Fixture de teste da VPS trocada (aprovado pelo responsável): `na0209-test-desktop` removido e a imagem antiga apagada; `na0217-test-desktop` (imagem do laboratório) na mesma rede interna, mesmo IP `172.18.0.8` e alias `na-test-desktop`, sem portas publicadas, `--restart no`, 1 GB/1 CPU. VNC x11vnc 5900 (fixo), TigerVNC 5901, RDP 3389 com Xorg (usuário `lab`, senha nova aleatória fora do Git). O x11vnc não subiu na primeira partida (corrida com o Xvfb na VPS); iniciado à mão e o entrypoint do laboratório corrigido para esperar o display.
 
 ## Recuperação
 
@@ -38,8 +40,8 @@ Reverter o PR; só frontend.
 
 ## Pendências
 
-- Vitest completo, Sonar local, validação independente, PR e deploy do frontend.
-- Decisão do responsável: trocar a fixture de teste da VPS por uma com Xorg para testar redimensionamento RDP de verdade.
+- Homologação do responsável em produção: Ctrl+V em VNC e RDP, Ctrl+C/Ctrl+A no remoto, redimensionamento RDP com a fixture nova.
+- Remover a fixture `na0217-test-desktop` e `/opt/nodeaccess/maintenance/NA-0217-test-desktop` após a homologação; a pasta `NA-0209-rdp-vnc-test` (com `prod-guacd.tar.gz`) continua na VPS aguardando decisão.
 - Frente futura: redimensionamento VNC (guacd/libvncclient) e Cmd+V no macOS.
 
 ## Diário de interações
@@ -47,3 +49,7 @@ Reverter o PR; só frontend.
 ### 2026-12-02T18:30:00-03:00 — Abertura e diagnóstico
 
 Pedido do responsável após o teste em produção. Laboratório montado, causa do clipboard isolada no frontend (atalho bloqueado e letra maiúscula) e tamanho medido por servidor.
+
+### 2026-12-02T22:30:00-03:00 — Merge, deploy e fixture
+
+Responsável aprovou merge e deploy e a troca da fixture. PR #106 mergeado, frontend publicado e fixture trocada; laboratório local e ACL temporária do Docker removidos.

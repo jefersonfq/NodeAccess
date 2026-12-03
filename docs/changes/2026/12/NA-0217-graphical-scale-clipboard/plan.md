@@ -2,11 +2,11 @@
 change_id: NA-0217
 title: Sessão gráfica (VNC/RDP) — colar com Ctrl+V e ajuste da tela ao tamanho da janela
 type: fix
-status: in-development
+status: merged
 created_at: 2026-12-02T18:30:00-03:00
 base_branch: master
 base_sha: 794eae939b94a99d9041c971f4b9511d4d19420f
-branch: fix/NA-0217-20261202-graphical-scale-clipboard
+branch: docs/NA-0217-20261202-deploy-record
 owner: Jeferson Quintana
 planner: claude-code
 risk: medium
@@ -46,11 +46,11 @@ Laboratório isolado em `.tmp/NA-0217/lab`: guacd igual ao de produção com `LO
 
 ## Critérios de aceitação
 
-- [ ] Ctrl+V no canvas entrega o texto local ao servidor remoto antes do atalho (VNC x11vnc, TigerVNC, RDP Xorg, RDP→VNC).
-- [ ] Botão "Enviar clipboard" e cópia remoto → navegador continuam funcionando.
+- [x] Ctrl+V no canvas entrega o texto local ao servidor remoto antes do atalho (VNC x11vnc, TigerVNC, RDP Xorg, RDP→VNC).
+- [x] Botão "Enviar clipboard" e cópia remoto → navegador continuam funcionando.
 - [x] RDP com servidor que aceita redimensionar acompanha janela e tela cheia (sem mudança; medido no laboratório).
 - [x] Servidor de tamanho fixo: imagem ajustada sem distorção (sem mudança). A oscilação vista é da fixture xrdp → x11vnc, não do frontend (o frontend mandou só 4 tamanhos).
-- [ ] Sem regressão nos testes do frontend.
+- [x] Sem regressão nos testes do frontend.
 
 ## Estratégia técnica
 
@@ -87,6 +87,8 @@ Reverter o PR; sem banco, configuração ou gateway afetados.
 - 2026-12-02: o responsável pediu para resolver VNC e RDP e validar com logs e estudo do guacd.
 - Correção necessária incluída: keysym minúsculo com Ctrl/Cmd (sem ela o Ctrl+V chegaria como Ctrl+Shift+V mesmo com o clipboard enviado).
 - Tamanho da tela: o frontend já envia o tamanho e ajusta a imagem sem distorção (medido: RDP Xorg acompanha janela e tela cheia). Não há mudança de código para isso. Limitações registradas: VNC depende de o par guacd/servidor suportar redimensionamento (não ocorre com x11vnc nem TigerVNC no guacd 1.6.0 atual); a fixture de teste da VPS (xrdp → x11vnc) oscila entre o tamanho pedido e 1024x768 por limitação dela, não do NodeAccess. Proposta: trocar a fixture de teste por uma com Xorg (sob decisão do responsável) e investigar o redimensionamento VNC em outra frente.
+- A implementação entrou pelo PR #106 (branch `fix/NA-0217-20261202-graphical-scale-clipboard`, merge `cd7754b6`); o campo `branch` aponta para a branch do registro porque a governança exige a branch atual.
+- 2026-12-02: o responsável aprovou merge e deploy do frontend e a troca da fixture de teste da VPS pela do laboratório.
 - Cmd+V no macOS: o texto é enviado, mas o atalho repetido mantém a tecla Cmd que já foi repassada (no Windows remoto vira Win+V). Fica como limitação conhecida.
 
 ## Aprovação
