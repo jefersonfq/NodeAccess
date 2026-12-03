@@ -358,16 +358,16 @@ export interface GuacdDisplayMetrics {
   width: number
   height: number
   dpi: number
-  scale: number
 }
 
-export function resolveGuacdDisplayMetrics(width: number, height: number, devicePixelRatio = 1): GuacdDisplayMetrics {
-  const scale = Math.max(1, Math.min(2, Number.isFinite(devicePixelRatio) ? devicePixelRatio : 1))
+// NA-0219: the remote desktop is sized in CSS pixels at 96 dpi. Multiplying by devicePixelRatio made
+// servers that ignore the DPI hint (xrdp/Xorg, VNC) render a desktop twice as large that the browser
+// then shrank, so the whole remote UI looked tiny under browser zoom or HiDPI screens.
+export function resolveGuacdDisplayMetrics(width: number, height: number): GuacdDisplayMetrics {
   return {
-    width: Math.max(320, Math.round(width * scale)),
-    height: Math.max(240, Math.round(height * scale)),
-    dpi: Math.max(96, Math.min(192, Math.round(96 * scale))),
-    scale,
+    width: Math.max(320, Math.round(width)),
+    height: Math.max(240, Math.round(height)),
+    dpi: 96,
   }
 }
 

@@ -998,7 +998,7 @@ function updateDisplaySize(): void {
   if (props.embedded && (rect.width < 1 || rect.height < 1)) return
   viewportWidth.value = Math.max(320, Math.round(rect.width))
   viewportHeight.value = Math.max(240, Math.round(rect.height))
-  const displayMetrics = resolveGuacdDisplayMetrics(viewportWidth.value, viewportHeight.value, window.devicePixelRatio || 1)
+  const displayMetrics = resolveGuacdDisplayMetrics(viewportWidth.value, viewportHeight.value)
   if (status.value === 'connected') {
     updateCanvasCssSize()
     sendDisplaySizeIfChanged(displayMetrics, guacdRenderCount.value > 0 || guacdSyncCount.value > 0)
@@ -1167,7 +1167,6 @@ function currentInitialDisplayParams(): { width: number; height: number; dpi: nu
   const displayMetrics = resolveGuacdDisplayMetrics(
     viewportWidth.value,
     Math.max(240, initialHeight),
-    window.devicePixelRatio || 1,
   )
   return {
     width: displayMetrics.width,

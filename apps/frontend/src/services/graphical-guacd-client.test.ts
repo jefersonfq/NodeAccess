@@ -105,25 +105,10 @@ describe('graphical-guacd-client', () => {
     expect(encodeGuacdSize(1280, 720, 96)).toBe('4.size,4.1280,3.720,2.96;')
   })
 
-  it('resolves HiDPI display metrics for graphical sessions', () => {
-    expect(resolveGuacdDisplayMetrics(1280, 720, 1)).toEqual({
-      width: 1280,
-      height: 720,
-      dpi: 96,
-      scale: 1,
-    })
-    expect(resolveGuacdDisplayMetrics(1280, 720, 1.5)).toEqual({
-      width: 1920,
-      height: 1080,
-      dpi: 144,
-      scale: 1.5,
-    })
-    expect(resolveGuacdDisplayMetrics(1280, 720, 3)).toEqual({
-      width: 2560,
-      height: 1440,
-      dpi: 192,
-      scale: 2,
-    })
+  it('resolves display metrics in CSS pixels at 96 dpi', () => {
+    expect(resolveGuacdDisplayMetrics(1280, 720)).toEqual({ width: 1280, height: 720, dpi: 96 })
+    expect(resolveGuacdDisplayMetrics(1413.6, 555.5)).toEqual({ width: 1414, height: 556, dpi: 96 })
+    expect(resolveGuacdDisplayMetrics(100, 50)).toEqual({ width: 320, height: 240, dpi: 96 })
   })
 
   it('encodes clipboard text stream instructions', () => {

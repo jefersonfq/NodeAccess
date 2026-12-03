@@ -1,0 +1,46 @@
+# NA-0219 — Registro da implementação
+
+## Pedido e objetivo
+
+Homologação do NA-0218 (2026-12-03): o RDP preenche o quadro, mas o desktop "fica pequeno dentro da mesma tela". Corrigir de ponta a ponta (merge e deploy autorizados pelo responsável).
+
+## Implementação
+
+Base `70db5d2be6cdc4da4f27da2c12ed54fbf058f30a`. Diagnóstico: logs do guacd, do gateway e do xrdp em produção e o log `rdpDebug=1` do responsável (área 1414x556, pedido 2828x1112, escala 2x); o xrdp criou a sessão em 2828x1112. Causa: o tamanho remoto era multiplicado pelo `devicePixelRatio` e servidores que ignoram DPI (xrdp/Xorg, VNC) desenham a interface em tamanho normal numa área maior, que o navegador reduz.
+
+- `graphical-guacd-client.ts`: `resolveGuacdDisplayMetrics(width, height)` em pixels CSS, DPI 96, sem o campo `scale`.
+- `GraphicalSessionView.vue`: as duas chamadas deixam de passar `window.devicePixelRatio`.
+- Testes: unitário atualizado; `graphical-session-display-size.test.ts` monta a tela com escala 2x.
+- `docs/sonarqube/reviewed-false-positives.json`: SQ-0240 com faixa 2029–2046 e novo `sourceSha256` (trecho idêntico); `docs/sonarqube/validation-NA-0219.md`.
+
+## Validação
+
+Ran:
+
+- Vitest `graphical-guacd-client.test.ts` + `graphical-paste-shortcut.test.ts`: 46/46 PASS; `graphical-session-display-size.test.ts`: 1/1 PASS (com o código antigo daria 2828x1112).
+- Typecheck do frontend e `lint:changed` (com worktree) PASS.
+- Laboratório Playwright (fora do Git, `.tmp/NA-0217/lab`; evidência manual): RDP xrdp/Xorg, guacd de produção, `resize-method=reconnect`, tela real; escalas 1, 1,1 e 2 → conexão 1359x764@96, servidor 1356x764 e 1626x900 em tela cheia nas três escalas; capturas com o conteúdo no mesmo tamanho relativo.
+- Sonar local em `7c286cc94`: Quality Gate OK (cobertura nova 84,5%, 0 violações, duplicação 0,08%), análise e revisões verificadas (SQ-0240 conferido); cobertura do diff 0% (1 linha nova sem teste) → teste de montagem adicionado em `37cf25a75`.
+- Validação independente do diff e do SQ-0240: PASS_WITH_WARNINGS (aviso: nitidez em telas HiDPI, aceita pelo responsável).
+
+Skipped: `test:terminal-experience:web` e `test:terminal-pty:real` (sem mudança no terminal de texto).
+
+## Recuperação
+
+Reverter o PR e recriar o `frontend` com a imagem anterior `sha256:57d32c6ba60e8eb2eacd623e628d5d325e6cf5f58e46810a4c14fe3fe39cbda2` (mantida na VPS).
+
+## Pendências
+
+- Sonar local no SHA final, CI, merge e deploy do frontend.
+- Homologação do responsável: desktop RDP/VNC no tamanho normal com zoom/escala diferentes de 100%.
+- Opção por host para nitidez HiDPI em Windows: fora do escopo.
+
+## Diário de interações
+
+### 2026-12-03T10:40:00-03:00 — Diagnóstico
+
+Responsável relatou que a tela "tenta ajustar e volta" e, com o log `rdpDebug=1`, que o desktop fica pequeno na mesma tela. Logs de produção e laboratório isolaram a multiplicação pela escala do navegador. Pediu respostas em pt-BR.
+
+### 2026-12-03T11:00:00-03:00 — Correção
+
+Responsável aprovou abrir a NA-0219 e corrigir de ponta a ponta. Correção, testes, laboratório, revisão independente e Sonar executados.
