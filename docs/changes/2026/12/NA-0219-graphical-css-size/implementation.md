@@ -23,6 +23,10 @@ Ran:
 - Sonar local em `7c286cc94`: Quality Gate OK (cobertura nova 84,5%, 0 violações, duplicação 0,08%), análise e revisões verificadas (SQ-0240 conferido); cobertura do diff 0% (1 linha nova sem teste) → teste de montagem adicionado em `37cf25a75`.
 - Validação independente do diff e do SQ-0240: PASS_WITH_WARNINGS (aviso: nitidez em telas HiDPI, aceita pelo responsável).
 
+- Sonar local no SHA final `b24acf62e`: PASS (cobertura do diff 100%, 1/1; Quality Gate OK com cobertura nova 84,6%, 0 violações, duplicação 0,08%; revisões verificadas, 0 inesperados). Uma reexecução intermediária foi interrompida porque o HEAD mudou durante a análise.
+- CI do PR #110 em `b24acf62e`: todos os checks PASS, inclusive `sonar-real` e `upgrade-restore`. Merge `50400799e9f54529c269373906de056064dc233e` (árvore idêntica à testada).
+- Deploy em 2026-12-03 (operação `/opt/nodeaccess/maintenance/NA-0219-deploy-202612031530`): `nodeaccess-frontend:2.2.0-na0219.1` `sha256:8ba1646b0c73fa9053a30027567da5d9dcec627389b52639c07a9b0d3c1352cd`, construída do `git archive` do SHA testado (mesma árvore do merge); bundle da sessão gráfica sem `devicePixelRatio` (antes: 2 usos). Preflight, backup (dump 2,9 MB) e apply PASS; só o `frontend` trocado; api, ssh-gateway, mysql, redis e guacd não recriados. Site 200 servindo `2.2.0-na0219.1`; `/health/ready` 200.
+
 Skipped: `test:terminal-experience:web` e `test:terminal-pty:real` (sem mudança no terminal de texto).
 
 ## Recuperação
@@ -31,7 +35,6 @@ Reverter o PR e recriar o `frontend` com a imagem anterior `sha256:57d32c6ba60e8
 
 ## Pendências
 
-- Sonar local no SHA final, CI, merge e deploy do frontend.
 - Homologação do responsável: desktop RDP/VNC no tamanho normal com zoom/escala diferentes de 100%.
 - Opção por host para nitidez HiDPI em Windows: fora do escopo.
 
@@ -44,3 +47,7 @@ Responsável relatou que a tela "tenta ajustar e volta" e, com o log `rdpDebug=1
 ### 2026-12-03T11:00:00-03:00 — Correção
 
 Responsável aprovou abrir a NA-0219 e corrigir de ponta a ponta. Correção, testes, laboratório, revisão independente e Sonar executados.
+
+### 2026-12-03T12:35:00-03:00 — Merge e deploy
+
+Sonar local e CI PASS no SHA final; PR #110 mergeado e frontend publicado. Aguarda homologação do responsável.
