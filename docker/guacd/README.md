@@ -18,10 +18,12 @@ usando seu transporte separado.
   O Dockerfile fixa os bytes revisados com `ADD --checksum` e preserva LICENSE/NOTICE
   da distribuição em `/opt/guacamole/licenses/`.
 - Base Alpine 3.24.3 por digest no Dockerfile; bibliotecas FreeRDP 3.33.1-r0 (3.32.2-r0 saiu do Alpine 3.24 em 2026-11-30, NA-0209),
-  libvncserver 0.9.15-r0 e OpenSSL 3.5.9-r1 (build; corrige os CVEs da NA-0181) provenientes do APK oficial.
+  libvncserver 0.9.15-r0 e OpenSSL 3.5.10-r0 (build e runtime; 3.5.9-r1 saiu do Alpine 3.24 em 2026-12, NA-0218; a 3.5.9 corrigia os CVEs da NA-0181) provenientes do APK oficial.
   Desenvolvimento e runtime fixam a mesma revisão FreeRDP: dependências por SONAME
   sozinhas não invalidam uma camada runtime antiga no cache Docker.
   O mirror oficial `dl-4.alpinelinux.org` mantém verificação normal de assinaturas.
+- BusyBox 1.37.0-r32 (`busybox`, `busybox-binsh`, `ssl_client`): APK oficial do Alpine 3.24 que corrige
+  CVE-2026-140044 (High); a base 3.24.3 traz r31 (NA-0218).
 - ALSA 1.2.16.1-r0: pacote oficial do branch edge necessário para corrigir
   CVE-2026-56109. SHA256 `e9d92102c6537a036cc3f4e27f97fe860f944f3b26565d9991bfdbe21c2a4caa`.
   Sua dependência é apenas o SONAME musl já presente; a validação original comprovou atualização
@@ -53,6 +55,24 @@ RAIL/SVC em PreConnect. SHA256 `b47b3c026839a4e002e39515017e40d75631e1880abbe768
 verificado antes da aplicação sem fuzz. Não é uma atualização para uma versão
 Apache ainda não lançada. Remover esse backport quando um release oficial
 incorporar a correção, repetindo as provas de compatibilidade.
+
+## Correção NodeAccess: quadro anterior com FreeRDP 3 (NA-0218)
+
+Com FreeRDP 3, o guacd 1.6.0 (e o `main` de 2026-12) pode deixar áreas do RDP sem
+pintar no navegador: o buffer GDI do FreeRDP é trocado/realocado e
+`display-flush.c` copiava o buffer pendente inteiro para o "último quadro", embora
+só a área suja tenha sido enviada. Regiões uniformes iguais ao conteúdo inicial do
+buffer (por exemplo, janelas brancas) nunca eram transmitidas. Laboratório com xrdp+Xorg:
+o quadro completo existe no guacd (comprovado ao entrar como segundo usuário), a
+imagem oficial Apache 1.6.0 com FreeRDP 2.11 pinta tudo e as builds com FreeRDP 3.33
+(1.6.0 e `main`) não pintam.
+
+`na0218-last-frame.patch` muda só esse ramo: ao trocar o buffer, o último quadro
+começa vazio e a camada inteira é comparada no quadro seguinte, enviando apenas o que
+difere. O patch não força um quadro: o reenvio sai na próxima atividade (ponteiro,
+cursor ou atualização remota); o frontend já envia movimentos de despertar ao conectar RDP. SHA256 `60689cecda7a58b2e6c5888a045112eab029ec83731051003d4673520491c10c`,
+aplicado sem fuzz após o backport GUACAMOLE-2328. Não há correção upstream publicada; reavaliar
+a cada atualização do guacd e remover quando um release oficial resolver o caso.
 
 ## Operação e validação
 
