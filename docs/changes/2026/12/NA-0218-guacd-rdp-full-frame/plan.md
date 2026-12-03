@@ -47,7 +47,7 @@ Sessões RDP devem mostrar a tela completa desde a conexão e após redimensiona
 
 ## Estratégia técnica
 
-No ramo de realocação do último quadro, não copiar o buffer pendente: começar vazio e marcar a camada inteira como suja para o próximo quadro, que só envia o que difere.
+No ramo de realocação do último quadro, não copiar o buffer pendente: começar vazio e marcar a camada inteira como suja para o próximo quadro, que só envia o que difere. O patch não força um quadro novo: em tela totalmente parada o reenvio espera a próxima atividade (ponteiro, cursor ou atualização remota); o frontend já envia movimentos de despertar ao conectar RDP.
 
 ## Riscos e mitigações
 

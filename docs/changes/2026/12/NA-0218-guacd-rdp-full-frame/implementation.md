@@ -10,13 +10,15 @@ Base `478361d82c841777833792c321b4360c121d701a`. Diagnóstico no laboratório do
 
 ## Validação
 
-Ran:
+Ran (laboratório local em `.tmp/NA-0217/lab` e `.tmp/NA-0218`, fora do Git; evidência manual, não reproduzível pelo repositório):
 
 - Gravação guacd RDP Xorg: antes só 4 blocos 64x64 e faixas pretas; depois 6 preenchimentos brancos adicionais (janela completa).
 - Navegador com a tela real (harness do NA-0217): RDP completo ao conectar e em tela cheia; VNC, Ctrl+V, botão e remoto → navegador PASS.
 - Smoke real do NA-0209 na imagem final `sha256:2f8f104249a68e6ea3c99a459424ca8a3e248ac66dda610fb5640d3162444c99`: RDP TLS, VNC e SSH PASS, sem asserção.
 - `security:images nodeaccess-guacd:1.6.0-1`: PASS (Highs restantes são as triagens vigentes: sqlite CLI, cups, libssh2).
 - `guacd-image-policy.test.mjs` e `image-policy.test.mjs`: 9/9.
+
+- Validação independente em `73ab8d177`: PASS_WITH_WARNINGS. Avisos: o patch não força um quadro (reenvio na próxima atividade), agora documentado no README e no plano; afirmações de laboratório registradas como evidência manual.
 
 Skipped: Sonar (sem código de aplicação). Planned: CI e deploy.
 

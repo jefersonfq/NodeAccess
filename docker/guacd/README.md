@@ -69,7 +69,8 @@ imagem oficial Apache 1.6.0 com FreeRDP 2.11 pinta tudo e as builds com FreeRDP 
 
 `na0218-last-frame.patch` muda só esse ramo: ao trocar o buffer, o último quadro
 começa vazio e a camada inteira é comparada no quadro seguinte, enviando apenas o que
-difere. SHA256 `60689cecda7a58b2e6c5888a045112eab029ec83731051003d4673520491c10c`,
+difere. O patch não força um quadro: o reenvio sai na próxima atividade (ponteiro,
+cursor ou atualização remota); o frontend já envia movimentos de despertar ao conectar RDP. SHA256 `60689cecda7a58b2e6c5888a045112eab029ec83731051003d4673520491c10c`,
 aplicado sem fuzz após o backport GUACAMOLE-2328. Não há correção upstream publicada; reavaliar
 a cada atualização do guacd e remover quando um release oficial resolver o caso.
 
