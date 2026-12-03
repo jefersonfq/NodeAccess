@@ -71,7 +71,7 @@ Ver diagnóstico. Correção no frontend, validada no laboratório com o harness
 | Colar, ajuste, tela cheia | `.tmp/NA-0217/lab/browser-lab.cjs` | WSL, guacd 1.6 debug | JSON + capturas | yes |
 | Protocolo guacd | `.tmp/NA-0217/lab/probe.cjs` | WSL | JSON + logs guacd | yes |
 | Unitários | Vitest frontend | WSL | resumo | yes |
-| Sonar | `validate:sonar` | local | relatório | yes |
+| Sonar | `validate:sonar` | local | Ran: diff 84,9%, gate OK; bloqueio local `REVIEW_SOURCE_CHANGED` | yes |
 
 ## Baseline
 
