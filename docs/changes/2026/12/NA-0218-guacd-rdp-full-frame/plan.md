@@ -2,11 +2,11 @@
 change_id: NA-0218
 title: guacd — RDP com áreas sem pintar (último quadro com FreeRDP 3) e BusyBox CVE-2026-140044
 type: fix
-status: ready-for-tests
+status: merged
 created_at: 2026-12-03T07:00:00-03:00
 base_branch: master
 base_sha: 478361d82c841777833792c321b4360c121d701a
-branch: fix/NA-0218-20261203-guacd-rdp-full-frame
+branch: docs/NA-0218-20261203-deploy-record
 owner: Jeferson Quintana
 planner: claude-code
 risk: medium
@@ -43,7 +43,7 @@ Sessões RDP devem mostrar a tela completa desde a conexão e após redimensiona
 - [x] RDP Xorg: quadro inicial e após tela cheia completos no navegador (harness de laboratório).
 - [x] Smoke real RDP TLS/VNC/SSH do NA-0209 PASS, sem asserção do guacd.
 - [x] `security:images` do guacd PASS.
-- [ ] CI do PR.
+- [x] CI do PR (todos os checks, inclusive `upgrade-restore`).
 - [ ] Homologação do responsável em produção.
 
 ## Estratégia técnica
@@ -78,6 +78,8 @@ Recriar o `guacd` com a imagem anterior (`cc59cc0d…`, mantida na VPS) e revert
 ## Mudanças de escopo e decisões
 
 - 2026-12-03: BusyBox incluído porque o scan da imagem (gate de release) falhava por CVE nova; sem ele a imagem não seria publicável.
+- A implementação entrou pelo PR #108 (branch `fix/NA-0218-20261203-guacd-rdp-full-frame`, merge `859855fd`); o campo `branch` aponta para a branch do registro porque a governança exige a branch atual.
+- 2026-12-03: o responsável aprovou merge e deploy imediato.
 - 2026-12-03: OpenSSL 3.5.9-r1 → 3.5.10-r0 (build e runtime) porque o Alpine retirou a revisão fixada e o build limpo falhava (`upgrade-restore`); correção necessária para publicar a imagem.
 
 ## Aprovação
