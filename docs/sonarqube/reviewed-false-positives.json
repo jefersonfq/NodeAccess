@@ -3655,12 +3655,12 @@
       "file": "apps/frontend/src/views/GraphicalSessionView.vue",
       "hash": "8d8e78883cb541b5ea126f124886181b",
       "range": {
-        "startLine": 2010,
-        "endLine": 2027,
+        "startLine": 2030,
+        "endLine": 2047,
         "startOffset": 12,
         "endOffset": 14
       },
-      "sourceSha256": "c1bf34e22a33b48994e7985dce63c7a1572a70bf81fa4def3fa7582bba6a810e",
+      "sourceSha256": "ee80eff3b8dcbd10972ad50f0f100e88edd79798a70ef5aae99c2c0fef92e0fd",
       "ruleSha256": "d5314ec06fed05cc86c1c822a3a41489719d4870c42f7f30974564c09172f512",
       "rationale": "S6843 proíbe atribuir semântica não interativa a elemento interativo. Aqui application descreve uma superfície de desktop remoto com teclado, ponteiro, roda e colagem, sem padrão de widget nativo equivalente. A definição normativa de application prevê entrada personalizada e não descreve conteúdo estático. O canvas não está sendo convertido semanticamente em artigo/imagem; a generalização do analisador é inadequada neste caso. NA0148 adicionou instrução de saída, liberação das teclas e retorno local, preservando Tab/Escape remotos.",
       "evidence": [

@@ -28,7 +28,9 @@ Ran:
 
 - Sonar local em `94bf27e2f`: cobertura do diff 84,9% (71/86) PASS; Quality Gate OK (cobertura nova 84,5%, 0 violações novas, duplicação 0,08%); análise verificada. Única falha: `REVIEWED_FINDINGS_NOT_VERIFIED` / `REVIEW_SOURCE_CHANGED` (limitação do ambiente local, como no NA-0178): registrada como bloqueio local, não como aprovação; o `sonar-real` do CI é a verificação remota.
 
-Planned: CI do PR #106 e deploy do frontend.
+- CI do PR #106 em `0a1692d75`: obrigatórios PASS exceto `sonar-real` com `REVIEW_SOURCE_CHANGED` (não era só ambiente local): o falso positivo revisado SQ-0240 (Web:S6843, canvas `role="application"`) está preso ao hash de `GraphicalSessionView.vue`. Trecho idêntico, deslocado 2010–2027 → 2030–2047; atualizados só faixa e `sourceSha256`, com `docs/sonarqube/validation-NA-0217.md` e revisão independente PASS_WITH_WARNINGS (avisos de redação, corrigidos).
+
+Planned: CI do PR #106 no SHA final e deploy do frontend.
 
 ## Recuperação
 
