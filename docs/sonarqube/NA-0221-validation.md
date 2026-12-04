@@ -89,3 +89,15 @@ Artefato 15849714108 criado em 2026-12-04T14:18:34Z, execução interna 14:10:37
 
 ## Rodada local 12add2a85 — PASS
 Execução 2026-12-04T14:05:55.699Z–14:39:36.476Z, npm run validate:sonar exit 0, analysisId 28239165-5f60-4917-9f21-157037beab42. SHA 12add2a85638a42bf699a9996625ccd5884f5406; base 311407961f2c67e0708e643b895e9fa091c5e696. Vitest 5.193 PASS/205 condicionais, Node 1.196 PASS/12 SKIP, TLS/Python verificados, 18 browsers PASS. Diff 84,262485%: 852/975 linhas + 599/747 condições; missing vazio. Gate OK, analysisVerified/reviewsVerified true, zero achados novos/hotspots/falhas/avisos. Evidência privada validation-1796393155697-88baeaa5-98da-4cc5-a0b2-a4ab6f20cc83/validation.json e coverage/summary.json. CI remoto continua FAIL no teclado; instrumentação futura requer novo gate no seu SHA.
+
+## Candidato 2af441bb — FAIL nas revisões, testes PASS
+Local: análise 70fe4d8d-a86d-449f-b8f3-13c351f7cf55, 2026-12-04T14:51:16.230Z–15:20:16.654Z, REVIEWED_FINDINGS_NOT_VERIFIED. Remoto: run 47358331496, análise 0deb6c02-16b4-4683-a8ee-386293856180, REVIEW_SOURCE_CHANGED. Vitest 5.193 PASS, Node local 1.205 PASS, TLS/Python verificados e 18 browsers PASS; diff 85,083468%, missing vazio. Evidências privadas validation-1796395876228-215f7c30-bc57-4444-bc78-f45462a40840/validation.json e remote-monitor-2af441bb-final.json.
+Achados afetados SQ-0437/0438/0439, javascript:S1313: o import deslocou linhas22/39/40 para23/40/41 sem alterar seu conteúdo. Hash de fonte exige renovação individual e revisão independente; nenhum limiar/regra/exclusão alterado. Renovação ainda proposta, não aprovada por este registro. Gate de testes verde não supera revisão não verificada.
+
+### Renovação individual após revisão independente
+| ID | Regra | Alteração de binding | Evidência |
+| --- | --- | --- | --- |
+| SQ-0437 | javascript:S1313 | Fonte 9d18d28b… → 5c2013e2…; linha22→23, literal/offsets/hash de issue preservados | s1313-review-renewal.json: host sintético/FakeWebSocket |
+| SQ-0438 | javascript:S1313 | Mesmo hash de fonte; linha39→40, demais campos preservados | s1313-review-renewal.json: host sintético de retry |
+| SQ-0439 | javascript:S1313 | Mesmo hash de fonte; linha40→41, demais campos preservados | s1313-review-renewal.json: fixture com conexão bloqueada |
+Parecer GO_INDIVIDUAL_RENEWAL em docs/changes/2026/12/NA-0221-sftp-transfers/s1313-review-renewal-independent.md. Metadados confirmados por consulta local readonly na análise70fe4d8d/revision2af; 198 demais entradas preservadas. Manifesto atualizado sem redução de regras/limites; próximo SHA ainda requer preflight e gates integrais.

@@ -3157,18 +3157,19 @@
       "file": "tools/frontend/terminal-experience-playwright.cjs",
       "hash": "25ada84a62211ba6be5189d8f3d9e68e",
       "range": {
-        "startLine": 22,
-        "endLine": 22,
+        "startLine": 23,
+        "endLine": 23,
         "startOffset": 182,
         "endOffset": 193
       },
-      "sourceSha256": "9d18d28b72aaeea039786f71c7d71b33cdf0a96058baeed52d2750586549ff7e",
+      "sourceSha256": "5c2013e27812fd5c30a5eb70f4191d3e54bec308e8a2aab950681cc3f481c686",
       "ruleSha256": "47a5ad141f589cc10929bc37af67e1b72748bafba5026868b88f10f0dc5977a0",
       "rationale": "Literal representa host do terminal com FakeWebSocket. Não é endereço de infraestrutura configurado pelo produto: o consumidor recebe dado sintético através da fronteira de simulação verificada.",
       "evidence": [
         "docs/changes/2026/11/NA-0093-sonar-delivery/reconciliation/tooling.json",
         "tools/frontend/terminal-experience-playwright.cjs",
-        "docs/changes/2026/11/NA-0172-security-center/evidence/sonar-review-revalidation.json"
+        "docs/changes/2026/11/NA-0172-security-center/evidence/sonar-review-revalidation.json",
+        "docs/changes/2026/12/NA-0221-sftp-transfers/s1313-review-renewal.json"
       ]
     },
     {
@@ -3177,18 +3178,19 @@
       "file": "tools/frontend/terminal-experience-playwright.cjs",
       "hash": "751b0af3f9db6f5f53a080155d5650cb",
       "range": {
-        "startLine": 39,
-        "endLine": 39,
+        "startLine": 40,
+        "endLine": 40,
         "startOffset": 63,
         "endOffset": 74
       },
-      "sourceSha256": "9d18d28b72aaeea039786f71c7d71b33cdf0a96058baeed52d2750586549ff7e",
+      "sourceSha256": "5c2013e27812fd5c30a5eb70f4191d3e54bec308e8a2aab950681cc3f481c686",
       "ruleSha256": "47a5ad141f589cc10929bc37af67e1b72748bafba5026868b88f10f0dc5977a0",
       "rationale": "Literal representa host de retry com FakeWebSocket. Não é endereço de infraestrutura configurado pelo produto: o consumidor recebe dado sintético através da fronteira de simulação verificada.",
       "evidence": [
         "docs/changes/2026/11/NA-0093-sonar-delivery/reconciliation/tooling.json",
         "tools/frontend/terminal-experience-playwright.cjs",
-        "docs/changes/2026/11/NA-0172-security-center/evidence/sonar-review-revalidation.json"
+        "docs/changes/2026/11/NA-0172-security-center/evidence/sonar-review-revalidation.json",
+        "docs/changes/2026/12/NA-0221-sftp-transfers/s1313-review-renewal.json"
       ]
     },
     {
@@ -3197,18 +3199,19 @@
       "file": "tools/frontend/terminal-experience-playwright.cjs",
       "hash": "394a204f2a495242d9451d01eba8d095",
       "range": {
-        "startLine": 40,
-        "endLine": 40,
+        "startLine": 41,
+        "endLine": 41,
         "startOffset": 67,
         "endOffset": 78
       },
-      "sourceSha256": "9d18d28b72aaeea039786f71c7d71b33cdf0a96058baeed52d2750586549ff7e",
+      "sourceSha256": "5c2013e27812fd5c30a5eb70f4191d3e54bec308e8a2aab950681cc3f481c686",
       "ruleSha256": "47a5ad141f589cc10929bc37af67e1b72748bafba5026868b88f10f0dc5977a0",
       "rationale": "Literal representa host bloqueado com FakeWebSocket. Não é endereço de infraestrutura configurado pelo produto: o consumidor recebe dado sintético através da fronteira de simulação verificada.",
       "evidence": [
         "docs/changes/2026/11/NA-0093-sonar-delivery/reconciliation/tooling.json",
         "tools/frontend/terminal-experience-playwright.cjs",
-        "docs/changes/2026/11/NA-0172-security-center/evidence/sonar-review-revalidation.json"
+        "docs/changes/2026/11/NA-0172-security-center/evidence/sonar-review-revalidation.json",
+        "docs/changes/2026/12/NA-0221-sftp-transfers/s1313-review-renewal.json"
       ]
     },
     {

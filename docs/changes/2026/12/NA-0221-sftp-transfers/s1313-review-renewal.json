@@ -1,0 +1,87 @@
+{
+  "status": "INDEPENDENT_RENEWAL_APPROVED",
+  "reviewedAt": "2026-12-04T15:20:50.895893+00:00",
+  "revision": "2af441bb70a883745b803fc0f56f0d744d41ef56",
+  "previousRevision": "12add2a85638a42bf699a9996625ccd5884f5406",
+  "file": "tools/frontend/terminal-experience-playwright.cjs",
+  "previousSourceSha256": "9d18d28b72aaeea039786f71c7d71b33cdf0a96058baeed52d2750586549ff7e",
+  "sourceSha256": "5c2013e27812fd5c30a5eb70f4191d3e54bec308e8a2aab950681cc3f481c686",
+  "unchangedManifestEntries": 198,
+  "reviews": [
+    {
+      "id": "SQ-0437",
+      "rule": "javascript:S1313",
+      "issueHash": "25ada84a62211ba6be5189d8f3d9e68e",
+      "ruleSha256": "47a5ad141f589cc10929bc37af67e1b72748bafba5026868b88f10f0dc5977a0",
+      "previousRange": {
+        "startLine": 22,
+        "endLine": 22,
+        "startOffset": 182,
+        "endOffset": 193
+      },
+      "currentRange": {
+        "startLine": 23,
+        "endLine": 23,
+        "startOffset": 182,
+        "endOffset": 193
+      },
+      "lineUnchanged": true,
+      "decision": "INDEPENDENT_RENEWAL_APPROVED",
+      "justification": "Host sintético do terminal servido pela fixture HTTP e consumido pelo FakeWebSocket; não configura destino de infraestrutura do produto. A nova importação do observador de teclado deslocou esta linha em +1; literal, offsets e consumidor sintético permanecem iguais. A instrumentação acrescenta diagnóstico sanitizado apenas na falha de teclado, sem alterar o destino ou a fronteira de simulação."
+    },
+    {
+      "id": "SQ-0438",
+      "rule": "javascript:S1313",
+      "issueHash": "751b0af3f9db6f5f53a080155d5650cb",
+      "ruleSha256": "47a5ad141f589cc10929bc37af67e1b72748bafba5026868b88f10f0dc5977a0",
+      "previousRange": {
+        "startLine": 39,
+        "endLine": 39,
+        "startOffset": 63,
+        "endOffset": 74
+      },
+      "currentRange": {
+        "startLine": 40,
+        "endLine": 40,
+        "startOffset": 63,
+        "endOffset": 74
+      },
+      "lineUnchanged": true,
+      "decision": "INDEPENDENT_RENEWAL_APPROVED",
+      "justification": "Host sintético de retry servido pela fixture HTTP; falha e recuperação são simuladas, com WebSocket substituído por FakeWebSocket. A nova importação do observador de teclado deslocou esta linha em +1; literal, offsets e consumidor sintético permanecem iguais. A instrumentação acrescenta diagnóstico sanitizado apenas na falha de teclado, sem alterar o destino ou a fronteira de simulação."
+    },
+    {
+      "id": "SQ-0439",
+      "rule": "javascript:S1313",
+      "issueHash": "394a204f2a495242d9451d01eba8d095",
+      "ruleSha256": "47a5ad141f589cc10929bc37af67e1b72748bafba5026868b88f10f0dc5977a0",
+      "previousRange": {
+        "startLine": 40,
+        "endLine": 40,
+        "startOffset": 67,
+        "endOffset": 78
+      },
+      "currentRange": {
+        "startLine": 41,
+        "endLine": 41,
+        "startOffset": 67,
+        "endOffset": 78
+      },
+      "lineUnchanged": true,
+      "decision": "INDEPENDENT_RENEWAL_APPROVED",
+      "justification": "Host sintético bloqueado, com connect=false na fixture; representa estado de permissão testado, não configuração de infraestrutura. A nova importação do observador de teclado deslocou esta linha em +1; literal, offsets e consumidor sintético permanecem iguais. A instrumentação acrescenta diagnóstico sanitizado apenas na falha de teclado, sem alterar o destino ou a fronteira de simulação."
+    }
+  ],
+  "limits": [
+    "No application or tooling source changed by this renewal; no new functional tests claimed.",
+    "Current issue/rule/range metadata confirmed by an independent read-only local Sonar query; remote artifact does not expose those fields.",
+    "Manifest renewal does not approve a failing or incomplete gate."
+  ],
+  "independentReview": "s1313-review-renewal-independent.md",
+  "metadataSource": {
+    "kind": "LOCAL_SONAR_READ_ONLY",
+    "analysisId": "70fe4d8d-a86d-449f-b8f3-13c351f7cf55",
+    "revision": "2af441bb70a883745b803fc0f56f0d744d41ef56",
+    "remoteArtifactDoesNotExportIndividualMetadata": true
+  }
+}
