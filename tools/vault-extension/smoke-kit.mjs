@@ -12,11 +12,13 @@ import { VaultSiteListSchema, VaultSiteListReplySchema } from '../../packages/sh
 import { VaultSiteFillAuthorizeSchema, VaultSiteFillConsumeSchema, VaultSiteFillReleaseSchema } from '../../packages/shared/src/schemas/vault-site-fill.schema.ts'
 import { resolveExecutable } from '../shared/trusted-executable.cjs'
 
+import diagnostics from '../coverage/harness-diagnostics.cjs'
+
 export const PORTAL = 'https://vault.example.test', SITE = 'https://login.example.test'
 export const BUILD = 'cccccccccccc', ACCESS = 'A'.repeat(43), CODE = 'C'.repeat(43), OTHER_ACCESS = 'B'.repeat(43)
 
 export function harnessTools(result) {
-  const check = (name, ok) => { result.checks[name] = ok ? 'PASS' : 'FAIL'; if (!ok) throw new Error(name) }
+  const check = (name, ok) => { result.checks[name] = ok ? 'PASS' : 'FAIL'; if (!ok) throw Object.assign(new Error(name), { code: 'HARNESS_ASSERTION' }) }
   const delay = ms => new Promise(done => setTimeout(done, ms))
   async function until(test, message, timeout = 10000) {
     const end = Date.now() + timeout
@@ -43,7 +45,7 @@ export const loginHtml = `<!doctype html><html><head><title>E7 synthetic login</
 
 /** Reads a bounded JSON request and returns { url, body, send }. */
 export async function readRequest(req, res) {
-  const chunks = []; for await (const chunk of req) { chunks.push(chunk); if (Buffer.concat(chunks).length > 32768) throw new Error('body too large') }
+  const chunks = []; for await (const chunk of req) { chunks.push(chunk); if (Buffer.concat(chunks).length > 32768) throw Object.assign(new Error('body too large'), { code: 'FIXTURE_BODY_TOO_LARGE' }) }
   const url = new URL(req.url, PORTAL), body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString()) : {}
   const send = (status, value, type = 'application/json', extra = {}) => {
     res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store', 'DPoP-Nonce': `fixture.${'n'.repeat(32)}`, ...extra })
@@ -259,7 +261,15 @@ export async function launchFixture({ root, run, dist, result, check, route, sta
   execFileSync(resolveExecutable('openssl'), ['req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:P-256', '-nodes', '-days', '1', '-subj', '/CN=vault.example.test',
     '-addext', 'subjectAltName=DNS:vault.example.test,DNS:login.example.test,DNS:other.example.test', '-keyout', join(run, 'key.pem'), '-out', join(run, 'cert.pem')], { stdio: 'ignore' })
   state.server = createServer({ key: readFileSync(join(run, 'key.pem')), cert: readFileSync(join(run, 'cert.pem')) }, (req, res) => {
-    void route(req, res).catch(error => { result.fixtureError = String(error.message).slice(0, 200); if (!res.headersSent) res.writeHead(500); res.end() })
+    const phase = state.fixturePhase
+    void route(req, res).catch(error => {
+      if (!result.fixtureError) {
+        result.fixtureError = diagnostics.fixtureDiagnostic(error, req, phase)
+        console.error(`VAULT_FIXTURE_DIAGNOSTIC ${JSON.stringify(result.fixtureError)}`)
+      }
+      if (!res.headersSent) res.writeHead(500)
+      res.end()
+    })
   })
   await new Promise(done => state.server.listen(0, '127.0.0.1', done))
   const display = state.display = spawn(resolveExecutable('Xvfb'), ['-displayfd', '3', '-screen', '0', '1280x900x24', '-nolisten', 'tcp', '-nolisten', 'unix'], { stdio: ['ignore', 'ignore', 'pipe', 'pipe'] })

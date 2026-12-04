@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync, writeFileSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
-const { parseHarnessDiagnostic, sanitizeHarnessDiagnostic, readHarnessDiagnostic } = createRequire(import.meta.url)('./harness-diagnostics.cjs')
+const { fixtureDiagnostic, sanitizeFixtureDiagnostic, parseHarnessDiagnostic, sanitizeHarnessDiagnostic, readHarnessDiagnostic } = createRequire(import.meta.url)('./harness-diagnostics.cjs')
 const scripts = ['sonar-frontend-review.cjs', 'table-review.cjs', 'terminal-experience-playwright.cjs', 'platform-settings-playwright.cjs', 'sonar-flow-coverage.cjs', 'ha-playwright-smoke.cjs', 'audit-input-safety-playwright.cjs', 'terminal-highlight-budget.mjs', 'sites-smoke.mjs', 'adoption-smoke.mjs', 'site-assistance-browser.mjs', 'site-terminal-real.mjs', 'sites-volume-smoke.cjs', 'site-assistance-dom-coverage.mjs']
 test('all allowed script frames yield only class and bounded coordinates', () => {
   for (const name of scripts) {
@@ -102,4 +102,37 @@ test('only exact Node suffixes and bounded positions are accepted for every allo
   }
   assert.equal(parseHarnessDiagnostic('Error [TimeoutError]: PRIVATE\n    at /PRIVATE/not-allowed.cjs:8:2) {', 'not-allowed.cjs'), undefined)
   assert.deepEqual(parseHarnessDiagnostic('Error [NotTimeoutError]: PRIVATE\n    at /PRIVATE/table-review.cjs:8:2) {', 'table-review.cjs'), { category: 'OTHER', line: 8, column: 2 })
+})
+
+test('fixture errors expose only a fixed category, method, route and phase', () => {
+  const request = { method: 'POST', url: '/api/v1/vault-security/extension/sites/fill/consume?token=PRIVATE' }
+  for (const [error, category] of [
+    [Object.assign(new Error('PRIVATE'), { code: 'HARNESS_ASSERTION' }), 'ASSERTION'],
+    [new SyntaxError('PRIVATE'), 'INVALID_JSON'], [{ name: 'ZodError', issues: ['PRIVATE'] }, 'SCHEMA_VALIDATION'],
+    [{ code: 'ECONNRESET' }, 'REQUEST_ABORTED'], [{ code: 'ABORT_ERR' }, 'REQUEST_ABORTED'],
+    [{ code: 'FIXTURE_BODY_TOO_LARGE' }, 'REQUEST_TOO_LARGE'],
+    [{ code: 'ERR_HTTP_HEADERS_SENT' }, 'RESPONSE_STATE'], [{ code: 'ERR_STREAM_WRITE_AFTER_END' }, 'RESPONSE_STATE'],
+    [new Error('PRIVATE'), 'OTHER'], [null, 'OTHER'],
+  ]) {
+    assert.deepEqual(fixtureDiagnostic(error, request, 'matrix'), { category, method: 'POST', route: request.url.split('?')[0], phase: 'matrix' })
+  }
+  assert.deepEqual(fixtureDiagnostic({ message: 'PRIVATE', code: 'PRIVATE' }, { method: 'PRIVATE', url: '/PRIVATE?secret' }, 'PRIVATE'),
+    { category: 'OTHER', method: 'UNKNOWN', route: 'UNKNOWN', phase: 'UNKNOWN' })
+  assert.deepEqual(fixtureDiagnostic(undefined, undefined, undefined),
+    { category: 'OTHER', method: 'UNKNOWN', route: 'UNKNOWN', phase: 'UNKNOWN' })
+  for (const value of [null, undefined, 'PRIVATE', 1]) assert.equal(sanitizeFixtureDiagnostic(value), undefined)
+})
+test('fixture diagnostic travels with a failing sites frame and is sanitized again', () => {
+  const fixture = { category: 'REQUEST_ABORTED', method: 'POST', route: '/api/v1/vault-security/extension/sites/list', phase: 'interaction' }
+  const frame = '\nError: fixture-valid\n    at /PRIVATE/sites-smoke.mjs:430:3'
+  const log = 'VAULT_FIXTURE_DIAGNOSTIC ' + JSON.stringify({ ...fixture, message: 'PRIVATE', body: 'PRIVATE' }) + frame
+  assert.deepEqual(parseHarnessDiagnostic(log, 'sites-smoke.mjs'), { category: 'OTHER', line: 430, column: 3, fixture })
+  assert.equal(parseHarnessDiagnostic(log, 'adoption-smoke.mjs'), undefined)
+  assert.equal(parseHarnessDiagnostic(log.replaceAll('sites-smoke', 'adoption-smoke'), 'adoption-smoke.mjs').fixture, undefined)
+  for (const malformed of ['{', 'null', '"PRIVATE"']) {
+    assert.equal(parseHarnessDiagnostic('VAULT_FIXTURE_DIAGNOSTIC ' + malformed + frame, 'sites-smoke.mjs').fixture, undefined)
+  }
+  const unknown = parseHarnessDiagnostic('VAULT_FIXTURE_DIAGNOSTIC ' + JSON.stringify({ category: 'PRIVATE', method: 'PRIVATE', route: '/PRIVATE', phase: 'PRIVATE' }) + frame, 'sites-smoke.mjs')
+  assert.deepEqual(unknown.fixture, { category: 'OTHER', method: 'UNKNOWN', route: 'UNKNOWN', phase: 'UNKNOWN' })
+  assert.doesNotMatch(JSON.stringify(unknown), /PRIVATE/)
 })

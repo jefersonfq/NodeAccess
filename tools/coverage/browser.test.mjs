@@ -14,6 +14,7 @@ function fixture(t) {
 }
 function completeTerminalReport(env) {
   if (env.SFTP_TRANSFER_REPORT_DIR) writeFileSync(join(env.SFTP_TRANSFER_REPORT_DIR, 'report.json'), JSON.stringify({
+    sessionDownloadBinary: true, sessionDownloadEmpty: true, sessionDownloadUnicode: true, sessionDownloadErrors: true, sessionDownloadOldCapability: true, sessionDownloadOwner: true, sessionDownloadContextCancel: true, sessionDownloadNoRestFallback: true, sessionDownloadProgressMobile: true,
     captureRunId: env.BROWSER_COVERAGE_RUN_ID, passed: true, savedDownloadBytes: true, emptyDownload: true, failedDownloadNoFile: true,
     localPaste: true, localDrop: true, editablePasteIgnored: true, remoteCopyPaste: true, internalFolderDrop: true,
     dragContainsOnlyOpaqueToken: true, crossHostRelayBytes: true, preflightReadOnly: true, conflict: true, writePermissionFailure: true, narrow: true, staleTenantStopsUpload: true, unsupportedPasteFallback: true, staleTenantStopsNativeDownload: true,
@@ -362,4 +363,26 @@ for (const proof of ['missing', 'invalid', 'stale', 'partial']) {
     assert.equal(result.harnesses.at(-1).name, 'sftp-transfers')
     assert.match(result.error, /harness incomplete: sftp-transfers/)
   })
+}
+
+for (const field of ["sessionDownloadBinary", "sessionDownloadEmpty", "sessionDownloadUnicode", "sessionDownloadErrors", "sessionDownloadOldCapability", "sessionDownloadOwner", "sessionDownloadContextCancel", "sessionDownloadNoRestFallback", "sessionDownloadProgressMobile"]) {
+  for (const state of ['missing', 'false']) {
+    test('session download coverage rejects ' + state + ' ' + field + ' despite exit zero', async t => {
+      const root = fixture(t), vite = fakeVite()
+      const result = await collectBrowserCoverage({ root, env: {}, create: vite.create, execute: async (_root, script, env) => {
+        completeTlsReport(env)
+        if (script.endsWith('/sftp-transfer-playwright.cjs')) {
+          const path = join(env.SFTP_TRANSFER_REPORT_DIR, 'report.json')
+          const report = JSON.parse(readFileSync(path, 'utf8'))
+          if (state === 'missing') delete report[field]
+          else report[field] = false
+          writeFileSync(path, JSON.stringify(report))
+        }
+        return { exitCode: 0, timedOut: false }
+      } })
+      assert.equal(result.status, 'failed')
+      assert.equal(result.harnesses.at(-1).name, 'sftp-transfers')
+      assert.match(result.error, /harness incomplete: sftp-transfers/)
+    })
+  }
 }

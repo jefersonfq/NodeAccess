@@ -1151,12 +1151,12 @@
       "file": "apps/frontend/src/components/FileManager.vue",
       "hash": "cdc25cdd05ee25c9ea83a53a4aa750dd",
       "range": {
-        "startLine": 770,
-        "endLine": 776,
+        "startLine": 787,
+        "endLine": 793,
         "startOffset": 6,
         "endOffset": 7
       },
-      "sourceSha256": "be17186a1f11950870cee269bc70baa9fccf99a629384ea87893c0c8b24bb110",
+      "sourceSha256": "1201bdcfc99f6e24d1f42df18b8c166d38662ba1f26ed66d4953fba099ac8569",
       "ruleSha256": "364063b4ce150ed114c1a468ac33e4685efcba303096bd136991b75e4031bd4a",
       "rationale": "O input uploadRef de seleção múltipla de arquivos do gerenciador usa class hidden (display:none) e não é o controle apresentado ao usuário. A seleção é aberta por acionador visível nomeado; adicionar label ao elemento oculto não corrige uma falta de nome na interface. A regra exige nome/associação para controles apresentados ao usuário; este controle com display:none não participa da árvore de acessibilidade. Não se usa tabindex=-1 isoladamente como justificativa.",
       "evidence": [

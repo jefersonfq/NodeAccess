@@ -7101,6 +7101,10 @@
     "notManager": "Você é administrador, mas não é gestor do cofre. As permissões do cofre são dadas por dois gestores; peça a um gestor para incluir você."
   },
   "sftpTransfer": {
+    "sessionDownloadLimit": "Downloads pela sessão têm limite de 32 MiB nesta versão.",
+    "sessionDownloadUnavailable": "O download pela sessão não está disponível. Reconecte o terminal após atualizar o gateway.",
+    "sessionDownloadError": "Não foi possível baixar pela sessão SSH. Verifique se ela continua conectada e se você pode ler o arquivo. Nenhuma conexão direta alternativa foi aberta.",
+
     "pasteFallback": "O navegador não disponibilizou arquivos. Use Upload ou arraste arquivos do computador.",
     "region": "Arquivos SFTP",
     "title": "Enviar para…",

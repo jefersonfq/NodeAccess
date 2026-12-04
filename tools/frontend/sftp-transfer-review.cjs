@@ -273,8 +273,9 @@ module.exports = async function reviewSftpTransfers({ frontend = process.env.FRO
     await (await completedResponse).finished()
     await page.waitForTimeout(500)
     assert.equal(downloadEvents, beforeStaleDownload, 'Tenant change must not save an in-flight native download')
+    const sessionDownloads = await require('./sftp-session-download-review.cjs')({ page, fresh, menu, row, changeTenant, downloads, out })
     assert.deepEqual(errors, [])
-    const report = { captureRunId: process.env.BROWSER_COVERAGE_RUN_ID, passed: true, mockedApi: true, savedDownloadBytes: true, emptyDownload: true, failedDownloadNoFile: true, localPaste: true, emptyAreaPasteFocus: true, localDrop: true, editablePasteIgnored: true, remoteCopyPaste: true, internalFolderDrop: true, dragContainsOnlyOpaqueToken: true, crossHostRelayBytes: true, preflightReadOnly: true, conflict: true, writePermissionFailure: true, narrow: true, staleTenantStopsUpload: true, unsupportedPasteFallback: true, staleTenantStopsNativeDownload: true, screenshots: out + '/screenshots' }
+    const report = { ...sessionDownloads, captureRunId: process.env.BROWSER_COVERAGE_RUN_ID, passed: true, mockedApi: true, savedDownloadBytes: true, emptyDownload: true, failedDownloadNoFile: true, localPaste: true, emptyAreaPasteFocus: true, localDrop: true, editablePasteIgnored: true, remoteCopyPaste: true, internalFolderDrop: true, dragContainsOnlyOpaqueToken: true, crossHostRelayBytes: true, preflightReadOnly: true, conflict: true, writePermissionFailure: true, narrow: true, staleTenantStopsUpload: true, unsupportedPasteFallback: true, staleTenantStopsNativeDownload: true, screenshots: out + '/screenshots' }
     fs.writeFileSync(out + '/report.json', JSON.stringify(report, null, 2))
     return report
   } catch (error) {
@@ -305,5 +306,7 @@ function validateSftpCoverage(reports, captureRunId, expectedCaptures) {
   }
   for (const name of ['setup', 'browse', 'send']) assert.ok(executed.has('/src/components/SftpTransferModal.vue:' + name), 'Missing executed SFTP modal coverage: ' + name)
   for (const name of ['checkTransfer', 'transferRemoteFile']) assert.ok(executed.has('/src/services/sftp-transfer.ts:' + name), 'Missing executed SFTP relay coverage: ' + name)
+  for (const name of ['downloadViaTerminalSftp', 'readChunk']) assert.ok(executed.has('/src/services/terminal-sftp-download.service.ts:' + name), 'Missing executed session download coverage: ' + name)
+  assert.ok(executed.has('/src/services/terminal-sftp-channel.service.ts:terminalDownloadChannel'), 'Missing executed session channel coverage')
 }
 module.exports.validateSftpCoverage = validateSftpCoverage

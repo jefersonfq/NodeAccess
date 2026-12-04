@@ -13,6 +13,7 @@ import SftpTransferModal from '@/components/SftpTransferModal.vue'
 import { copyRemoteFile, getRemoteFile, clearRemoteFile, remoteClipboard, REMOTE_FILE_MIME } from '@/services/sftp-clipboard'
 import type { RemoteFile, TransferDestination } from '@/services/sftp-transfer'
 import type { SftpEntry } from '@nodeaccess/shared'
+import { downloadViaTerminalSftp } from '@/services/terminal-sftp-download.service'
 import { getSftpErrorMessage, sftpService } from '@/services/sftp.service'
 import { hasTerminalSftpChannel, homeViaTerminalSftp, listViaTerminalSftp } from '@/services/terminal-sftp-channel.service'
 import { usePlatform } from '@/composables/usePlatform'
@@ -27,9 +28,11 @@ const props = defineProps<{ hostId: number; sessionId?: number | null }>()
 const { t } = useI18n()
 const auth = useAuthStore()
 const scope = computed(() => String(auth.user?.tenantId ?? '') + ':' + String(auth.user?.id ?? ''))
+const activeDownloads = new Set<AbortController>()
+function cancelDownloads(): void { for (const controller of activeDownloads) controller.abort(); activeDownloads.clear() }
 const relay = ref<{ source: RemoteFile; destination?: TransferDestination } | null>(null)
 const canPasteRemote = computed(() => !!remoteClipboard.value && !!getRemoteFile(scope.value))
-watch(scope, () => { clearRemoteFile(); relay.value = null; utilityContext.value = null })
+watch(scope, () => { cancelDownloads(); clearRemoteFile(); relay.value = null; utilityContext.value = null })
 function remoteFile(entry: SftpEntry): RemoteFile {
   return { hostId: props.hostId, sessionId: props.sessionId, path: entry.path, name: entry.name, size: entry.size, scope: scope.value }
 }
@@ -141,6 +144,7 @@ async function listDirectory(path: string, hostId = props.hostId, sessionId = pr
 }
 
 async function initConnection(): Promise<void> {
+  cancelDownloads()
   const version = ++connectionVersion
   ++listingVersion
   status.value = 'connecting'
@@ -426,6 +430,7 @@ function onKeydown(e: KeyboardEvent): void {
 
 onUnmounted(() => {
   disposed = true
+  cancelDownloads()
   ++connectionVersion
   ++listingVersion
 })
@@ -434,19 +439,31 @@ onUnmounted(() => {
 
 async function downloadEntry(entry: SftpEntry): Promise<void> {
   const downloadScope = scope.value
+  const context = { hostId: props.hostId, sessionId: props.sessionId, version: connectionVersion }
+  const active = (): boolean => !disposed && scope.value === downloadScope && connectionVersion === context.version
+  const controller = new AbortController()
+  activeDownloads.add(controller)
   const id = addTransfer(entry.name, 'download')
+  const progress = (percent: number, loaded: number, total?: number): void => {
+    if (active()) updateTransfer(id, { progress: percent, loaded, total })
+  }
   try {
-    const response = await sftpService.download(props.hostId, entry.path, (percent, loaded, total) => {
-      updateTransfer(id, { progress: percent, loaded, total })
-    }, { sessionId: props.sessionId })
+    const blob = context.sessionId
+      ? await downloadViaTerminalSftp(context.sessionId, entry.path, { signal: controller.signal, active, progress })
+      : (await sftpService.download(context.hostId, entry.path, progress)).data
+    if (!active()) { updateTransfer(id, { status: 'error' }); return }
     updateTransfer(id, { progress: 100, status: 'done' })
-    if (disposed || scope.value !== downloadScope) { updateTransfer(id, { status: 'error' }); return }
-    sftpService.saveBlobAs(response.data, entry.name)
+    sftpService.saveBlobAs(blob, entry.name)
     autoClear(id)
   } catch (err) {
     updateTransfer(id, { status: 'error' })
-    message.error(await getSftpErrorMessage(err, t('fileManager.messages.downloadError')))
-  }
+    if (!active() || controller.signal.aborted) return
+    const code = err instanceof Error ? err.message : ''
+    const fallback = context.sessionId ? t('sftpTransfer.sessionDownloadError') : t('fileManager.messages.downloadError')
+    const key = code === 'FILE_TOO_LARGE' ? 'sftpTransfer.sessionDownloadLimit'
+      : ['FILE_SESSION_UNAVAILABLE', 'FILE_DOWNLOAD_UNAVAILABLE', 'SFTP_SESSION_UNAVAILABLE'].includes(code) ? 'sftpTransfer.sessionDownloadUnavailable' : null
+    message.error(key ? t(key) : await getSftpErrorMessage(err, fallback))
+  } finally { activeDownloads.delete(controller) }
 }
 
 // ── New Folder ────────────────────────────────────────────────────────────

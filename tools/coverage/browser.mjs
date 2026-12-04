@@ -179,7 +179,7 @@ export async function collectBrowserCoverage({ root = projectRoot, env = process
       if (name === 'sftp-transfers') {
         let report
         try { report = JSON.parse(readFileSync(join(directory, 'report.json'), 'utf8')) } catch { /* Missing proof fails below. */ }
-        const checks = ['passed', 'savedDownloadBytes', 'emptyDownload', 'failedDownloadNoFile', 'localPaste', 'localDrop', 'editablePasteIgnored', 'remoteCopyPaste', 'internalFolderDrop', 'dragContainsOnlyOpaqueToken', 'crossHostRelayBytes', 'preflightReadOnly', 'conflict', 'writePermissionFailure', 'narrow', 'staleTenantStopsUpload', 'unsupportedPasteFallback', 'staleTenantStopsNativeDownload']
+        const checks = ['passed', 'savedDownloadBytes', 'emptyDownload', 'failedDownloadNoFile', 'localPaste', 'localDrop', 'editablePasteIgnored', 'remoteCopyPaste', 'internalFolderDrop', 'dragContainsOnlyOpaqueToken', 'crossHostRelayBytes', 'preflightReadOnly', 'conflict', 'writePermissionFailure', 'narrow', 'staleTenantStopsUpload', 'unsupportedPasteFallback', 'staleTenantStopsNativeDownload', 'sessionDownloadBinary', 'sessionDownloadEmpty', 'sessionDownloadUnicode', 'sessionDownloadErrors', 'sessionDownloadOldCapability', 'sessionDownloadOwner', 'sessionDownloadContextCancel', 'sessionDownloadNoRestFallback', 'sessionDownloadProgressMobile']
         if (report?.captureRunId !== childEnv.BROWSER_COVERAGE_RUN_ID || checks.some(key => report?.[key] !== true)) throw new Error('Browser coverage harness incomplete: sftp-transfers')
       }
       if (name === 'terminal') {

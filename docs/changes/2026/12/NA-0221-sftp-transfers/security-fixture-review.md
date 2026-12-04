@@ -29,3 +29,12 @@ A remoção de async modifica teoricamente a forma de uma exceção síncrona du
 Ran: leitura da evidência .tmp/NA-0221-ci-tests-fix.log confirmou2arquivos/54testes PASS; lint direcionado e lintchanged completo terminaram exit0, conforme resultado do executor principal e logs .tmp/NA-0221-ci-lint-fix.log / .tmp/NA-0221-ci-lint-all.log. Esses testes foram executados pelo principal e revisados aqui, não reexecutados pelo revisor. Manual foi revalidado pelo principal; este parecer não substitui gate Sonar/CI no novo SHA.
 
 Conclusão da revisão: PASS para renovação individual e correções pontuais descritas, sem ampliação de escopo. Apenas manifesto e este documento foram editados pelo revisor.
+
+## Renovação individual após três mensagens do download pela sessão
+
+2026-12-04T08:52:49-03:00 — base100c950a5992c8c9be8d34fe3be75e26d86b43c7; revisão independente `/root/ci_security_review`. Diff estrutural de cada locale contém somente sftpTransfer.sessionDownloadError/sessionDownloadLimit/sessionDownloadUnavailable. As linhas1054(en)/1057(pt-BR) e os quatro valores com marcadores de chave privada em cada locale são exatamente iguais à base; a classificação anterior de placeholders sintéticos continua aplicável. Nenhum valor detectado foi impresso ou copiado para a evidência.
+
+- `apps/frontend/src/locales/en.json`, linha1054: `b4f2f698ce3277bbc3e7c74cbc8fb98d0139588ce8c980f6a83731c165a0d98e` → `14b2ab5c592d7e71252291bb6878dc014faa98a446bcfcda9378ca9ec51e14dd`.
+- `apps/frontend/src/locales/pt-BR.json`, linha1057: `e17016403080b95980323b76b180efc912a6ae41f925c2cd8901c7054ab9c9fe` → `23ed69d55ea7815a213ea27867d36bdab30d8cf88c4d7e761519e7566e377787`.
+
+Alterados somente dois fileSha256. As47 demais entradas, ordem, regra, linha, reason, policy e reviewedAt global são idênticos a HEAD. Comparação estrutural e hashes: PASS. O security:scan de10:48:45Z acima é histórico; não foi repetido nesta renovação e não aprova antecipadamente as fontes novas. Scanner integral/CI fica com o coordenador. Evidência metadata-only em `.tmp/NA0221agent-validation/individual-renewal.json`.

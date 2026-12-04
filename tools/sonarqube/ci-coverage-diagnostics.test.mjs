@@ -165,3 +165,25 @@ test('preflight projection rejects malicious status and malformed failure entrie
 test('NA-0203: sanitized harness names follow every required browser harness', () => {
   assert.deepEqual([...BROWSER_HARNESSES], requiredBrowserHarnesses.map(([name]) => name))
 })
+
+test('failed vault fixture diagnostics survive CI without arbitrary data or a passing status', t => {
+  const f = fixture(t)
+  const safe = { category: 'SCHEMA_VALIDATION', method: 'POST', route: '/api/v1/vault-security/extension/sites/create', phase: 'interaction' }
+  const write = diagnostic => f.write({ status: 'failed', failures: ['BROWSER_TESTS_FAILED'], collectors: {
+    browser: { status: 'failed', exitCode: 1, harnesses: [{ name: 'vault-sites', exitCode: 1, diagnostic: {
+      category: 'OTHER', line: 430, column: 3, fixture: diagnostic,
+    } }] },
+  } })
+  write({ ...safe, message: 'PRIVATE', stack: 'PRIVATE', body: 'PRIVATE', headers: 'PRIVATE' })
+  let result = coverageDiagnostics(f.root)
+  assert.equal(result.status, 'failed')
+  assert.deepEqual(result.failures, ['BROWSER_TESTS_FAILED'])
+  assert.equal(result.collectors.browser.harnesses[0].exitCode, 1)
+  assert.deepEqual(result.collectors.browser.harnesses[0].diagnostic.fixture, safe)
+  assert.doesNotMatch(JSON.stringify(result), /PRIVATE/)
+  write({ category: 'PRIVATE', method: 'PRIVATE', route: '/PRIVATE', phase: 'PRIVATE' })
+  result = coverageDiagnostics(f.root)
+  assert.deepEqual(result.collectors.browser.harnesses[0].diagnostic.fixture, { category: 'OTHER', method: 'UNKNOWN', route: 'UNKNOWN', phase: 'UNKNOWN' })
+  assert.equal(result.status, 'failed')
+  assert.doesNotMatch(JSON.stringify(result), /PRIVATE/)
+})

@@ -1,7 +1,7 @@
 import { reactive } from 'vue'
 import type { SftpEntry } from '@nodeaccess/shared'
 
-type SftpResult = { type: 'sftp_result'; requestId: string; ok: boolean; path?: string; home?: string; entries?: SftpEntry[]; code?: string; destinations?: FileDestination[]; localEditorAvailable?: boolean; command?: string; username?: string; bytes?: number; editId?: string }
+export type SftpResult = { type: 'sftp_result'; requestId: string; ok: boolean; path?: string; home?: string; entries?: SftpEntry[]; code?: string; destinations?: FileDestination[]; localEditorAvailable?: boolean; command?: string; username?: string; bytes?: number; editId?: string; downloadId?: string; size?: number; offset?: number; data?: string; eof?: boolean; hash?: string }
 type Transport = (message: string) => void
 type Pending = { resolve: (value: SftpResult) => void; reject: (reason: Error) => void; timeout: ReturnType<typeof setTimeout>; owner: Transport }
 
@@ -18,16 +18,20 @@ export function subscribeTerminalEdits(id: number, listener: (event: Record<stri
 }
 export function fileUtilityViaTerminal(id: number, input: FileUtilityInput): Promise<SftpResult> { return request(id, { type: 'sftp_utility', ...input }) }
 
+export interface SessionDownloadInput { type: 'sftp_download'; operation: 'start' | 'next' | 'cancel'; path?: string; downloadId?: string; offset?: number }
+const downloadTransports = new Map<number, Transport>()
 const transports = new Map<number, Transport>()
 const pending = new Map<string, Pending>()
 const REQUEST_TIMEOUT_MS = 4_000
 
-export function registerTerminalSftpChannel(sessionId: number, send: (message: string) => void): () => void {
+export function registerTerminalSftpChannel(sessionId: number, send: (message: string) => void, capabilities: { download?: boolean } = {}): () => void {
   transports.set(sessionId, send)
+  if (capabilities.download) downloadTransports.set(sessionId, send)
+  else downloadTransports.delete(sessionId)
   for (const listener of channelListeners) listener()
   return () => {
     const ownsChannel = transports.get(sessionId) === send
-    if (ownsChannel) transports.delete(sessionId)
+    if (ownsChannel) { transports.delete(sessionId); downloadTransports.delete(sessionId) }
     for (const [key, edit] of terminalEdits) if (ownsChannel && key.startsWith(`${sessionId}:`)) {
       edit.state = 'offline'
       const event = { type: 'sftp_edit_event', path: key.slice(`${sessionId}:`.length), editId: edit.editId, state: 'offline' }
@@ -63,6 +67,14 @@ export function handleTerminalSftpResult(sessionId: number | null, message: unkn
   return true
 }
 
+/** Capture the exact authenticated transport: a replacement session cannot continue this download. */
+export function terminalDownloadChannel(sessionId: number): (input: SessionDownloadInput, signal?: AbortSignal) => Promise<SftpResult> {
+  const owner = transports.get(sessionId)
+  if (!owner) throw new Error('FILE_SESSION_UNAVAILABLE')
+  if (downloadTransports.get(sessionId) !== owner) throw new Error('FILE_DOWNLOAD_UNAVAILABLE')
+  return (input, signal) => request(sessionId, input, signal, owner)
+}
+
 export async function listViaTerminalSftp(sessionId: number, path: string, signal?: AbortSignal, options: { prefix?: string; directoriesOnly?: boolean; limit?: number } = {}): Promise<{ entries: SftpEntry[]; path: string }> {
   const result = await requestWithTransientRetry(sessionId, { type: 'sftp_list', path, ...options }, signal)
   return { entries: result.entries ?? [], path: result.path ?? path }
@@ -73,27 +85,27 @@ export async function homeViaTerminalSftp(sessionId: number, signal?: AbortSigna
   return result.home ?? '/'
 }
 
-function request(sessionId: number, input: { type: 'sftp_list'; path: string; prefix?: string; directoriesOnly?: boolean; limit?: number } | { type: 'sftp_home' } | ({ type: 'sftp_utility' } & FileUtilityInput), signal?: AbortSignal): Promise<SftpResult> {
+function request(sessionId: number, input: { type: 'sftp_list'; path: string; prefix?: string; directoriesOnly?: boolean; limit?: number } | { type: 'sftp_home' } | ({ type: 'sftp_utility' } & FileUtilityInput) | SessionDownloadInput, signal?: AbortSignal, expectedOwner?: Transport): Promise<SftpResult> {
   const transport = transports.get(sessionId)
-  if (!transport) return Promise.reject(new Error('SFTP_SESSION_UNAVAILABLE'))
+  if (!transport || (expectedOwner && expectedOwner !== transport)) return Promise.reject(new Error('SFTP_SESSION_UNAVAILABLE'))
   const requestId = crypto.randomUUID()
   const key = `${sessionId}:${requestId}`
   return new Promise((resolve, reject) => {
     const finishAbort = (): void => {
       const active = pending.get(key)
       if (!active) return
-      clearTimeout(active.timeout); pending.delete(key); reject(new DOMException('aborted', 'AbortError'))
+      clearTimeout(active.timeout); pending.delete(key); active.reject(new DOMException('aborted', 'AbortError'))
     }
     const timeout = setTimeout(() => {
-      pending.delete(key); reject(new Error('SFTP_SESSION_TIMEOUT'))
-    }, input.type === 'sftp_utility' ? 60_000 : REQUEST_TIMEOUT_MS)
-    pending.set(key, { resolve, reject, timeout, owner: transport })
+      const active = pending.get(key); pending.delete(key); active?.reject(new Error('SFTP_SESSION_TIMEOUT'))
+    }, input.type === 'sftp_utility' ? 60_000 : input.type === 'sftp_download' ? 30_000 : REQUEST_TIMEOUT_MS)
+    pending.set(key, { resolve: value => { signal?.removeEventListener('abort', finishAbort); resolve(value) }, reject: reason => { signal?.removeEventListener('abort', finishAbort); reject(reason) }, timeout, owner: transport })
     signal?.addEventListener('abort', finishAbort, { once: true })
     if (signal?.aborted) { finishAbort(); return }
     try { transport(JSON.stringify({ ...input, requestId })) }
     catch (error) {
-      clearTimeout(timeout); pending.delete(key)
-      reject(error instanceof Error ? error : new Error('SFTP_TRANSPORT_FAILED'))
+      clearTimeout(timeout); const active = pending.get(key); pending.delete(key)
+      active?.reject(error instanceof Error ? error : new Error('SFTP_TRANSPORT_FAILED'))
     }
   })
 }

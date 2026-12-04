@@ -43,3 +43,13 @@ Após análise final, conferir rule/hash/range e vínculo ao analysisId/revision
 ## Verificação e renovação aplicada
 
 2026-12-04T05:54:48.679918-03:00 — Análise ca237309-90a4-441d-8af4-3feaddd93188, revision311407961f2c67e0708e643b895e9fa091c5e696 (worktree). API confirmou ocorrência17a7c454-1215-476c-9512-a55c4660791d, mesma regra/hash, range770–776 offsets6–7. ruleFingerprint da definição instalada coincidiu com364063b4ce150ed114c1a468ac33e4685efcba303096bd136991b75e4031bd4a. Atualizados apenas sourceSha256/range/evidência da SQ-0100; rationale e200 demais entradas idênticos. Evidências privadas .tmp/NA-0221-rule-review.json e .tmp/NA-0221-reviewed-occurrence.json. Nenhuma transição de issue foi solicitada à API.
+
+## Renovação individual após correção de download pela sessão
+
+2026-12-04T08:52:49-03:00 — revisor independente `/root/ci_security_review`, base100c950a5992c8c9be8d34fe3be75e26d86b43c7. O bloco input uploadRef é byte a byte idêntico ao da base revisada; permanece oculto e acionado pelo botão Upload nomeado via triggerUpload. As mudanças de download acima deslocaram o mesmo bloco de770–776 para787–793, offsets6–7 preservados. Não foi criado novo campo de arquivo exposto. O ensaio de teclado/filechooser anterior permanece evidência histórica do bloco inalterado; não foi reexecutado nesta renovação.
+
+SHA256 do arquivo: `be17186a1f11950870cee269bc70baa9fccf99a629384ea87893c0c8b24bb110` → `1201bdcfc99f6e24d1f42df18b8c166d38662ba1f26ed66d4953fba099ac8569`. Alterados somente range.startLine/range.endLine/sourceSha256 da SQ-0100; hash da ocorrência, regra, ruleSha256, rationale, evidence e as200 demais entradas permanecem estruturalmente iguais a HEAD.
+
+Consulta read-only à API local em `2026-12-04T11:52:15.919Z` confirmou regra `Web:InputWithoutLabelCheck`, ruleFingerprint `364063b4ce150ed114c1a468ac33e4685efcba303096bd136991b75e4031bd4a` e ocorrência `17a7c454-1215-476c-9512-a55c4660791d` com hash `cdc25cdd05ee25c9ea83a53a4aa750dd`. A análise atualmente disponível é `edcd3d91-b3ea-44a7-8560-cf606f56f386`, revision100c950a5992c8c9be8d34fe3be75e26d86b43c7, portanto seu range770–776 corresponde ao HEAD anterior;787–793 foi medido na fonte atual, não atribuído a análise ainda inexistente. A próxima validate:sonar do coordenador deve confirmar identidade/range no candidato atual. Nenhuma transição de issue, baseline, threshold, regra ou análise foi executada por esta renovação.
+
+Evidência privada somente de metadados: `.tmp/NA0221agent-validation/sonar-occurrence-review.json` e `individual-renewal.json`. Revisão da fonte/regra: PASS; gate do novo candidato: pendente da análise integral.

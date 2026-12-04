@@ -192,6 +192,7 @@ interface ControlMessage {
   code?:             string
   sessionId?:        number
   hostName?:         string
+  sftpDownloadSupported?: boolean
   connectionMethod?: ConnectionMethod
   agentName?:        string | null
 }
@@ -933,7 +934,7 @@ export function useTerminal(tabId?: string): TerminalController {
         sessionId.value        = msg.sessionId ?? null
         unregisterTerminalSftp?.()
         unregisterTerminalSftp = sessionId.value && ws
-          ? registerTerminalSftpChannel(sessionId.value, (message) => { if (ws?.readyState === WebSocket.OPEN) ws.send(message) })
+          ? registerTerminalSftpChannel(sessionId.value, ((socket: WebSocket): ((message: string) => void) => (message: string): void => { if (socket.readyState !== WebSocket.OPEN) throw new Error('SFTP_SESSION_UNAVAILABLE'); socket.send(message) })(ws), { download: msg.sftpDownloadSupported === true })
           : null
         hostName.value         = msg.hostName ?? ''
         connectionMethod.value = msg.connectionMethod ?? null

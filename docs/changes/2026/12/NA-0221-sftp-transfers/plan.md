@@ -2,7 +2,7 @@
 change_id: NA-0221
 title: Transferências SFTP por arraste, clipboard e Enviar para
 type: feature
-status: ready-for-review
+status: in-development
 created_at: 2026-12-04T04:21:49.429145-03:00
 base_branch: master
 base_sha: 311407961f2c67e0708e643b895e9fa091c5e696
@@ -64,3 +64,14 @@ Clipboard local/interno, arraste, download, modal de destino, API limitada e exc
 Reverter os commits da frente por PR; não há migração. Não apagar arquivos transferidos ou worktrees sem autorização específica.
 
 Decisão: GO_WITH_RISKS. Homologação humana confirmada pelo usuário nesta interação. Publicação/PR/merge após gates explicitamente autorizados. Correção documental de identificação e seções obrigatórias; código do produto preservado.
+
+## Correção necessária — download pela sessão com agente (2026-12-04T08:38:23-03:00)
+Classificação: NECESSARY_CORRECTION no escopo de revisão end-to-end de downloads. Usuário relatou navegação funcional com agente conectado seguida de timeout ao baixar; origem exata da mensagem/ponto de entrada não informados. Código da base e do head confirma navegação por sessão e download REST direto/bastion; sessionId somenteaudita. A API não possui registry do gateway. Corrigir antes do merge daNA-0221; NA-0222 continua apósintegração. Autorização: pedidooriginal de implementar/testar downloads e relato corretivo atual; não altera autorização de publicação jáconcedida.
+Decisão: GO_WITH_RISKS para download iniciado com sessão selecionada pela conexãoSSH existente. Novo canalSFTP dedicado sob mesma conexão, controlesJSON start/next/cancel e64KiB por bloco com um pedidoemvoo, limite32MiB explícito, sem fallbackREST emfalha. Não alterar streambinário do terminal nem copiar credenciais entre processos. Download sem sessão preservaRESTexistente; esta correção não promete roteamentoagente de todasoperaçõesREST. Desenho em download-design.md.
+Baseline: head100c950a5992c8c9be8d34fe3be75e26d86b43c7 validate:sonar localPASS,5136Vitest/1159Node/18browser; cenárioagentenãoestavacoberto. CIremotofalhou no harnessVaultfixture-valid; corrigir diagnóstico sanitizado semsuprimirasserções.
+- [ ] Download pela sessão usa mesmarota/agente/bastion/credencial efetiva; acesso diretoimpossível e bytes/hashes conferidos em laboratório real.
+- [ ] Isolamento por usuário/tenant/sessão/socket, ACL/token revalidados, revogação/cancelamento/fechamento impedem entregatardia. Nenhum lookup apenasporhost.
+- [ ] Blocos64KiB, limite real32MiB, arquivo vazio/binário/Unicode, EOFprematuro/metadadosalterados e payloadinválido; estado/timeout/slots/handles sempre liberados. Não acumulararquivo inteiro nobackend.
+- [ ] Frontend verifica sequência/tamanho/hash; limite e errodesessão explícitos, sem salvar Blobdeerro; troca decontexto aborta. UI semsessão preservacompatibilidade.
+- [ ] Ran apósfontes: testes de unidade/integração/realagente, test:sftp:web, test:terminal-experience:web e test:terminal-pty:real; typecheck/lint/build/manual e validate:sonar integral no novoSHA, revisãoindependente. Sem merge com falha.
+Risco: protocoloWS/SSH compartilhado pode afetar responsividade; limitar concorrência, backpressure e timeout, nunca fechar conexãoSSH ao encerrar leitorSFTP. Rollout: backend/gateway antes ou junto do frontend; sem nova migração. Reverter somenteestaadição; destinosremotos nunca sãoescritos por download.

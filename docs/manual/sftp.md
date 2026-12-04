@@ -38,7 +38,11 @@ A operação apresenta confirmação ou erro compreensível. Abrir o editor e co
 
 
 ## Baixar, copiar e colar
-- Use **⋯ → Download** para salvar o arquivo no computador. O navegador define a pasta e a apresentação do download; a aplicação não informa a conclusão antes de receber o conteúdo.
+- Use **⋯ → Download** para salvar o arquivo no computador. O navegador define a pasta e a apresentação do download; a aplicação não informa a conclusão antes de receber e verificar o conteúdo.
+- Quando o painel está associado a uma sessão SSH, o download usa essa sessão e sua conta remota, incluindo a rota pelo agente. O limite é **32 MiB por arquivo**; acompanhe o progresso na área de transferências. Uma falha não abre outra conexão direta como alternativa. Sem sessão associada, permanece o download pelo acesso SFTP cadastrado no Host.
+- Mudar de usuário, tenant ou sessão interrompe o download em andamento e impede salvar conteúdo recebido no contexto anterior. Aguarde a conexão correta e inicie o download novamente; não há retomada automática.
+- **Download pela sessão indisponível:** peça ao administrador para atualizar o backend/gateway antes ou junto do frontend e reconecte o terminal depois da atualização. Um gateway antigo não oferece essa função; estar conectado para navegar não garante sua disponibilidade.
+- **Limite excedido ou acesso negado:** escolha um arquivo de até 32 MiB e confira a permissão de leitura da conta conectada. Para arquivos maiores, use uma ferramenta de transferência aprovada pela equipe.
 - Use **⋯ → Copiar arquivo** ou **Ctrl/Cmd+C** com foco na linha do arquivo. Abra a pasta de destino e escolha **Colar arquivo**. O clipboard interno funciona entre painéis desta mesma janela; não sincroniza janelas destacadas.
 - Também é possível arrastar um arquivo remoto para outro painel ou sobre uma pasta. Antes da cópia, abre-se **Enviar para…** para conferir e confirmar o destino.
 - Para copiar do computador, cole arquivos no painel ou arraste-os para ele. O navegador e o sistema operacional determinam quais arquivos são disponibilizados ao colar; se nenhum arquivo for recebido, a interface orienta usar **Upload** ou arrastar os arquivos. Colar texto em campos/editor mantém o comportamento normal; o terminal não recebe esses atalhos do painel.

@@ -4,11 +4,41 @@ const scripts = new Set(['sonar-frontend-review.cjs', 'table-review.cjs', 'termi
   // NA-0203 vault harnesses
   'sites-smoke.mjs', 'adoption-smoke.mjs', 'site-assistance-browser.mjs', 'site-terminal-real.mjs', 'sites-volume-smoke.cjs', 'site-assistance-dom-coverage.mjs'])
 const categories = new Set(['ASSERTION', 'TIMEOUT', 'OTHER'])
+
+const fixtureCategories = new Set(['ASSERTION', 'INVALID_JSON', 'SCHEMA_VALIDATION', 'REQUEST_ABORTED', 'REQUEST_TOO_LARGE', 'RESPONSE_STATE', 'OTHER'])
+const fixtureMethods = new Set(['GET', 'POST', 'OPTIONS'])
+const fixturePhases = new Set(['setup', 'interaction', 'matrix', 'terminal'])
+const fixtureRoutes = new Set(['/vault/extension/connect', '/hosts', '/vaultnaccess-build.json',
+  ...['/token', '/items', '/capabilities', '/sites/current-hosts', '/sites/hosts', '/sites/list', '/sites/create', '/sites/update', '/sites/fill/authorize', '/sites/fill/consume'].map(path => `/api/v1/vault-security/extension${path}`)])
+function sanitizeFixtureDiagnostic(value) {
+  if (!value || typeof value !== 'object') return undefined
+  return { category: fixtureCategories.has(value.category) ? value.category : 'OTHER',
+    method: fixtureMethods.has(value.method) ? value.method : 'UNKNOWN',
+    route: fixtureRoutes.has(value.route) ? value.route : 'UNKNOWN',
+    phase: fixturePhases.has(value.phase) ? value.phase : 'UNKNOWN' }
+}
+function fixtureDiagnostic(error, request, phase) {
+  let category = 'OTHER'
+  if (error?.code === 'HARNESS_ASSERTION') category = 'ASSERTION'
+  else if (error instanceof SyntaxError) category = 'INVALID_JSON'
+  else if (error?.name === 'ZodError') category = 'SCHEMA_VALIDATION'
+  else if (['ECONNRESET', 'ABORT_ERR'].includes(error?.code)) category = 'REQUEST_ABORTED'
+  else if (error?.code === 'FIXTURE_BODY_TOO_LARGE') category = 'REQUEST_TOO_LARGE'
+  else if (['ERR_HTTP_HEADERS_SENT', 'ERR_STREAM_WRITE_AFTER_END'].includes(error?.code)) category = 'RESPONSE_STATE'
+  return sanitizeFixtureDiagnostic({ category, method: request?.method, route: request?.url?.split('?')[0], phase })
+}
+function parseFixtureDiagnostic(text) {
+  const line = text.split('\n').find(item => item.startsWith('VAULT_FIXTURE_DIAGNOSTIC '))
+  if (!line) return undefined
+  try { return sanitizeFixtureDiagnostic(JSON.parse(line.slice('VAULT_FIXTURE_DIAGNOSTIC '.length))) } catch { return undefined }
+}
+
 function sanitizeHarnessDiagnostic(value) {
   if (!value || !categories.has(value.category)) return undefined
   if (!Number.isSafeInteger(value.line) || value.line < 1 || value.line > 1000000) return undefined
   if (!Number.isSafeInteger(value.column) || value.column < 1 || value.column > 100000) return undefined
-  return { category: value.category, line: value.line, column: value.column }
+  const fixture = sanitizeFixtureDiagnostic(value.fixture)
+  return { category: value.category, line: value.line, column: value.column, ...(fixture ? { fixture } : {}) }
 }
 function locatorTimeout(line) {
   const marker = ': Timeout '
@@ -35,7 +65,7 @@ function parseHarnessDiagnostic(text, script) {
   let category = 'OTHER'
   if (/^AssertionError(?: \[ERR_ASSERTION\])?:/m.test(text)) category = 'ASSERTION'
   else if (timeoutMessage(text)) category = 'TIMEOUT'
-  return sanitizeHarnessDiagnostic({ category, line: Number(frame[1]), column: Number(frame[2]) })
+  return sanitizeHarnessDiagnostic({ category, line: Number(frame[1]), column: Number(frame[2]), fixture: name === 'sites-smoke.mjs' ? parseFixtureDiagnostic(text) : undefined })
 }
 function readHarnessDiagnostic(file, script) {
   let fd
@@ -50,4 +80,4 @@ function readHarnessDiagnostic(file, script) {
   } catch { return undefined }
   finally { if (fd !== undefined) closeSync(fd) }
 }
-module.exports = { sanitizeHarnessDiagnostic, parseHarnessDiagnostic, readHarnessDiagnostic }
+module.exports = { sanitizeFixtureDiagnostic, fixtureDiagnostic, sanitizeHarnessDiagnostic, parseHarnessDiagnostic, readHarnessDiagnostic }

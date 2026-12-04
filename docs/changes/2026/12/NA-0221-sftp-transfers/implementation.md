@@ -1,13 +1,11 @@
 # NA-0221 — Registro da implementação
 
 ## Resumo e estado
-COMMITTED local. Gate integral aprovado no SHA ff380134095a72ef562a098c4ac2843a27b1d6f6; testes, cobertura, Sonar e reconciliação PASS. Integração/publicação e homologação humana pendentes.
-Base: 311407961f2c67e0708e643b895e9fa091c5e696 (origin/master atualizado por fetch).
-Branch: feature/NA-0221-sftp-transfers. Worktree: .tmp/NA-0221; preserva documentos canônicos e NA-0220 não commitada.
-Fingerprint final analisado: 163e1b944fc2ccbbd650c1cc41399ee45128cedd97948097f765a39760d1a8a1.
+PR #114 aberto na branch feature/NA-0221-20261204-sftp-transfers. Base311407961f2c67e0708e643b895e9fa091c5e696; último commit100c950a5992c8c9be8d34fe3be75e26d86b43c7. Correção necessária de download pela sessão implementada no worktree .tmp/NA-0221, ainda não consolidada em commit. LOCAL_WIP ativo; COMMITTED/PUSHED referem-se ao candidato anterior; PR_OPEN #114; MERGED/MASTER_SYNCED pendentes. Fontes não estão no master canônico.
+Usuário homologou os fluxos anteriores e autorizou push/PR/merge após gates; novo relato de timeout com agente foi incorporado ao escopo de downloads antes da integração. NA-0222 será iniciada após integrarNA-0221. Não há autorização de deploy. Entradas históricas abaixo descrevem os estados anteriores, não a aprovação do candidato atual.
 
 ## Pedido e objetivo
-Usuário pediu revisão de downloads, arrastar/soltar e copiar/colar nos dois sentidos, Enviar para outro host/pasta e levantamento de melhorias. Confirmou download como alternativa para limitações de arraste/clipboard nativos. Sem solicitação de publicação.
+Usuário pediu revisão de downloads, arrastar/soltar e copiar/colar nos dois sentidos, Enviar para outro host/pasta e levantamento de melhorias. Confirmou download como alternativa para limitações de arraste/clipboard nativos. Publicação e merge após gates foram autorizados posteriormente pelo usuário.
 Reusar fluxo existente e separar cópia via sessão (2 MiB) do novo envio pelo navegador (32 MiB), com credenciais cadastradas no Host. Não prometer clipboard de arquivo universal fora do navegador.
 
 ## Implementação
@@ -20,16 +18,15 @@ Reusar fluxo existente e separar cópia via sessão (2 MiB) do novo envio pelo n
 - Roadmap META-056, linha 57; Revisões linha 59. Uma escrita consolidada, células prévias e outras partes/Original2027 preservadas e verificadas. Propostas em improvements.md.
 
 ## Validação
-- Baseline: 115 PASS/25 SKIP; segurança loopback 19 PASS; navegador SFTP existente PASS.
-- Pós-mudança unitários direcionados: 92 PASS na rodada final.
-- Tipos backend/frontend:PASS. Lint das fontes e harnesses:PASS nos escopos registrados. git diff --check:PASS.
-- Build frontend:PASS após revisão editorial independente; recompilação final com manual revisado também PASS. Aviso de chunk vendor-ui acima de 950 kB preservado.
-- test:sftp:web agregado e helper específico:PASS. Downloads binários/vazios/Unicode, falha sem arquivo, colar/drop local, copy/paste e drop em pasta, relay com bytes, conflito/permissão,390px e troca de tenant antes do upload.
-- Real: 10 testes de API PASS na última rodada integral; browser dessa rodada falhou porque Vite encerrou com 143. Reexecução somente browser: 1 PASS/10 SKIP. Evidências separadas, não afirmar rodada única integral verde. Dois OpenSSH descartáveis; pins reais, Fastify→ssh2, sessão/JWT/ACL/auditoria fixtures. Contêineres/credencial temporária removidos.
-- test:terminal-experience:web:PASS. Não houve mudança de resize, WebSocket ou transporte do terminal; PTY adicional não aplicável a esta frente.
-- test:manual:3 Node +18 Vitest PASS; manual:capture dev:PASS, cinco capturas revisadas; manual:check-reviewed:todos os 5 atuais. Screenshot adicional do destino conferido incluído.
-- Coletor/diagnóstico: 76 PASS, incluindo falha/timeout do cenário novo e provas ausentes, malformadas, antigas ou parciais. Revisão independente do coletor PASS.
-- validate:environment:PASS. Última rodada integral: 5.136 Vitest PASS/0 FAIL/205 pendentes; Node 1.158 PASS/1 FAIL/12 SKIP; 18/18 browser PASS. Repetição TLS isolada:3 PASS/0 FAIL. Vault frontend corrigido:3 PASS dentro da rodada integral. Cobertura local83,2714% PASS; servidor Sonar GateOK, zero novos achados/hotspots. validate:sonar permanece FAIL pelos motivos do resumo.
+- Ran, baseline100c950: validate:sonar localPASS, análiseedcd3d91-b3ea-44a7-8560-cf606f56f386;5136Vitest/1159Node/18browser, cobertura83,2921%,201revisões verificadas. Skipped:205condicionaisVitest/12Node. Esse SHA não contém a correção posterior de download por sessão.
+- Ran, CI100c950: checks de governança/qualidade/testes/build/compatibilidade/segurança/manual/playback/CSP/upgradePASS. Sonar remotoFAIL por fixture-valid no harnessVault; análise de códigoOK não torna o gate integral aprovado. Diagnóstico sanitizado adicionado sem remover asserções; causa específica anterior permanece desconhecida.
+- Ran, correção atual:85testes de regressão em6arquivos PASS, mais10integração real de SshGateway/manager PASS;47backend e30frontend são subconjuntos da primeira rodada, não somar como execuções distintas. Tipos backend/frontend e buildfrontendPASS; lint de novos testes corrigido e repetido, lint final de todoescopo será registrado no gate.
+- Ran, agente real:13/13PASS com hostname Docker-only inacessível diretamente, AgentGateway/Registry/AccessService/SshSession/SFTP reais e repositórios de identidade/ACL controlados. Bytes/hash, vazio/binário/Unicode, pins, tenant, limites, replay/contexto, cancelamento/revogação/offline. Evidência em agent-download-independent-review.md.
+- Ran, UI simulada:27checksPASS (18anteriores+9novos),7capturas de cobertura frescas com execução dos serviços reais, sem fallbackREST, cancelamento/contexto/owner, erros e390px.102testes de coletor/guard/diagnósticoPASS; flag ausente/falsa reprova. Evidência em session-download-ui-review.md.
+- Ran, UI real: gateway candidato+OpenSSH direto descartável, arquivo binário65537bytes com nomeUnicode, bytes eSHA256 idênticos,3respostas de download e0chamadasREST; sem mocks de API/DB nessa rodada. Complementa o laboratório de agente; não afirmar uma única rodada UI+agente+DB real.
+- Ran: terminal-experiencePASS após corrigir setupVite e repetir falhaERR_NETWORK_CHANGED; nenhum alerta suprimido. GatePTYrealPASS no candidato com top/htop e dimensões iguais. Rodada final após guard de backpressure e sua evidência em .tmp/NA-0221-pty/.
+- Ran: manual2Node+18VitestPASS, capture/revisão5imagensPASS, check-reviewed5/5PASS; somente Terminal/SFTP tiveram hashes revalidados. Security/Sonar revisões individuais renovadas após revisão independente, sem reduzir regras/thresholds.
+- Planned: validate:sonar integral no novoSHA e todoschecks remotos; resultados de100c950 não aprovam o diff posterior. Manual: homologação humana anterior registrada separadamente dos ensaios automatizados.
 
 ## Recuperação
 Implantação deve atualizar backend antes ou junto do frontend: bounded/exclusive dependem da API nova. O preview de interface ligado à API antiga não demonstra a proteção completa; a validação utilizou fontes novas no laboratório isolado.
@@ -38,9 +35,8 @@ Transferência depende da janela e pode deixar parcial após interrupção; sem 
 Clipboard/drag foram simulados em Chromium; saída para Explorer/Finder usa Baixar. Clipboard interno não atravessa pop-outs. Não acessada VPS.
 
 ## Pendências
-Próximo passo: obter autorização explícita para commit local da NA-0221, revisar o conteúdo e executar novamente o gate completo no SHA resultante e checkout limpo. A repetição TLS isolada não substitui a rodada integral falha. Homologação/publicação/integração não estão autorizadas. Estados: LOCAL_WIP active; COMMITTED/PUSHED/MERGED/MASTER_SYNCED pending; PR_OPEN manual. Código não está visível no checkout master canônico. NA-0220 permanece separada e pendente de seu gate, conforme seu próprio registro.
-Tentativas iniciais foram descartadas por mudança de fingerprint (revisão editorial e integração de cobertura). SIGTERM deixou coletores síncronos ativos; árvores pertencentes à tarefa foram encerradas por completo antes da rodada limpa, sem reaproveitar resultados. Logs privados .tmp/NA-0221-sonar-* preservam motivo; nunca contam como aprovação.
-Um comando longo de typecheck terminou143 sem causa identificada; repetição supervisionada passou. Queda independente do Vite no ensaio real está documentada.
+Consolidar a correção após checks locais/revisão, executar gate integral no novoSHA limpo, publicar atualização do PR e obter checksremotos aprovados. Não fazermerge com gatefalho. Apósintegração, sincronizarmaster preservando documentos e iniciarNA-0222 conformeautorizado. Registrocanônico pós-gate não deve exigir commitrecursivo de evidência.
+Limite do escopo: download pela sessão usa sua rota real; upload/editor/relayREST fora desse caminho continuam com contratos anteriores. Demais melhorias/relatório pertencem àNA-0222. NA-0220 permanece separada.
 
 ## Diário de interações
 ### 2026-12-04T04:54:47.905050-03:00 — Implementação e validação funcional
@@ -71,3 +67,13 @@ Push/PR/merge após gates autorizados explicitamente. PR113 aberto no SHAff38013
 
 ### 2026-12-04T07:49:29-03:00 — Correções dos checks remotos
 PR114 aberto na branch corrigida; PR113 fechado com autorização explícita, histórico/branch preservados. CI encontrou require-await em mocks/rotas e any no teste; removido async semawait preservando Promise<void>, mocks usamPromise.resolve e header tipadounknown. Schemas/handlers/guards sem mudança. Ran:54tests controller/reviewPASS, lintchanged completoPASS, manual5capítuloscurrentPASS. Revalidação editorial SFTP sem mudança de procedimento/capturas. Revisão independente renovou somente2 fixtures de placeholdersPEM das traduções, mesmas linhas da base;47demais entradas preservadas. Ran:security:scan PASS,43ocorrênciasrevisadas, Semgrepzero. CSP remoto falhou MONACO_LOAD_FAILED/request-failed(monaco,OTHER); não há causa de produto comprovada echeck continua obrigatório. Nova rodada local foi interrompida por fontes corrigidas, nunca conta comoaprovação. Planned: novo commit de correção, gate completo no SHA e checksremotos; sem merge atéaprovação.
+
+### 2026-12-04T08:38:23-03:00 — Correção de download por agente autorizada no escopo atual
+Relato de timeout após listagem com agente levou à correção necessária antesintegração. Plano atualizado e desenho de canalSFTP na sessão escolhido, sem mover REST para registryvazio daAPI. Baseline100c950 localPASS; CIremotoFAIL por Vaultfixture-valid, diagnóstico emcurso. Implementação distribuída por responsabilidades: backendreader/manager, frontend/gateway, diagnósticoCI e validadorindependente. Planned: testes de rotaagente real, regressão terminal/PT Y, manual e novogate integral; nada disso aprovado antecipadamente. EscopoNA-0222 mantém relatório/confiabilidade apósintegração.
+
+### 2026-12-04T09:02:08-03:00 — Download pela sessão implementado e validado funcionalmente
+O relato de timeout foi compatível com a divergência confirmada: navegação pela sessão, download REST direto/bastion. Correção usa novo canalSFTP na mesmaSSH, framesJSON64KiB com pull,32MiB, verificaçãoSHA256, capacidade explícita e transporte capturado; nunca tenta REST quando a sessão está selecionada. Contexto/cancelamento/ACL/timeout liberam somente o canal próprio. Guard debackpressure falha somente o download, preservandoPTY. Auditoria confirma leitura, não gravação no disco do usuário.
+Arquivos: SessionFileDownloads/SessionFiles, SshGateway, channel/downloadservices, useTerminal, FileManager, PT/EN, testes/harness/guard/manual. Ran: unidades/regressões e laboratórios acima; Planned: Sonar integral e CI no novoSHA. DiagnósticoCI da fixtureVault recebeu categorias/métodos/rotas/fasesallowlisted, com asserçãofixture-valid preservada e revisãoindependente. Revisor renovou somenteSQ0100 e2hashesfixturesPEM textualmenteinalterados. Próximo passo: congelar candidato, consolidar commit autorizado e repetir gates, sem deploy.
+
+### 2026-12-04T09:05:40-03:00 — Rodada final integrada e preparação do candidato
+Ran: gateway unitário10/10PASS com backpressure/ACL/contexto; PTYfinal top/htopPASS eUIreal com65.537bytes/SHA256 idênticos,3frames/0REST, apóscarregar guardfinal. TerminalexperiencePASS; buildfrontendPASS; manual5/5current. Fontescongeladas e evidência em session-download-real-review.md; todoslaboratóriosdescartáveis limpos, credenciaisapagadas, auditoriapreservada. Ran: security:scan PASS em2026-12-04T12:05:18Z,43ocorrências/43fixtures revisadas/0pendentes, Semgrep0achados/0erros/1022alvos; evidência .tmp/NA-0221-security-session/reports/scan-summary.json. Próximo passo: commitcorretivo noPR autorizado, validate:sonar íntegro noSHA echeckremoto, preservandohomologaçãoanterior semafirmar teste humano do novocenárioagente.

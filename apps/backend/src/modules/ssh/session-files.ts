@@ -22,6 +22,10 @@ export class SessionFiles {
   constructor(private readonly sftp: SFTPWrapper) {}
   private closed = false
   close(): void { if (!this.closed) { this.closed = true; try { this.sftp.end() } catch { /* already closed */ } } }
+  openDownload(path: string, options: SessionFileDownloadOptions): Promise<SessionFileDownloadReader> {
+    if (this.closed) return Promise.reject(new Error('FILE_SESSION_UNAVAILABLE'))
+    return SessionFileDownloadReader.open(this.sftp, path, options)
+  }
   async home(): Promise<string> {
     const path = await call<string>(cb => this.sftp.realpath('.', cb))
     return filePath(path)
@@ -130,5 +134,121 @@ export class SessionFiles {
       await call<void>(cb => this.sftp.ext_openssh_rename(temporary, path, cb))
       return { path, bytes: data.length, hash: hash(data), backupPath: backup.path }
     } finally { await call<void>(cb => this.sftp.unlink(temporary, cb)).catch(() => {}) }
+  }
+}
+
+export const SESSION_DOWNLOAD_CHUNK_BYTES = 64 * 1024
+export interface SessionFileDownloadOptions {
+  maxBytes: number
+  signal: AbortSignal
+  authorize(): Promise<void>
+}
+
+/** A dedicated SFTP handle; never buffers a file or closes the SSH session. */
+export class SessionFileDownloadReader {
+  private handle: Buffer | undefined
+  private snapshot: Stats | undefined
+  private closed = false
+  private readonly abort = (): void => { void this.close() }
+  private constructor(
+    private readonly sftp: SFTPWrapper,
+    private readonly path: string,
+    private readonly options: SessionFileDownloadOptions,
+  ) { options.signal.addEventListener('abort', this.abort, { once: true }) }
+
+  get size(): number { return this.snapshot?.size ?? 0 }
+
+  static async open(sftp: SFTPWrapper, path: string, options: SessionFileDownloadOptions): Promise<SessionFileDownloadReader> {
+    const reader = new SessionFileDownloadReader(sftp, filePath(path), options)
+    try {
+      const initial = await reader.remote(() => call<Stats>(cb => sftp.lstat(reader.path, cb)))
+      reader.validate(initial)
+      await reader.remote(() => new Promise<void>((resolve, reject) => {
+        sftp.open(reader.path, 'r', (error, handle) => {
+          if (error) { reject(error); return }
+          if (reader.closed || options.signal.aborted) {
+            try { sftp.close(handle, () => {}) } catch { /* channel already closed */ }
+            reject(new Error('FILE_CANCELLED'))
+            return
+          }
+          reader.handle = handle
+          resolve()
+        })
+      }))
+      const opened = await reader.attributes()
+      reader.validate(opened)
+      reader.same(initial, opened)
+      reader.snapshot = opened
+      return reader
+    } catch (error) { void reader.close(); throw error }
+  }
+
+  private validate(attrs: Stats): void {
+    if (!attrs.isFile() || attrs.isSymbolicLink()) throw new Error('FILE_REGULAR_REQUIRED')
+    if (!Number.isSafeInteger(attrs.size) || attrs.size < 0) throw new Error('FILE_CONFLICT')
+    if (attrs.size > this.options.maxBytes) throw new Error('FILE_TOO_LARGE')
+  }
+  private same(before: Stats, after: Stats): void {
+    this.validate(after)
+    if (before.size !== after.size || before.mtime !== after.mtime || before.mode !== after.mode
+      || before.uid !== after.uid || before.gid !== after.gid) throw new Error('FILE_CONFLICT')
+  }
+  private active(): void {
+    if (this.closed || this.options.signal.aborted) throw new Error('FILE_CANCELLED')
+  }
+  private async remote<T>(run: () => Promise<T>): Promise<T> {
+    this.active()
+    await this.options.authorize()
+    this.active()
+    const value = await new Promise<T>((resolve, reject) => {
+      const abort = (): void => { reject(new Error('FILE_CANCELLED')) }
+      this.options.signal.addEventListener('abort', abort, { once: true })
+      if (this.options.signal.aborted) { this.options.signal.removeEventListener('abort', abort); abort(); return }
+      Promise.resolve().then(() => { this.active(); return run() }).then(resolve, reject).finally(() => {
+        this.options.signal.removeEventListener('abort', abort)
+      }).catch(() => {})
+    })
+    this.active()
+    await this.options.authorize()
+    this.active()
+    return value
+  }
+  private attributes(): Promise<Stats> {
+    return this.remote(() => call<Stats>(cb => this.sftp.fstat(this.handle!, cb)))
+  }
+  async read(offset: number, length: number): Promise<{ data: Buffer; eof: boolean }> {
+    if (!Number.isSafeInteger(offset) || offset < 0 || offset > this.size
+      || !Number.isInteger(length) || length < 1 || length > SESSION_DOWNLOAD_CHUNK_BYTES) {
+      throw new Error('FILE_DOWNLOAD_INVALID')
+    }
+    this.active()
+    this.same(this.snapshot!, await this.attributes())
+    const wanted = Math.min(length, this.size - offset)
+    // Probe the empty file too; never trust stat as proof of EOF.
+    const buffer = Buffer.alloc(wanted || 1)
+    const bytes = await this.remote(() => new Promise<number>((resolve, reject) => {
+      this.sftp.read(this.handle!, buffer, 0, buffer.length, offset, (error, read) => {
+        if (error && (error as Error & { code?: number }).code !== 1) { reject(error); return }
+        resolve(error ? 0 : read)
+      })
+    }))
+    if (!Number.isInteger(bytes) || bytes < 0 || bytes > wanted || (bytes === 0 && wanted > 0)) {
+      throw new Error('FILE_CONFLICT')
+    }
+    this.same(this.snapshot!, await this.attributes())
+    const current = await this.remote(() => call<Stats>(cb => this.sftp.lstat(this.path, cb)))
+    this.same(this.snapshot!, current)
+    return { data: buffer.subarray(0, bytes), eof: offset + bytes === this.size }
+  }
+  close(): Promise<void> {
+    if (this.closed) return Promise.resolve()
+    this.closed = true
+    this.options.signal.removeEventListener('abort', this.abort)
+    const handle = this.handle
+    this.handle = undefined
+    if (!handle) return Promise.resolve()
+    return new Promise(resolve => {
+      try { this.sftp.close(handle, () => resolve()) } catch { resolve() }
+    })
   }
 }

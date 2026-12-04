@@ -7077,6 +7077,10 @@
     "notManager": "You are an administrator but not a vault manager. Vault permissions are granted by two managers; ask a manager to add you."
   },
   "sftpTransfer": {
+    "sessionDownloadLimit": "Session downloads are limited to 32 MiB in this version.",
+    "sessionDownloadUnavailable": "Session download is unavailable. Reconnect the terminal after updating the gateway.",
+    "sessionDownloadError": "Could not download through the SSH session. Check that it is still connected and that you can read the file. No alternative direct connection was opened.",
+
     "pasteFallback": "The browser did not provide files. Use Upload or drag files from your computer.",
     "region": "SFTP files",
     "title": "Send to…",
