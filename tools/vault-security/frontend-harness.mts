@@ -50,8 +50,11 @@ export async function executeFrontendHarness(options: FrontendHarnessOptions = {
 async function executeIsolatedRun(harnessOptions: FrontendHarnessOptions): Promise<FrontendHarnessResult> {
   const outputRoot = join(root, '.tmp/NA-0179'); mkdirSync(outputRoot, { recursive: true, mode: 0o700 })
   const output = mkdtempSync(join(outputRoot, 'frontend-'))
-  // Chromium Unix socket paths must fit sun_path; keep runtime near the workspace root.
-  const runtimeDirectory = mkdtempSync(join(root, '.tmp/v-'))
+  // Keep Chromium Unix sockets short in worktrees, inside the repository's own temporary directory.
+  const commonGitDirectory = execFileSync('/usr/bin/git', ['rev-parse', '--git-common-dir'], { cwd: root, encoding: 'utf8' }).trim()
+  const runtimeRoot = join(dirname(resolve(root, commonGitDirectory)), '.tmp')
+  mkdirSync(runtimeRoot, { recursive: true, mode: 0o700 })
+  const runtimeDirectory = mkdtempSync(join(runtimeRoot, 'v-'))
   // Overwrite deployment credentials before importing backend modules, never open a real database.
   const disposableDatabaseCredential = randomBytes(24).toString('hex')
   Object.assign(process.env, { NODE_ENV: 'test', DATABASE_URL: `mysql://fixture:${disposableDatabaseCredential}@127.0.0.1:1/unused`, REDIS_URL: 'redis://127.0.0.1:1',

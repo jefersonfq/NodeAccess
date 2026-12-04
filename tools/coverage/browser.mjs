@@ -17,6 +17,7 @@ export const requiredBrowserHarnesses = [
   ['frontend', 'tools/frontend/sonar-frontend-review.cjs'], ['table', 'tools/sonarqube/table-review.cjs'],
   ['terminal', 'tools/frontend/terminal-experience-playwright.cjs'], ['platform', 'tools/frontend/platform-settings-playwright.cjs'],
   ['flows', 'tools/frontend/sonar-flow-coverage.cjs'],
+  ['sftp-transfers', 'tools/frontend/sftp-transfer-playwright.cjs'],
   ['ha', 'tools/frontend/ha-playwright-smoke.cjs'],
   ['audit-input', 'tools/frontend/audit-input-safety-playwright.cjs'],
   ['tacacs-tls', 'tools/network-access/tls-ux.test.cjs'],
@@ -138,6 +139,11 @@ export async function collectBrowserCoverage({ root = projectRoot, env = process
       delete childEnv.CHROMIUM_CDP_URL; delete childEnv.NETWORK_DEVICE_PROFILE
       for (const key of Object.keys(childEnv)) if (key.endsWith('_REVIEW') || key.endsWith('_SMOKE')) delete childEnv[key]
       for (const key of ['REPORT_PATH', 'SCREENSHOT_PATH', 'AUTOCOMPLETE_SCREENSHOT_PATH', 'AUTOCOMPLETE_MOBILE_SCREENSHOT_PATH', 'THEME_SCREENSHOT_PATH', 'HIGHLIGHT_SCREENSHOT_PATH']) childEnv[key] = join(directory, key === 'REPORT_PATH' ? 'report.json' : key.toLowerCase() + '.png')
+      delete childEnv.SFTP_TRANSFER_REPORT_DIR
+      if (name === 'sftp-transfers') {
+        childEnv.SFTP_TRANSFER_REPORT_DIR = directory
+        rmSync(join(directory, 'report.json'), { force: true })
+      }
       childEnv.ARTIFACTS_DIR = directory
       childEnv.AUDIT_INPUT_OUTPUT = directory
       childEnv.HIGHLIGHT_BUDGET_OUTPUT = directory
@@ -170,6 +176,12 @@ export async function collectBrowserCoverage({ root = projectRoot, env = process
       const diagnostic = run.exitCode !== 0 || run.timedOut ? readHarnessDiagnostic(join(output, `${name}.log`), script) : undefined
       result.harnesses.push({ name, coverageMode, ...run, ...(failure ? { failure } : {}), ...(diagnostic ? { diagnostic } : {}) })
       if (run.exitCode !== 0 || run.timedOut) throw new Error(`Browser coverage harness failed: ${name}`)
+      if (name === 'sftp-transfers') {
+        let report
+        try { report = JSON.parse(readFileSync(join(directory, 'report.json'), 'utf8')) } catch { /* Missing proof fails below. */ }
+        const checks = ['passed', 'savedDownloadBytes', 'emptyDownload', 'failedDownloadNoFile', 'localPaste', 'localDrop', 'editablePasteIgnored', 'remoteCopyPaste', 'internalFolderDrop', 'dragContainsOnlyOpaqueToken', 'crossHostRelayBytes', 'preflightReadOnly', 'conflict', 'writePermissionFailure', 'narrow', 'staleTenantStopsUpload', 'unsupportedPasteFallback', 'staleTenantStopsNativeDownload', 'sessionDownloadBinary', 'sessionDownloadEmpty', 'sessionDownloadUnicode', 'sessionDownloadErrors', 'sessionDownloadOldCapability', 'sessionDownloadOwner', 'sessionDownloadContextCancel', 'sessionDownloadNoRestFallback', 'sessionDownloadProgressMobile']
+        if (report?.captureRunId !== childEnv.BROWSER_COVERAGE_RUN_ID || checks.some(key => report?.[key] !== true)) throw new Error('Browser coverage harness incomplete: sftp-transfers')
+      }
       if (name === 'terminal') {
         const terminal = JSON.parse(readFileSync(join(directory, 'report.json'), 'utf8'))
         if (terminal?.result !== 'passed' || terminal.snippets?.refreshedOnOpen !== true || terminal.snippets?.transientFailureRecovered !== true || !terminal.resilience) {

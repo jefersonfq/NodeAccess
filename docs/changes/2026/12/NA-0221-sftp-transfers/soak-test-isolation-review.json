@@ -1,0 +1,42 @@
+{
+  "reviewedAt": "2026-12-04T18:10:52.232102+00:00",
+  "reviewer": "/root/ci_security_review",
+  "baseSha": "c96644f3f2cc710b970379487bfd61d02b18c77e",
+  "decision": "GO_TEST_ISOLATION_FIX",
+  "blockingFindings": [],
+  "file": "tools/network-access/soak-diagnostics.test.mjs",
+  "sourceSha256": "7cb288a4ee7e71b6189a377facf6858e498a14007f1233a1e04bd06d9e14bf51",
+  "independentReproduction": {
+    "exitCode": 0,
+    "passed": 5,
+    "failed": 0,
+    "nodeV8Coverage": true,
+    "externalDistAbsent": true,
+    "innerFixtureCleanupVerified": true,
+    "actualCopiedSoakV8PathsObserved": true,
+    "sourceHashes": {
+      "soak.mjs": "0368de2b4aee6cc18af8cdc70034e42dbff6bc290eea69b18a52e39dcbdf4152",
+      "soak-diagnostics.mjs": "cfa658ceae8cf7ebdb9704ebdf9433e4272096b524755a56ce574e7394084d6f",
+      "soak-diagnostics.test.mjs": "7cb288a4ee7e71b6189a377facf6858e498a14007f1233a1e04bd06d9e14bf51"
+    },
+    "outerFixtureCleanupVerified": true
+  },
+  "causalEvidence": ".tmp/NA-0221-soak-dist-cause/comparison.json",
+  "authorVariants": {
+    "withoutV8": "5/5 PASS, external dist absent",
+    "withV8": "5/5 PASS, external dist absent"
+  },
+  "reviewedSourceHashes": {
+    "count": 201,
+    "mismatches": []
+  },
+  "diffCheckExitCode": 0,
+  "lint": "Author PASS; not repeated",
+  "testContractPreserved": true,
+  "placeholderThrowsWithoutMock": true,
+  "coverageCopiesReattributed": false,
+  "sourceOrPolicyEditedByReviewer": false,
+  "scannerRunByReviewer": false,
+  "fullGateRun": false,
+  "limitation": "Missing-dist cause is reproduced locally and matches the failed remote test; remote artifact does not expose the original inner exception. Fixture V8 coverage remains attributed to actual copied paths and is excluded from original-source inventory; final gate must assess aggregate coverage."
+}

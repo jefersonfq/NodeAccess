@@ -7099,5 +7099,43 @@
     "windowLabel": "Validade",
     "windowPropose": "Propor nova validade",
     "notManager": "Você é administrador, mas não é gestor do cofre. As permissões do cofre são dadas por dois gestores; peça a um gestor para incluir você."
+  },
+  "sftpTransfer": {
+    "sessionDownloadLimit": "Downloads pela sessão têm limite de 32 MiB nesta versão.",
+    "sessionDownloadUnavailable": "O download pela sessão não está disponível. Reconecte o terminal após atualizar o gateway.",
+    "sessionDownloadError": "Não foi possível baixar pela sessão SSH. Verifique se ela continua conectada e se você pode ler o arquivo. Nenhuma conexão direta alternativa foi aberta.",
+
+    "pasteFallback": "O navegador não disponibilizou arquivos. Use Upload ou arraste arquivos do computador.",
+    "region": "Arquivos SFTP",
+    "title": "Enviar para…",
+    "source": "Origem",
+    "hint": "Copia um arquivo de até 32 MiB pelo navegador, sem salvar em Downloads. O destino precisa aceitar o acesso SFTP cadastrado no Host. Para credenciais informadas só na sessão, use Copiar para outro host.",
+    "search": "Buscar servidor",
+    "host": "Servidor de destino",
+    "folder": "Pasta de destino (caminho absoluto)",
+    "up": "Pasta acima",
+    "test": "Listar e conferir destino",
+    "checked": "Pasta acessível para leitura e nome disponível. A permissão de escrita será verificada no envio; nenhum arquivo existente será substituído.",
+    "done": "Arquivo enviado para {path}.",
+    "download": "Baixando da origem…",
+    "upload": "Enviando ao destino…",
+    "close": "Fechar",
+    "send": "Enviar arquivo",
+    "failed": "Não foi possível concluir. Confira o acesso SFTP e o destino antes de repetir.",
+    "copy": "Copiar arquivo",
+    "paste": "Colar arquivo",
+    "copied": "Arquivo copiado no NodeAccess. Abra a pasta de destino e use Colar arquivo.",
+    "downloadFallback": "Arraste para outro painel do NodeAccess. Para salvar no computador, use Baixar no menu do arquivo.",
+    "noFolders": "O envio de pastas não está disponível. Selecione arquivos individuais.",
+    "help": "Como transferir",
+    "gestures": "Arraste arquivos do computador ou cole com Ctrl/Cmd+V neste painel. Copie arquivos remotos pelo menu ou Ctrl/Cmd+C na linha; use Colar arquivo no destino. Para o computador, use Baixar. Limite de envio: 32 MiB por arquivo; nomes existentes não são substituídos.",
+    "uploadFailed": "Não foi possível enviar. Confira permissões e se já existe um item com este nome; nenhum arquivo existente será substituído.",
+    "errors": {
+      "SFTP_TRANSFER_PATH": "Informe uma pasta absoluta e um nome de arquivo válido.",
+      "SFTP_TRANSFER_SIZE": "O limite desta transferência é 32 MiB por arquivo.",
+      "SFTP_TRANSFER_SAME": "Escolha outro arquivo ou outra pasta: origem e destino são iguais.",
+      "SFTP_TRANSFER_EXISTS": "Já existe um item com este nome. Escolha outra pasta ou renomeie o arquivo antes de copiar.",
+      "SFTP_TRANSFER_CONTEXT": "O contexto de acesso mudou. Reabra o arquivo antes de transferir."
+    }
   }
 }

@@ -9,7 +9,7 @@ Confira a sessão e o diretório atual. As permissões de leitura, escrita e rem
 2. Navegue pelas pastas e confira o caminho. Em painéis estreitos e telas menores, use **Pastas** para abrir ou recolher a árvore. Atualize a listagem quando precisar refletir mudanças realizadas por outros operadores.
 3. Use o botão de ações **⋯** ao lado do nome para editar, baixar, renomear ou excluir. O menu de botão direito continua disponível. Por teclado, use Tab para alcançar a linha ou o botão de ações; Enter abre uma pasta ou o menu de ações. Use **Nova pasta** ou **Novo arquivo** para criar um item no diretório atual.
 4. Ao editar, revise o conteúdo antes de salvar e acompanhe a confirmação. Respeite os avisos de conflito, preservação de atributos ou limitações do editor.
-5. Para enviar arquivos, escolha o destino e acompanhe a área de transferências até o estado final. Uma transferência iniciada ainda não significa conclusão.
+5. Para enviar arquivos, abra a pasta de destino e use **Upload**, arraste arquivos do computador ou cole arquivos com **Ctrl/Cmd+V** com o foco no painel. Você também pode soltar sobre uma linha de pasta. O limite é **32 MiB por arquivo**; pastas recursivas não são aceitas. O envio não substitui nomes existentes. Acompanhe a área de transferências até o estado final.
 6. Confirme ações de remoção somente após verificar nome e caminho.
 
 ## Exemplo de uso
@@ -36,7 +36,29 @@ Antes de ajustar uma configuração, consulte o conteúdo e prepare sua recupera
 A operação apresenta confirmação ou erro compreensível. Abrir o editor e consultar arquivos não deve exigir recarregar toda a aplicação nem encerrar a sessão de terminal.
 
 
-## Copiar para outro host
+
+## Baixar, copiar e colar
+- Use **⋯ → Download** para salvar o arquivo no computador. O navegador define a pasta e a apresentação do download; a aplicação não informa a conclusão antes de receber e verificar o conteúdo.
+- Quando o painel está associado a uma sessão SSH, o download usa essa sessão e sua conta remota, incluindo a rota pelo agente. O limite é **32 MiB por arquivo**; acompanhe o progresso na área de transferências. Uma falha não abre outra conexão direta como alternativa. Sem sessão associada, permanece o download pelo acesso SFTP cadastrado no Host.
+- Mudar de usuário, tenant ou sessão interrompe o download em andamento e impede salvar conteúdo recebido no contexto anterior. Aguarde a conexão correta e inicie o download novamente; não há retomada automática.
+- **Download pela sessão indisponível:** peça ao administrador para atualizar o backend/gateway antes ou junto do frontend e reconecte o terminal depois da atualização. Um gateway antigo não oferece essa função; estar conectado para navegar não garante sua disponibilidade.
+- **Limite excedido ou acesso negado:** escolha um arquivo de até 32 MiB e confira a permissão de leitura da conta conectada. Para arquivos maiores, use uma ferramenta de transferência aprovada pela equipe.
+- Use **⋯ → Copiar arquivo** ou **Ctrl/Cmd+C** com foco na linha do arquivo. Abra a pasta de destino e escolha **Colar arquivo**. O clipboard interno funciona entre painéis desta mesma janela; não sincroniza janelas destacadas.
+- Também é possível arrastar um arquivo remoto para outro painel ou sobre uma pasta. Antes da cópia, abre-se **Enviar para…** para conferir e confirmar o destino.
+- Para copiar do computador, cole arquivos no painel ou arraste-os para ele. O navegador e o sistema operacional determinam quais arquivos são disponibilizados ao colar; se nenhum arquivo for recebido, a interface orienta usar **Upload** ou arrastar os arquivos. Colar texto em campos/editor mantém o comportamento normal; o terminal não recebe esses atalhos do painel.
+- Arrastar um arquivo remoto para Explorer/Finder ou colá-lo como arquivo fora do navegador não é oferecido neste fluxo. Use **Download** como alternativa explícita. Não é necessário habilitar permissões extras de clipboard.
+
+## Enviar para outro servidor
+1. No arquivo, use **⋯ → Enviar para…**. Confira a origem.
+2. Busque e selecione o servidor de destino permitido à sua conta. Este fluxo usa o acesso SFTP cadastrado no Host; para credenciais informadas apenas na sessão SSH, utilize a alternativa **Copiar para outro host** descrita abaixo.
+3. Informe o caminho absoluto da pasta. Use **Listar e conferir destino** para ver subpastas, navegar e confirmar que a pasta pode ser lida e o nome ainda está disponível.
+4. A conferência não grava arquivos nem garante permissão de escrita futura. Ao mudar host ou pasta, confira novamente.
+5. Use **Enviar arquivo**. O navegador recebe o conteúdo da origem e o envia ao destino, sem criar uma cópia em Downloads. Limite de **32 MiB por arquivo**. Acompanhe **Baixando da origem** e **Enviando ao destino**; só a confirmação final indica que o servidor aceitou o envio.
+6. Um nome já existente bloqueia a cópia, inclusive se aparecer depois da conferência. Escolha outra pasta ou renomeie a origem. Arquivos novos deste fluxo recebem permissão restrita (0600); atributos especiais da origem não são copiados.
+
+**Falha ou interrupção:** a operação pode deixar um arquivo parcial no destino. Confira antes de repetir; a repetição não sobrescreve o parcial. Não há retomada automática. A transferência depende da janela aberta e dos acessos válidos; mudar de usuário/tenant impede iniciar a etapa seguinte. Bytes já enviados não são desfeitos.
+
+## Copiar para outro host (sessões SSH)
 1. Na sessão SSH conectada, escolha **⋯ → Copiar para outro host**. Pela barra **Utilitários**, informe o caminho completo do arquivo.
 2. Selecione sua sessão de destino e confira a conta `usuário@host`. Sessões da mesma pasta cadastrada aparecem primeiro. Para outro destino, expanda **Conectar outro host**, pesquise e conecte pelo fluxo normal; informe credenciais somente se solicitado.
 3. Deixe a pasta vazia para usar o home da conta conectada ou informe uma pasta absoluta existente.
@@ -74,3 +96,5 @@ processada. Novas operações exigem acesso válido. Bytes já gravados não sã
 automaticamente: preserve a cópia local e peça ao responsável autorizado para conferir o
 arquivo remoto antes de repetir ou remover um arquivo parcial. Sair de todas as sessões ou
 ter a conta desativada também impede continuar usando os acessos anteriores.
+
+![Enviar para com servidor e pasta conferidos antes da cópia.](/manual-assets/sftp-transfer.png)

@@ -101,7 +101,7 @@
     "id": "terminal",
     "title": "Terminal e organização das abas",
     "summary": "Trabalhe com várias conexões mantendo o destino e o estado de cada aba claros.",
-    "reviewedAt": "2026-11-04T14:22:30.098Z",
+    "reviewedAt": "2026-12-04T11:57:48.144Z",
     "sourceFiles": [
       "apps/frontend/src/views/TerminalView.vue",
       "apps/frontend/src/components/TerminalPane.vue",
@@ -145,7 +145,7 @@
       "Organizar as abas",
       "Retomar o trabalho"
     ],
-    "reviewedSourceHash": "eaa9ccc33622ffd63b7bd24ad4dd1cb3b54f9734b5e33503110b55777d6a9e98"
+    "reviewedSourceHash": "1f6b1d66a0693dff0c9e9edbd8997744d2c9362e3b903bd17f4418512db8199f"
   },
   {
     "id": "sharing",
@@ -167,25 +167,33 @@
     "id": "sftp",
     "title": "Arquivos e SFTP",
     "summary": "Navegue, transfira e edite arquivos respeitando as permissões do destino.",
-    "reviewedAt": "2026-11-15",
+    "reviewedAt": "2026-12-04T11:57:48.144Z",
     "sourceFiles": [
       "apps/frontend/src/components/FileManager.vue",
       "apps/frontend/src/components/FileEditorModal.vue",
       "apps/frontend/src/components/FileUtilitiesModal.vue",
       "apps/frontend/src/services/terminal-sftp-channel.service.ts",
+      "apps/frontend/src/services/terminal-sftp-download.service.ts",
       "apps/backend/src/modules/ssh/session-file-utilities.ts",
       "apps/backend/src/modules/ssh/session-files.ts",
+      "apps/backend/src/modules/ssh/session-file-downloads.ts",
       "apps/agent/src/desktop-edit.js",
       "apps/frontend/src/services/sftp.service.ts",
       "apps/frontend/src/services/transfer-deadline.ts",
-      "apps/backend/src/modules/sftp/sftp.service.ts"
+      "apps/backend/src/modules/sftp/sftp.service.ts",
+      "apps/frontend/src/components/SftpTransferModal.vue",
+      "apps/frontend/src/services/sftp-transfer.ts",
+      "apps/frontend/src/services/sftp-clipboard.ts",
+      "apps/backend/src/modules/sftp/sftp.controller.ts",
+      "apps/backend/src/modules/sftp/sftp.routes.ts",
+      "packages/shared/src/schemas/sftp.schema.ts"
     ],
     "journey": [
       "Conferir a sessão",
       "Abrir o arquivo",
       "Revisar e salvar"
     ],
-    "reviewedSourceHash": "e628df96b3c72140281bff2fab67343fc3bf9109512537b86370b826e4634f28"
+    "reviewedSourceHash": "03ee4f792f3c3bd117823b960e8f72a629b60072417a5e20d5affc066db1f20d"
   },
   {
     "id": "tenants",

@@ -160,6 +160,7 @@ describe('SFTP file operation contracts', () => {
         const write = vi.fn(() => new Writable({ write(chunk: Buffer, _encoding, callback) { uploaded = Buffer.concat([uploaded, chunk]); callback(); } }));
         io.api.createReadStream = read;
         io.api.createWriteStream = write;
+        io.api.lstat = (_path: string, callback: (error: Error & { code: number }) => void) => callback(Object.assign(new Error('missing'), { code: 2 }));
         const s = setup();
         await expect(s.service.download(...args, '/input')).resolves.toEqual(Buffer.from('onetwo'));
         await s.service.upload(...args, '/output', Buffer.from([0, 255, 2]), { mode: 0o600, flags: 'wx' });
@@ -167,6 +168,28 @@ describe('SFTP file operation contracts', () => {
         expect(write).toHaveBeenCalledWith('/output', { mode: 0o600, flags: 'wx' });
         expect(read).toHaveBeenCalledWith('/input');
         expect(clients().every(client => client.end.mock.calls.length === 1)).toBe(true);
+    });
+    it('refuses an existing destination before opening a write stream', async () => {
+        io.api.lstat = (_path: string, callback: (error: null) => void) => callback(null);
+        const write = vi.fn();
+        io.api.createWriteStream = write;
+        await expect(setup().service.upload(...args, '/existing', Buffer.from('new'), { mode: 0o600, flags: 'wx' })).rejects.toMatchObject({ statusCode: 409 });
+        expect(write).not.toHaveBeenCalled();
+        expect(clients()[0]!.end).toHaveBeenCalledOnce();
+    });
+    it('does not treat permission errors in preflight as a missing file', async () => {
+        io.api.lstat = (_path: string, callback: (error: Error & { code: number }) => void) => callback(Object.assign(new Error('denied'), { code: 3 }));
+        const write = vi.fn();
+        io.api.createWriteStream = write;
+        await expect(setup().service.upload(...args, '/protected', Buffer.from('new'), { mode: 0o600, flags: 'wx' })).rejects.toThrow('denied');
+        expect(write).not.toHaveBeenCalled();
+    });
+    it('rejects and destroys a bounded download when incoming bytes exceed the budget', async () => {
+        const stream = Readable.from([Buffer.from('12345')]);
+        io.api.createReadStream = () => stream;
+        await expect(setup().service.download(...args, '/large', 4)).rejects.toMatchObject({ statusCode: 413, code: 'SFTP_FILE_TOO_LARGE' });
+        expect(stream.destroyed).toBe(true);
+        expect(clients()[0]!.end).toHaveBeenCalledOnce();
     });
     it.each(['mkdir', 'rename'] as const)('passes paths through %s and closes after callback errors', async (operation) => {
         const calls: unknown[][] = [];

@@ -315,8 +315,10 @@ async function runMatrix() {
 }
 
 try {
+  state.fixturePhase = 'setup'
   await prepareFrameworks()
   const launched = await launchFixture({ root: ROOT, run, dist, result, check, route, state })
+  state.fixturePhase = 'interaction'
   context = state.context; worker = launched.worker; seen.id = launched.id; popupURL = launched.popupURL
   // Connect is privileged too: bootstrap through the real toolbar action on the portal,
   // never an ordinary extension tab and never a simulated sender.
@@ -398,8 +400,10 @@ try {
   popup = await realPopup()
   if (!popup) throw new Error('action-popup-lost-after-navigation')
   result.sections.fill = 'passed'
+  state.fixturePhase = 'matrix'
   await runMatrix()
   }
+  state.fixturePhase = 'terminal'
   const host = popup.locator('.site-panel li').filter({ hasText: 'Synthetic suggested login' }).getByRole('button', { name: 'Open terminal in NodeAccess: Synthetic host', exact: true })
   const landing = context.waitForEvent('page')
   await host.click(); const terminal = await landing

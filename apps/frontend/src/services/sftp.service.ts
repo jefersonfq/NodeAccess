@@ -42,6 +42,8 @@ export interface SftpBackupDiffResponse {
 
 export interface SftpRequestContext {
   sessionId?: number | null
+  exclusive?: boolean
+  bounded?: boolean
 }
 
 function contextParams(context: SftpRequestContext = {}): { sessionId: number; } | { sessionId?: undefined; } {
@@ -74,7 +76,7 @@ export const sftpService = {
   download(hostId: number, path: string, onProgress?: ProgressCallback, context: SftpRequestContext = {}): ReturnType<typeof api.get<Blob>> {
     return withTransferDeadline(({ signal, progress }) => api.get<Blob>(`/sftp/${hostId}/download`, {
       timeout: 0, signal,
-      params: { path, ...contextParams(context) },
+      params: { path, ...contextParams(context), ...(context.bounded ? { bounded: true } : {}) },
       responseType: 'blob',
       onDownloadProgress: (e) => { progress(); onProgress?.(
             e.total ? Math.round((e.loaded / e.total) * 100) : 0,
@@ -93,7 +95,7 @@ export const sftpService = {
     document.body.appendChild(a)
     a.click()
     document.body.removeChild(a)
-    URL.revokeObjectURL(url)
+    setTimeout(() => URL.revokeObjectURL(url), 60_000)
   },
 
   upload(hostId: number, path: string, file: File, onProgress?: ProgressCallback, context: SftpRequestContext = {}): ReturnType<typeof api.post> {
@@ -101,7 +103,7 @@ export const sftpService = {
     form.append('file', file)
     return withTransferDeadline(({ signal, progress }) => api.post(`/sftp/${hostId}/upload`, form, {
       timeout: 0, signal,
-      params: { path, ...contextParams(context) },
+      params: { path, ...contextParams(context), ...(context.exclusive ? { exclusive: true } : {}) },
       headers: { 'Content-Type': 'multipart/form-data' },
       onUploadProgress: (e) => { progress(); onProgress?.(
             e.total ? Math.round((e.loaded / e.total) * 100) : 0,

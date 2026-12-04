@@ -1,8 +1,9 @@
 import { assertCurrentUserSession } from '../auth/current-session.js'
 import { isFullTrialProfile } from '../trials/trial-capabilities.js'
 import { assertTrialUserAccess, trialResourceEnabled, assertTrialHostAccess, monitorTrialAccess, trialDenied, type TrialAccess } from '../trials/trial-policy.js'
-import { sendBoundedWebSocket } from '../../shared/bounded-websocket.js'
-import { SessionFileUtilities, type FileUtilityInput } from './session-file-utilities.js'
+import { MAX_SOCKET_PENDING_BYTES, sendBoundedWebSocket } from '../../shared/bounded-websocket.js'
+import { SessionFileDownloads, type FileDownloadInput } from './session-file-downloads.js'
+import { SessionFileUtilities, type FileSession, type FileUtilityInput } from './session-file-utilities.js'
 import type { SessionFiles } from './session-files.js'
 import { deviceCapabilities } from '@nodeaccess/shared'
 import { isAgentAccessDenied } from '../agents/agent-access.service.js'
@@ -65,8 +66,9 @@ interface SecretInputMsg {
 interface CredentialsResponseMsg { type: 'credentials_response'; username?: string; password?: string; secretId?: number }
 interface SftpListMsg { type: 'sftp_list'; requestId: string; path: string; prefix?: string; directoriesOnly?: boolean; limit?: number }
 interface SftpHomeMsg { type: 'sftp_home'; requestId: string }
+interface FileDownloadMsg extends FileDownloadInput { type: 'sftp_download'; requestId: string }
 interface FileUtilityMsg extends FileUtilityInput { type: 'sftp_utility'; requestId: string }
-type ControlMsg = FileUtilityMsg | ResizeMsg | PingMsg | SnippetExecutionMsg | SnippetInputMsg | SecretInputMsg | CredentialsResponseMsg | SftpListMsg | SftpHomeMsg
+type ControlMsg = FileDownloadMsg | FileUtilityMsg | ResizeMsg | PingMsg | SnippetExecutionMsg | SnippetInputMsg | SecretInputMsg | CredentialsResponseMsg | SftpListMsg | SftpHomeMsg
 type TerminalSessionHandle = {
   write(data: Buffer): void
   resize(cols: number, rows: number): void
@@ -180,6 +182,7 @@ function telnetConnectionMethod(method: 'direct' | 'user_agent' | 'tenant_agent'
 
 export class SshGateway {
   private readonly fileUtilities = new SessionFileUtilities()
+  private readonly fileDownloads = new SessionFileDownloads()
   constructor(
     private readonly sshRepo:       SshRepository,
     private readonly onePassword:   OnePasswordService,
@@ -955,7 +958,7 @@ export class SshGateway {
         // Mensagem de controle (JSON)
         try {
           const msg = JSON.parse(data.toString()) as ControlMsg
-          if (trial && (msg.type === 'sftp_utility' || msg.type === 'sftp_list' || msg.type === 'sftp_home') && !trialResourceEnabled(trial, 'sftp')) {
+          if (trial && (msg.type === 'sftp_download' || msg.type === 'sftp_utility' || msg.type === 'sftp_list' || msg.type === 'sftp_home') && !trialResourceEnabled(trial, 'sftp')) {
             send(ws, { type: 'sftp_result', requestId: msg.requestId, ok: false, code: 'SFTP_UNAVAILABLE' })
             return
           }
@@ -979,6 +982,32 @@ export class SshGateway {
               this.sshRepo.touchSession(sessionId).catch(() => { /* best-effort heartbeat */ })
             }
             send(ws, { type: 'pong' })
+          } else if (msg.type === 'sftp_download') {
+            if (typeof msg.requestId !== 'string' || !msg.requestId || msg.requestId.length > 100) return
+            if (principal.isJit || !session.sessionFiles || !deviceCapabilities(host.deviceProfile).sftp) {
+              send(ws, { type: 'sftp_result', requestId: msg.requestId, ok: false, code: 'FILE_DOWNLOAD_UNAVAILABLE' }); return
+            }
+            if (sftpRequestsInFlight >= 4) { send(ws, { type: 'sftp_result', requestId: msg.requestId, ok: false, code: 'FILE_BUSY' }); return }
+            sftpRequestsInFlight += 1
+            const { requestId, ...input } = msg
+            Reflect.deleteProperty(input, 'type')
+            void this.fileDownloads.execute(sessionId, input)
+              .then(async result => {
+                if (ws.readyState !== 1) return
+                const frame = JSON.stringify({ type: 'sftp_result', requestId, ok: true, ...result })
+                // Keep download traffic below the terminal's connection-closing queue limit.
+                if (ws.bufferedAmount + Buffer.byteLength(frame) > MAX_SOCKET_PENDING_BYTES / 2) {
+                  if (result.downloadId) await this.fileDownloads.execute(sessionId, { operation: 'cancel', downloadId: result.downloadId }).catch(() => {})
+                  if (ws.readyState === 1) send(ws, { type: 'sftp_result', requestId, ok: false, code: 'FILE_BUSY' })
+                  return
+                }
+                sendBoundedWebSocket(ws, frame)
+              })
+              .catch((error: unknown) => {
+                const code = error instanceof Error && /^FILE_[A-Z_]+$/.test(error.message) ? error.message : 'FILE_OPERATION_FAILED'
+                if (ws.readyState === 1) send(ws, { type: 'sftp_result', requestId, ok: false, code })
+              })
+              .finally(() => { sftpRequestsInFlight -= 1 })
           } else if (msg.type === 'sftp_utility') {
             if (principal.isJit || !session.sessionFiles || typeof msg.requestId !== 'string' || msg.requestId.length > 100) return
             if (sftpRequestsInFlight >= 4) { send(ws, { type: 'sftp_result', requestId: msg.requestId, ok: false, code: 'FILE_BUSY' }); return }
@@ -1138,6 +1167,7 @@ export class SshGateway {
 
       send(ws, {
         type: 'connected',
+        sftpDownloadSupported: (!trial || trialResourceEnabled(trial, 'sftp')) && !!session.sessionFiles && !principal.isJit && deviceCapabilities(host.deviceProfile).sftp,
         sessionId,
         hostName: host.name,
         connectionMethod: persistedConnectionMethod,
@@ -1147,7 +1177,7 @@ export class SshGateway {
         agentName: usedAgent?.agent.name ?? null,
       })
       if ((!trial || trialResourceEnabled(trial, 'sftp')) && session.sessionFiles && !principal.isJit && deviceCapabilities(host.deviceProfile).sftp) {
-        this.fileUtilities.register({
+        const fileSession: FileSession = {
           sessionId, hostId: host.id, userId, tenantId: principal.tenantId,
           hostName: host.name, groupId: host.groupId, username: host.sshUser, ip: host.ip, port: host.port,
           files: () => session.sessionFiles!(),
@@ -1158,8 +1188,10 @@ export class SshGateway {
           },
           notify: event => send(ws, { type: 'sftp_edit_event', ...event }),
           audit: async details => { if (!this.logRepo) throw new Error('FILE_AUDIT_UNAVAILABLE'); await this.logRepo.logAdminEvent({ adminId: userId, action: 'SFTP_OPERATION', targetType: 'Host', targetId: host.id, details: JSON.stringify({ ...details, provider: 'sftp', action: details.operation === 'externalEditSave' ? 'writeFile' : details.operation, sessionId, hostId: host.id, tenantId: principal.tenantId, username: host.sshUser }) }) },
-        })
-        ws.once('close', () => this.fileUtilities.unregister(sessionId))
+        }
+        this.fileUtilities.register(fileSession)
+        this.fileDownloads.register(fileSession)
+        ws.once('close', () => { this.fileUtilities.unregister(sessionId); this.fileDownloads.unregister(sessionId, fileSession) })
       }
       if ((!trial || trialResourceEnabled(trial, 'sftp')) && session.warmSftp && !principal.isJit && deviceCapabilities(host.deviceProfile).sftp) {
         const sftpWarmStartedAt = Date.now()

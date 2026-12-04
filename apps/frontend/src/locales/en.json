@@ -7075,5 +7075,43 @@
     "windowLabel": "Validity",
     "windowPropose": "Propose new validity",
     "notManager": "You are an administrator but not a vault manager. Vault permissions are granted by two managers; ask a manager to add you."
+  },
+  "sftpTransfer": {
+    "sessionDownloadLimit": "Session downloads are limited to 32 MiB in this version.",
+    "sessionDownloadUnavailable": "Session download is unavailable. Reconnect the terminal after updating the gateway.",
+    "sessionDownloadError": "Could not download through the SSH session. Check that it is still connected and that you can read the file. No alternative direct connection was opened.",
+
+    "pasteFallback": "The browser did not provide files. Use Upload or drag files from your computer.",
+    "region": "SFTP files",
+    "title": "Send to…",
+    "source": "Source",
+    "hint": "Copies one file up to 32 MiB through the browser without saving to Downloads. The destination must accept the SFTP credentials configured on the Host. For credentials entered only in a session, use Copy to another host.",
+    "search": "Find server",
+    "host": "Destination server",
+    "folder": "Destination folder (absolute path)",
+    "up": "Parent folder",
+    "test": "List and check destination",
+    "checked": "Folder is readable and the name is available. Write permission is checked during upload; existing files will not be replaced.",
+    "done": "File sent to {path}.",
+    "download": "Downloading from source…",
+    "upload": "Uploading to destination…",
+    "close": "Close",
+    "send": "Send file",
+    "failed": "Unable to complete. Check SFTP access and the destination before retrying.",
+    "copy": "Copy file",
+    "paste": "Paste file",
+    "copied": "File copied within NodeAccess. Open the destination folder and choose Paste file.",
+    "downloadFallback": "Drag to another NodeAccess panel. To save on your computer, choose Download from the file menu.",
+    "noFolders": "Folder uploads are not supported. Select individual files.",
+    "help": "How to transfer",
+    "gestures": "Drag files from your computer or paste with Ctrl/Cmd+V in this panel. Copy remote files using the menu or Ctrl/Cmd+C on a row, then Paste file at the destination. Use Download to save on your computer. Upload limit: 32 MiB per file; existing names are not replaced.",
+    "uploadFailed": "Unable to upload. Check permissions and whether the name already exists; existing files will not be replaced.",
+    "errors": {
+      "SFTP_TRANSFER_PATH": "Enter an absolute folder path and a valid file name.",
+      "SFTP_TRANSFER_SIZE": "This transfer is limited to 32 MiB per file.",
+      "SFTP_TRANSFER_SAME": "Choose another file or folder: source and destination are identical.",
+      "SFTP_TRANSFER_EXISTS": "An item with this name already exists. Choose another folder or rename the source before copying.",
+      "SFTP_TRANSFER_CONTEXT": "Access context changed. Reopen the file before transferring."
+    }
   }
 }

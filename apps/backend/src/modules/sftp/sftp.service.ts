@@ -9,7 +9,7 @@ import type { SFTPWrapper } from 'ssh2'
 import type { SshRepository } from '../ssh/ssh.repository.js'
 import type { OnePasswordService } from '../integrations/onepassword.service.js'
 import { decrypt, encrypt, type EncryptedPayload } from '../../shared/crypto.js'
-import { ForbiddenError, NotFoundError } from '../../shared/errors.js'
+import { AppError, ConflictError, ForbiddenError, NotFoundError } from '../../shared/errors.js'
 import { logger } from '../../config/logger.js'
 
 export interface SftpEntry {
@@ -379,15 +379,24 @@ export class SftpService {
 
   async download(
     hostId: number, userId: number, tenantId: number, role: string,
-    path: string,
+    path: string, maxBytes?: number,
   ): Promise<Buffer> {
     const result = await this.openSftp(hostId, userId, tenantId, role)
     try {
       return await new Promise<Buffer>((resolve, reject) => {
         result.conn.once('close', () => reject(new ForbiddenError('Conexão SFTP encerrada')))
         const chunks: Buffer[] = []
-        result.sftp.createReadStream(path)
-          .on('data', (chunk: Buffer) => chunks.push(chunk))
+        let received = 0
+        const stream = result.sftp.createReadStream(path)
+        stream.on('data', (chunk: Buffer) => {
+            received += chunk.length
+            if (maxBytes !== undefined && received > maxBytes) {
+              reject(new AppError('O limite desta transferência é 32 MiB.', 413, 'SFTP_FILE_TOO_LARGE'))
+              stream.destroy()
+              return
+            }
+            chunks.push(chunk)
+          })
           .on('end', () => {
             try { this.assertTransferActive(result.conn); resolve(Buffer.concat(chunks)) } catch (error) { reject(error instanceof Error ? error : new Error(String(error))) }
           })
@@ -404,6 +413,15 @@ export class SftpService {
   ): Promise<void> {
     const result = await this.openSftp(hostId, userId, tenantId, role)
     try {
+      if (options?.flags === 'wx') {
+        await new Promise<void>((resolve, reject) => {
+          result.sftp.lstat(path, (error) => {
+            if (!error) reject(new ConflictError('Já existe um item com este nome no destino.'))
+            else if ((error as Error & { code?: number }).code === 2) resolve()
+            else reject(error)
+          })
+        })
+      }
       await new Promise<void>((resolve, reject) => {
         result.conn.once('close', () => reject(new ForbiddenError('Conexão SFTP encerrada')))
         const stream = result.sftp.createWriteStream(path, options)

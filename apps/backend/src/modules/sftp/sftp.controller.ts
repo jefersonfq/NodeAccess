@@ -1,4 +1,5 @@
 import type {} from '@fastify/multipart'
+import { SFTP_TRANSFER_MAX_BYTES } from '@nodeaccess/shared'
 import { basename, posix as posixPath } from 'node:path'
 import { createHash } from 'node:crypto'
 import type { FastifyRequest, FastifyReply } from 'fastify'
@@ -15,6 +16,8 @@ interface HostParams {
 interface PathQuery {
   path: string
   sessionId?: number | string | null
+  exclusive?: boolean
+  bounded?: boolean
 }
 
 interface BackupQuery extends PathQuery {
@@ -40,6 +43,13 @@ interface RestoreBackupBody {
   path: string
   backupPath: string
   sessionId?: number | string | null
+}
+
+function downloadDisposition(path: string): string {
+  const name = basename(path)
+  const fallback = name.replace(/[^\x20-\x7e]|["\\]/g, '_')
+  const encoded = encodeURIComponent(name).replace(/['()*]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase())
+  return 'attachment; filename="' + fallback + '"' + (fallback === name ? '' : '; filename*=UTF-8' + "''" + encoded)
 }
 
 export class SftpController {
@@ -83,7 +93,9 @@ export class SftpController {
       const hostId = Number((req.params as HostParams).hostId)
       const path   = (req.query as PathQuery).path
 
-      const buffer = await this.sftp.download(hostId, Number(user.sub), user.tenantId, user.role, path)
+      const buffer = (req.query as PathQuery).bounded
+        ? await this.sftp.download(hostId, Number(user.sub), user.tenantId, user.role, path, SFTP_TRANSFER_MAX_BYTES)
+        : await this.sftp.download(hostId, Number(user.sub), user.tenantId, user.role, path)
       await this.auditOperation(user, hostId, 'download', {
         path,
         size: buffer.length,
@@ -92,7 +104,7 @@ export class SftpController {
       })
 
       await reply
-        .header('Content-Disposition', `attachment; filename="${basename(path)}"`)
+        .header('Content-Disposition', downloadDisposition(path))
         .header('Content-Type', 'application/octet-stream')
         .header('Content-Length', buffer.length)
         .send(buffer)
@@ -122,7 +134,7 @@ export class SftpController {
       })
 
       await reply
-        .header('Content-Disposition', `attachment; filename="${basename(backupPath)}"`)
+        .header('Content-Disposition', downloadDisposition(backupPath))
         .header('Content-Type', 'application/octet-stream')
         .header('Content-Length', buffer.length)
         .send(buffer)
@@ -197,14 +209,18 @@ export class SftpController {
       const path   = (req.query as PathQuery).path
 
       // Read multipart file
-      const file   = await req.file() as { filename?: string; toBuffer(): Promise<Buffer> } | undefined
+      const file   = await req.file({ limits: { fileSize: SFTP_TRANSFER_MAX_BYTES } }) as { filename?: string; toBuffer(): Promise<Buffer> } | undefined
       if (!file) {
         await reply.status(400).send({ code: 'VALIDATION_ERROR', message: 'Nenhum arquivo enviado' })
         return
       }
 
       const data = await file.toBuffer()
-      await this.sftp.upload(hostId, Number(user.sub), user.tenantId, user.role, path, data)
+      if ((req.query as PathQuery).exclusive) {
+        await this.sftp.upload(hostId, Number(user.sub), user.tenantId, user.role, path, data, { mode: 0o600, flags: 'wx' })
+      } else {
+        await this.sftp.upload(hostId, Number(user.sub), user.tenantId, user.role, path, data)
+      }
       await this.auditOperation(user, hostId, 'upload', {
         path,
         size: data.length,
@@ -470,6 +486,10 @@ export class SftpController {
   // ── Error handling ─────────────────────────────────────────────────────────
 
   private handleError(err: unknown, reply: FastifyReply): void {
+    if ((err as { code?: string })?.code === 'FST_REQ_FILE_TOO_LARGE') {
+      reply.status(413).send({ code: 'SFTP_FILE_TOO_LARGE', message: 'O limite de upload SFTP é 32 MiB.' })
+      return
+    }
     if (err instanceof AppError) {
       reply.status(err.statusCode).send({ code: err.code, message: err.message })
       return

@@ -1,13 +1,19 @@
 <script setup lang="ts">
 import ManualLink from '@/components/manual/ManualLink.vue'
-import { ref, computed, watch, h, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, h, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   NTree, NButton, NSpace, NText, NSpin, NEmpty, NInput, NProgress, NTooltip, NAlert, NDropdown, NModal,
   useMessage, useDialog,
 } from 'naive-ui'
 import type { TreeOption } from 'naive-ui'
+import { SFTP_TRANSFER_MAX_BYTES } from '@nodeaccess/shared'
+import { useAuthStore } from '@/stores/auth'
+import SftpTransferModal from '@/components/SftpTransferModal.vue'
+import { copyRemoteFile, getRemoteFile, clearRemoteFile, remoteClipboard, REMOTE_FILE_MIME } from '@/services/sftp-clipboard'
+import type { RemoteFile, TransferDestination } from '@/services/sftp-transfer'
 import type { SftpEntry } from '@nodeaccess/shared'
+import { downloadViaTerminalSftp } from '@/services/terminal-sftp-download.service'
 import { getSftpErrorMessage, sftpService } from '@/services/sftp.service'
 import { hasTerminalSftpChannel, homeViaTerminalSftp, listViaTerminalSftp } from '@/services/terminal-sftp-channel.service'
 import { usePlatform } from '@/composables/usePlatform'
@@ -20,6 +26,49 @@ function openUtility(mode: 'copy' | 'edit', path: string): void { if (props.sess
 const props = defineProps<{ hostId: number; sessionId?: number | null }>()
 
 const { t } = useI18n()
+const auth = useAuthStore()
+const scope = computed(() => String(auth.user?.tenantId ?? '') + ':' + String(auth.user?.id ?? ''))
+const activeDownloads = new Set<AbortController>()
+function cancelDownloads(): void { for (const controller of activeDownloads) controller.abort(); activeDownloads.clear() }
+const relay = ref<{ source: RemoteFile; destination?: TransferDestination } | null>(null)
+const canPasteRemote = computed(() => !!remoteClipboard.value && !!getRemoteFile(scope.value))
+watch(scope, () => { cancelDownloads(); clearRemoteFile(); relay.value = null; utilityContext.value = null })
+function remoteFile(entry: SftpEntry): RemoteFile {
+  return { hostId: props.hostId, sessionId: props.sessionId, path: entry.path, name: entry.name, size: entry.size, scope: scope.value }
+}
+function copyEntry(entry: SftpEntry, event?: ClipboardEvent): void {
+  if (entry.type !== 'file') return
+  const token = copyRemoteFile(remoteFile(entry))
+  if (event?.clipboardData) {
+    event.preventDefault()
+    event.clipboardData.setData(REMOTE_FILE_MIME, token)
+    event.clipboardData.setData('text/plain', entry.path)
+  }
+  message.info(t('sftpTransfer.copied'))
+}
+function startDrag(event: DragEvent, entry: SftpEntry): void {
+  if (entry.type !== 'file' || !event.dataTransfer) { event.preventDefault(); return }
+  event.dataTransfer.effectAllowed = 'copy'
+  event.dataTransfer.setData(REMOTE_FILE_MIME, copyRemoteFile(remoteFile(entry)))
+  message.info(t('sftpTransfer.downloadFallback'))
+}
+function pasteRemote(token?: string, directory = currentPath.value): void {
+  if (status.value !== 'connected' || loading.value || directoryError.value) return
+  const source = getRemoteFile(scope.value, token)
+  if (source) relay.value = { source, destination: { hostId: props.hostId, sessionId: props.sessionId, directory } }
+}
+function editableTarget(target: EventTarget | null): boolean {
+  return target instanceof Element && !!target.closest('input, textarea, [contenteditable="true"]')
+}
+async function pasteFiles(event: ClipboardEvent): Promise<void> {
+  if (editableTarget(event.target)) return
+  const files = Array.from(event.clipboardData?.files ?? [])
+  if (files.length) { event.preventDefault(); await uploadFiles(files); return }
+  const token = event.clipboardData?.getData(REMOTE_FILE_MIME)
+  if (token) { event.preventDefault(); pasteRemote(token); return }
+  message.info(t('sftpTransfer.pasteFallback'))
+}
+
 
 const { shortcuts } = usePlatform()
 const message = useMessage()
@@ -95,6 +144,7 @@ async function listDirectory(path: string, hostId = props.hostId, sessionId = pr
 }
 
 async function initConnection(): Promise<void> {
+  cancelDownloads()
   const version = ++connectionVersion
   ++listingVersion
   status.value = 'connecting'
@@ -306,21 +356,22 @@ const uploadRef = ref<HTMLInputElement | null>(null)
 
 function triggerUpload(): void { uploadRef.value?.click() }
 
-async function uploadFile(file: File, context: { hostId: number; sessionId?: number | null; path: string; version: number }): Promise<void> {
+async function uploadFile(file: File, context: { hostId: number; sessionId?: number | null; path: string; version: number; scope: string }): Promise<void> {
   const targetPath = context.path.replace(/\/$/, '') + '/' + file.name
   const id = addTransfer(file.name, 'upload')
   try {
+    if (file.size > SFTP_TRANSFER_MAX_BYTES) throw new Error(t('sftpTransfer.errors.SFTP_TRANSFER_SIZE'))
     await sftpService.upload(context.hostId, targetPath, file, (percent, loaded, total) => {
       updateTransfer(id, { progress: percent, loaded, total })
-    }, { sessionId: context.sessionId })
+    }, { sessionId: context.sessionId, exclusive: true })
     updateTransfer(id, { progress: 100, status: 'done' })
-    if (disposed || context.version !== connectionVersion) { autoClear(id); return }
+    if (disposed || context.version !== connectionVersion || context.scope !== scope.value) { autoClear(id); return }
     message.success(t('fileManager.messages.uploadSuccess'))
     if (currentPath.value === context.path) void loadDir(currentPath.value)
     autoClear(id)
   } catch (err) {
     updateTransfer(id, { status: 'error' })
-    message.error(await getSftpErrorMessage(err, t('fileManager.messages.uploadError')))
+    message.error(await getSftpErrorMessage(err, err instanceof Error && file.size > SFTP_TRANSFER_MAX_BYTES ? err.message : t('sftpTransfer.uploadFailed')))
   }
 }
 
@@ -330,11 +381,11 @@ async function onFileSelected(e: Event): Promise<void> {
   await uploadFiles(files)
 }
 
-async function uploadFiles(files: File[]): Promise<void> {
+async function uploadFiles(files: File[], path = currentPath.value): Promise<void> {
   if (status.value !== 'connected' || loading.value || directoryError.value) return
-  const context = { hostId: props.hostId, sessionId: props.sessionId, path: currentPath.value, version: connectionVersion }
+  const context = { hostId: props.hostId, sessionId: props.sessionId, path, version: connectionVersion, scope: scope.value }
   for (const file of files) {
-    if (disposed || context.version !== connectionVersion) break
+    if (disposed || context.version !== connectionVersion || context.scope !== scope.value) break
     await uploadFile(file, context)
   }
 }
@@ -345,7 +396,7 @@ const isDragOver    = ref(false)
 let   dragCounter   = 0
 
 function onDragEnter(e: DragEvent): void {
-  if (!e.dataTransfer?.types.includes('Files')) return
+  if (!e.dataTransfer?.types.some(type => type === 'Files' || type === REMOTE_FILE_MIME)) return
   dragCounter++
   isDragOver.value = true
 }
@@ -355,18 +406,21 @@ function onDragLeave(): void {
   if (dragCounter <= 0) { dragCounter = 0; isDragOver.value = false }
 }
 
-async function onDrop(e: DragEvent): Promise<void> {
+async function onDrop(e: DragEvent, path = currentPath.value): Promise<void> {
   dragCounter = 0
   isDragOver.value = false
+  const token = e.dataTransfer?.getData(REMOTE_FILE_MIME)
+  if (token) { pasteRemote(token, path); return }
+  const items = Array.from(e.dataTransfer?.items ?? [])
+  if (items.some(item => item.webkitGetAsEntry?.()?.isDirectory)) { message.warning(t('sftpTransfer.noFolders')); return }
   const files = Array.from(e.dataTransfer?.files ?? [])
-  await uploadFiles(files)
+  await uploadFiles(files, path)
 }
 
 // ── Keyboard shortcuts ────────────────────────────────────────────────────
 
 function onKeydown(e: KeyboardEvent): void {
-  const tag = (e.target as HTMLElement).tagName
-  if (tag === 'INPUT' || tag === 'TEXTAREA') return
+  if (editableTarget(e.target)) return
   if (status.value !== 'connected' || showMkdirDialog.value || showTouchDialog.value || renamingEntry.value || editingEntry.value) return
   const mod = e.metaKey || e.ctrlKey
   if (e.key === 'Backspace' && !mod) { e.preventDefault(); goUp() }
@@ -374,29 +428,42 @@ function onKeydown(e: KeyboardEvent): void {
   if (mod && e.key === 'u' && !loading.value && !directoryError.value) { e.preventDefault(); triggerUpload() }
 }
 
-onMounted(()   => window.addEventListener('keydown', onKeydown))
 onUnmounted(() => {
   disposed = true
+  cancelDownloads()
   ++connectionVersion
   ++listingVersion
-  window.removeEventListener('keydown', onKeydown)
 })
 
 // ── Download ──────────────────────────────────────────────────────────────
 
 async function downloadEntry(entry: SftpEntry): Promise<void> {
+  const downloadScope = scope.value
+  const context = { hostId: props.hostId, sessionId: props.sessionId, version: connectionVersion }
+  const active = (): boolean => !disposed && scope.value === downloadScope && connectionVersion === context.version
+  const controller = new AbortController()
+  activeDownloads.add(controller)
   const id = addTransfer(entry.name, 'download')
+  const progress = (percent: number, loaded: number, total?: number): void => {
+    if (active()) updateTransfer(id, { progress: percent, loaded, total })
+  }
   try {
-    const response = await sftpService.download(props.hostId, entry.path, (percent, loaded, total) => {
-      updateTransfer(id, { progress: percent, loaded, total })
-    }, { sessionId: props.sessionId })
+    const blob = context.sessionId
+      ? await downloadViaTerminalSftp(context.sessionId, entry.path, { signal: controller.signal, active, progress })
+      : (await sftpService.download(context.hostId, entry.path, progress)).data
+    if (!active()) { updateTransfer(id, { status: 'error' }); return }
     updateTransfer(id, { progress: 100, status: 'done' })
-    sftpService.saveBlobAs(response.data, entry.name)
+    sftpService.saveBlobAs(blob, entry.name)
     autoClear(id)
   } catch (err) {
     updateTransfer(id, { status: 'error' })
-    message.error(await getSftpErrorMessage(err, t('fileManager.messages.downloadError')))
-  }
+    if (!active() || controller.signal.aborted) return
+    const code = err instanceof Error ? err.message : ''
+    const fallback = context.sessionId ? t('sftpTransfer.sessionDownloadError') : t('fileManager.messages.downloadError')
+    const key = code === 'FILE_TOO_LARGE' ? 'sftpTransfer.sessionDownloadLimit'
+      : ['FILE_SESSION_UNAVAILABLE', 'FILE_DOWNLOAD_UNAVAILABLE', 'SFTP_SESSION_UNAVAILABLE'].includes(code) ? 'sftpTransfer.sessionDownloadUnavailable' : null
+    message.error(key ? t(key) : await getSftpErrorMessage(err, fallback))
+  } finally { activeDownloads.delete(controller) }
 }
 
 // ── New Folder ────────────────────────────────────────────────────────────
@@ -525,7 +592,11 @@ function entryActions(entry: SftpEntry): { label: string; key: string; }[] {
   return [
     ...(entry.type === 'file' && props.sessionId && hasTerminalSftpChannel(props.sessionId) ? [{ label: t('fileUtilities.copyTitle'), key: 'copy-host' }, ...(canEdit(entry) ? [{ label: t('fileUtilities.editTitle'), key: 'external-edit' }] : [])] : []),
     ...(canEdit(entry) ? [{ label: t('fileManager.edit'), key: 'edit' }] : []),
-    ...(entry.type === 'file' ? [{ label: t('fileManager.download'), key: 'download' }] : []),
+    ...(entry.type === 'file' ? [
+      { label: t('sftpTransfer.title'), key: 'send-to' },
+      { label: t('sftpTransfer.copy'), key: 'copy-file' },
+      { label: t('fileManager.download'), key: 'download' },
+    ] : []),
     { label: t('fileManager.rename'), key: 'rename' },
     { label: t('fileManager.delete'), key: 'delete' },
   ]
@@ -533,7 +604,9 @@ function entryActions(entry: SftpEntry): { label: string; key: string; }[] {
 
 function runEntryAction(key: string, entry: SftpEntry): void {
   closeCtx()
-  if (key === 'copy-host') openUtility('copy', entry.path)
+  if (key === 'send-to') relay.value = { source: remoteFile(entry) }
+  else if (key === 'copy-file') copyEntry(entry)
+  else if (key === 'copy-host') openUtility('copy', entry.path)
   else if (key === 'external-edit') openUtility('edit', entry.path)
   else if (key === 'edit') editingEntry.value = entry
   else if (key === 'download') void downloadEntry(entry)
@@ -567,13 +640,25 @@ watch(() => [props.hostId, props.sessionId] as const, () => initConnection(), { 
 </script>
 
 <template>
+  <SftpTransferModal
+    v-if="relay"
+    v-bind="relay"
+    @close="relay = null"
+    @complete="loadDir(currentPath)"
+  />
   <FileUtilitiesModal
     v-if="utilityContext"
     v-bind="utilityContext"
     @close="utilityContext = null"
   />
   <div
+    data-sftp-file-manager
+    role="region"
+    :aria-label="t('sftpTransfer.region')"
     class="sftp-manager flex flex-col h-full bg-[var(--na-surface)] text-sm text-[var(--na-text)] select-none"
+    tabindex="-1"
+    @keydown="onKeydown"
+    @paste="pasteFiles"
     @click="closeCtx"
   >
     <!-- ── Status bar ──────────────────────────────────────────────────── -->
@@ -598,6 +683,23 @@ watch(() => [props.hostId, props.sessionId] as const, () => initConnection(), { 
       </span>
 
       <div class="flex-1" />
+      <NButton
+        size="tiny"
+        :disabled="!canPasteRemote || status !== 'connected' || loading || !!directoryError"
+        @click="pasteRemote()"
+      >
+        {{ t('sftpTransfer.paste') }}
+      </NButton>
+      <NTooltip trigger="click">
+        <template #trigger>
+          <NButton
+            size="tiny"
+            text
+          >
+            {{ t('sftpTransfer.help') }}
+          </NButton>
+        </template>{{ t('sftpTransfer.gestures') }}
+      </NTooltip>
       <ManualLink chapter="sftp" />
       <NDropdown
         v-if="sessionId && hasTerminalSftpChannel(sessionId)"
@@ -748,6 +850,7 @@ watch(() => [props.hostId, props.sessionId] as const, () => initConnection(), { 
 
       <!-- Right: breadcrumb + file table (drag & drop zone) -->
       <div
+        data-sftp-drop-zone
         class="flex-1 overflow-hidden flex flex-col min-w-0 relative"
         @dragenter.prevent="onDragEnter"
         @dragover.prevent
@@ -848,6 +951,10 @@ watch(() => [props.hostId, props.sessionId] as const, () => initConnection(), { 
                   :class="entry.type === 'directory' ? 'cursor-pointer' : 'cursor-default'"
                   tabindex="0"
                   :aria-label="entry.name"
+                  :draggable="entry.type === 'file'"
+                  @dragstart="startDrag($event, entry)"
+                  @drop.stop.prevent="onDrop($event, entry.type === 'directory' ? entry.path : currentPath)"
+                  @copy="copyEntry(entry, $event)"
                   @keydown="onEntryKeydown($event, entry)"
                   @dblclick="openEntry(entry)"
                   @contextmenu="openCtx($event, entry)"

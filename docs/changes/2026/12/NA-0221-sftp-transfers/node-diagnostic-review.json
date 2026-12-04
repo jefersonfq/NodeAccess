@@ -1,0 +1,45 @@
+{
+  "reviewedAt": "2026-12-04T17:25:06.297515+00:00",
+  "reviewer": "/root/ci_security_review",
+  "baseSha": "cd45ed04434784b9302a1c4bfb6afb4bd1afa164",
+  "decision": "GO_WITH_RISKS_DIAGNOSTIC_ONLY",
+  "blockingFindings": [],
+  "reviewedFileSha256": {
+    "tools/coverage/node-diagnostics.mjs": "1e853590e12e884f8e2d131ed7936699e13f515af5a9d2f326bddd6dd2c1df41",
+    "tools/coverage/node-reporter.mjs": "472362d00c676d3f0f2306397a39830185993c1c3f4d9fcdecabce382bb15c67",
+    "tools/coverage/node-diagnostics.test.mjs": "30ee62025955fe5437fd4bf171ae2313033cc3bad7103635e458577c9cabfdb1",
+    "tools/coverage/run.mjs": "97e5c76e283da0cfc01fd3bd4682616b9a737f41cad581b2813f45de79ed4f11",
+    "tools/coverage/run.test.mjs": "0bbd3dfad3e311cb91cd53f4334cdafe5c2475f3e3c0951fc921191356a6e6f8",
+    "tools/sonarqube/ci-coverage-diagnostics.mjs": "0c134c8b0d67c569996b9afcb44e6ba3981a5739f83258bb1f62b451872122f5"
+  },
+  "independentTests": {
+    "command": "node --test tools/coverage/node-diagnostics.test.mjs tools/coverage/run.test.mjs tools/sonarqube/ci-coverage-diagnostics.test.mjs",
+    "passed": 78,
+    "failed": 0,
+    "skipped": 0,
+    "exitCode": 0,
+    "durationMs": 6659.51355
+  },
+  "reviewedSourceHashes": {
+    "count": 201,
+    "mismatches": []
+  },
+  "gitleaksTouchedDependencies": [],
+  "diffCheckExitCode": 0,
+  "lint": "Author reported PASS; not duplicated by reviewer",
+  "fullGateRun": false,
+  "securityScannerRunByReviewer": false,
+  "limits": {
+    "failureRecords": 16,
+    "reportBytes": 16384,
+    "manifestBytes": 262144,
+    "manifestFiles": 2048,
+    "countsAndCoordinates": 1000000
+  },
+  "limitations": [
+    "Reporter identifies only a bounded file/line/category subset; no test names or nested causes are read.",
+    "Node assertion is TEST_CODE_FAILURE, not a claim that every such failure is an assertion.",
+    "Abrupt process termination can leave no complete final diagnostic; missing/incomplete evidence cannot establish cause.",
+    "No retrospective identification of the cd45 failing test is possible from this patch."
+  ]
+}

@@ -1,0 +1,16 @@
+# NA-0221 — independent diagnostic extension review
+
+Baseline: b8e9a65653610cc9ba487f766bd3fc9ddacc329a
+Decision: GO_WITH_RISKS for the necessary diagnostic correction in plan.md. No blocking finding in the four diagnostic source/test diffs. This is instrumentation, not a causal fix for the remote failures or approval of the new candidate.
+
+The TLS reader opens only coverage/tls-lab.json with O_NOFOLLOW/O_NONBLOCK, verifies the opened descriptor is regular, and bounds bytes to 64 KiB including growth after stat. Schema version, root-object shape, boolean fields, checks, failure categories, stage enums, and integer code range are explicitly checked. No source object spread or private diagnostic path is followed. Only fixed strings and validated scalars leave the parser. Absent, malformed, nonregular, oversized, and unreadable sources yield fixed read states. Diagnostics are attached only when TLS/Python verification already failed. Existing status, exitCode, verification booleans and failures are never rewritten.
+
+The fourteen TLS stage names match existing producer success() stages. DOCKER_CONTEXT and DOCKER_ENDPOINT execute before the report-producing try/finally and currently cannot be recovered from tls-lab.json. Cleanup subprocess errors are caught separately, so stage may be absent while cleanup failure is exposed. Assertions between subprocesses may also lack stage. These remaining diagnostic limits do not justify expanding this patch.
+
+The adoption fallback activates only for adoption-smoke.mjs after no direct stack frame was found. It selects the last column-zero object start, parses one entire suffix, requires a non-array object with own error string, caps log bytes at 64 KiB and decoded UTF-8 error bytes at 8 KiB, then uses the existing frame/category sanitizer. The error byte cap accommodates the producer's 2,000-code-unit truncation. Duplicate keys retain standard JSON last-key semantics. Nested errors, suffix garbage, malformed JSON and unsupported scripts are rejected. Only category and bounded line/column are output, never stack/message/path/body/raw JSON. Direct-frame precedence and file nofollow checks remain intact.
+
+Independent reproduction: node --test tools/coverage/harness-diagnostics.test.mjs tools/sonarqube/ci-coverage-diagnostics.test.mjs passed 44/44, zero failures/skips, exit 0, 1,265.8 ms. Tests cover adversarial fields, coercion, Unicode/escaping, malformed and oversized data, symlinks, boundaries, wrong scripts and real children exiting 1. Failed collectors remain failed even if diagnostic metadata says passed. git diff --check passed. Root/owner reported targeted lint PASS; this reviewer did not repeat lint or full Sonar.
+
+No product source, TLS runtime, actual harness assertion, timeout, threshold, exclusion or workflow approval rule changed in the reviewed diff. Full local and remote gates on the eventual SHA remain required. Attempt-1 and attempt-2 failure artifacts must remain preserved. This review does not approve another blind retry.
+
+Exact reviewed source hashes and timestamp are in the private artifact .tmp/NA0221agent-validation/ci-diagnostic-extension-review.json. Only these temporary evidence files were written by this reviewer.

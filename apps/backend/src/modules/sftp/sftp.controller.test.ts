@@ -858,3 +858,57 @@ describe('SftpController audit', () => {
     }))
   })
 })
+
+describe('SFTP transfer safety', () => {
+  it('preserves the ordinary download contract and an ASCII filename', async () => {
+    const sftp = { download: vi.fn().mockResolvedValue(Buffer.alloc(0)) }
+    const reply = makeReply()
+    await new SftpController(sftp as never).download(makeRequest({ query: { path: '/a/report (1).txt' } }) as never, reply as never)
+    expect(sftp.download).toHaveBeenCalledWith(10, 20, 1, 'user', '/a/report (1).txt')
+    expect(reply.header).toHaveBeenCalledWith('Content-Disposition', 'attachment; filename="report (1).txt"')
+    expect(reply.header).toHaveBeenCalledWith('Content-Length', 0)
+    expect(reply.send).toHaveBeenCalledWith(Buffer.alloc(0))
+  })
+  it('escapes RFC filename punctuation when Unicode requires filename star', async () => {
+    const sftp = { download: vi.fn().mockResolvedValue(Buffer.from('a')) }
+    const reply = makeReply()
+    await new SftpController(sftp as never).download(makeRequest({ query: { path: "/a/ação'(*).txt" } }) as never, reply as never)
+    expect(reply.header.mock.calls.find(call => call[0] === 'Content-Disposition')?.[1]).toContain("filename*=UTF-8''a%C3%A7%C3%A3o%27%28%2A%29.txt")
+  })
+  it('preserves upload options for older callers without exclusive', async () => {
+    const sftp = { upload: vi.fn().mockResolvedValue(undefined) }
+    const file = vi.fn().mockResolvedValue({ filename: 'a', toBuffer: () => Promise.resolve(Buffer.from('a')) })
+    const reply = makeReply()
+    await new SftpController(sftp as never).upload(makeRequest({ query: { path: '/a' }, file }) as never, reply as never)
+    expect(sftp.upload).toHaveBeenCalledWith(10, 20, 1, 'user', '/a', Buffer.from('a'))
+    expect(reply.status).toHaveBeenCalledWith(204)
+  })
+  it('encodes Unicode and unsafe filename characters in download headers', async () => {
+    const sftp = { download: vi.fn().mockResolvedValue(Buffer.from([0, 255, 2])) }
+    const controller = new SftpController(sftp as never)
+    const reply = makeReply()
+    await controller.download(makeRequest({ query: { path: '/文件/ação"文件.bin', bounded: true } }) as never, reply as never)
+    const disposition: unknown = reply.header.mock.calls.find(call => call[0] === 'Content-Disposition')?.[1]
+    expect(disposition).toContain("filename*=UTF-8''a%C3%A7%C3%A3o%22%E6%96%87%E4%BB%B6.bin")
+    expect(disposition).not.toContain('文件')
+    expect(sftp.download).toHaveBeenCalledWith(10, 20, 1, 'user', '/文件/ação"文件.bin', 32 * 1024 * 1024)
+    expect(reply.send).toHaveBeenCalledWith(Buffer.from([0, 255, 2]))
+  })
+  it('uses exclusive creation and a route-specific upload limit', async () => {
+    const sftp = { upload: vi.fn().mockResolvedValue(undefined) }
+    const file = vi.fn().mockResolvedValue({ filename: 'a', toBuffer: () => Promise.resolve(Buffer.from('a')) })
+    const reply = makeReply()
+    await new SftpController(sftp as never).upload(makeRequest({ query: { path: '/a', exclusive: true }, file }) as never, reply as never)
+    expect(file).toHaveBeenCalledWith({ limits: { fileSize: 32 * 1024 * 1024 } })
+    expect(sftp.upload).toHaveBeenCalledWith(10, 20, 1, 'user', '/a', Buffer.from('a'), { mode: 0o600, flags: 'wx' })
+    expect(reply.status).toHaveBeenCalledWith(204)
+  })
+  it('rejects oversized multipart content without writing', async () => {
+    const sftp = { upload: vi.fn() }
+    const file = vi.fn().mockRejectedValue(Object.assign(new Error('too large'), { code: 'FST_REQ_FILE_TOO_LARGE' }))
+    const reply = makeReply()
+    await new SftpController(sftp as never).upload(makeRequest({ query: { path: '/a' }, file }) as never, reply as never)
+    expect(reply.status).toHaveBeenCalledWith(413)
+    expect(sftp.upload).not.toHaveBeenCalled()
+  })
+})
