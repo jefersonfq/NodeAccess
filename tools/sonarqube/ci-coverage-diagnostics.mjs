@@ -1,4 +1,4 @@
-import { lstatSync, readFileSync } from 'node:fs'
+import { lstatSync, readFileSync, openSync, closeSync, fstatSync, readSync, constants } from 'node:fs'
 import { join } from 'node:path'
 import { createRequire } from 'node:module'
 import { vitestDiagnostics } from './vitest-diagnostics.mjs'
@@ -33,6 +33,54 @@ function artifact(file) {
     return stat.size ? 'present' : 'empty'
   } catch (error) { return error.code === 'ENOENT' ? 'missing' : 'unreadable' }
 }
+
+const tlsStages = new Set(['MYSQL_START', 'REDIS_START', 'MYSQL_PORT', 'REDIS_PORT', 'MIGRATIONS',
+  'SHARED_BUILD', 'BACKEND_BUILD', 'LIVE', 'HEALTH', 'WATCHDOG', 'PYTHON_CONTRACTS', 'PYTHON_COVERAGE',
+  'CLEANUP_INSPECT', 'CLEANUP_REMOVE'])
+const tlsChecks = ['live', 'health', 'soak', 'watchdog']
+const tlsFailures = new Set(['LAB_EXECUTION_FAILED', 'OWNED_CONTAINER_CLEANUP_FAILED', 'PRIVATE_DIRECTORY_CLEANUP_FAILED'])
+function tlsReportFacts(source) {
+  if (!source || typeof source !== 'object' || Array.isArray(source) || source.schemaVersion !== 1) return { readState: 'invalid' }
+  const safe = { readState: 'parsed', checks: tlsChecks.filter(check => Array.isArray(source.checks) && source.checks.includes(check)) }
+  for (const key of ['passed', 'isolated', 'cleanupVerified']) {
+    if (typeof source[key] === 'boolean') safe[key] = source[key]
+  }
+  if (source.failure != null) safe.failure = tlsFailures.has(source.failure) ? source.failure : 'UNKNOWN'
+  const diagnostic = source.diagnostic
+  if (diagnostic && typeof diagnostic === 'object' && !Array.isArray(diagnostic)) {
+    safe.diagnostic = tlsStageFacts(diagnostic)
+  }
+  return safe
+}
+function tlsStageFacts(source) {
+  const safe = { stage: tlsStages.has(source.stage) ? source.stage : 'UNKNOWN' }
+  if (Number.isSafeInteger(source.code) && source.code >= 0 && source.code <= 255) safe.code = source.code
+  for (const key of ['timedOut', 'overflow']) {
+    if (typeof source[key] === 'boolean') safe[key] = source[key]
+  }
+  return safe
+}
+// Diagnostic evidence only: never follow private subprocess paths or change any gate result.
+function tlsLaboratoryDiagnostics(directory) {
+  let fd
+  try {
+    fd = openSync(join(directory, 'tls-lab.json'), constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK)
+    const stat = fstatSync(fd)
+    if (!stat.isFile()) return { readState: 'not_regular' }
+    if (stat.size > 65536) return { readState: 'too_large' }
+    const buffer = Buffer.alloc(65537)
+    const size = readSync(fd, buffer, 0, buffer.length, 0)
+    if (size > 65536) return { readState: 'too_large' }
+    return tlsReportFacts(JSON.parse(buffer.toString('utf8', 0, size)))
+  } catch (error) {
+    if (error.code === 'ENOENT') return { readState: 'missing' }
+    if (error.code === 'ELOOP') return { readState: 'not_regular' }
+    return { readState: error instanceof SyntaxError ? 'invalid' : 'unreadable' }
+  } finally {
+    if (fd !== undefined) closeSync(fd)
+  }
+}
+
 // Exact harness names allowed in the sanitized CI summary; must match tools/coverage/browser.mjs (tested).
 export const BROWSER_HARNESSES = Object.freeze(['frontend', 'table', 'terminal', 'platform', 'flows', 'sftp-transfers', 'ha', 'audit-input', 'tacacs-tls', 'security-center',
   'highlight-budget', 'vault-extension', 'vault-sites', 'vault-adoption', 'vault-site-assistance', 'vault-site-terminal', 'vault-sites-volume', 'vault-site-assistance-dom'])
@@ -105,6 +153,9 @@ export function coverageDiagnostics(root) {
       result.collectors[name] = { ...collectorDiagnostics(collector), ...(name === 'browser' ? browserDiagnostics(collector) : {}) }
     }
     if (result.failures.includes('VITEST_TESTS_FAILED') || result.collectors.vitest?.failed > 0) result.vitest = vitestDiagnostics(root)
+    if (result.failures.includes('TLS_LABORATORY_NOT_VERIFIED') || result.failures.includes('PYTHON_COVERAGE_NOT_VERIFIED')) {
+      result.tlsLaboratory = tlsLaboratoryDiagnostics(directory)
+    }
     if (source?.preflight !== undefined) result.preflight = preflightDiagnostics(source.preflight)
     if (source?.error !== undefined) result.errorCategory = errorCategory(source.error)
   } catch { result.summaryRead = 'invalid' }

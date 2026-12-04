@@ -3,6 +3,8 @@ const { basename } = require('node:path')
 const scripts = new Set(['sonar-frontend-review.cjs', 'table-review.cjs', 'terminal-experience-playwright.cjs', 'platform-settings-playwright.cjs', 'sonar-flow-coverage.cjs', 'ha-playwright-smoke.cjs', 'audit-input-safety-playwright.cjs', 'terminal-highlight-budget.mjs',
   // NA-0203 vault harnesses
   'sites-smoke.mjs', 'adoption-smoke.mjs', 'site-assistance-browser.mjs', 'site-terminal-real.mjs', 'sites-volume-smoke.cjs', 'site-assistance-dom-coverage.mjs'])
+const MAX_LOG_BYTES = 65536
+const MAX_JSON_ERROR_BYTES = 8192
 const categories = new Set(['ASSERTION', 'TIMEOUT', 'OTHER'])
 
 const fixtureCategories = new Set(['ASSERTION', 'INVALID_JSON', 'SCHEMA_VALIDATION', 'REQUEST_ABORTED', 'REQUEST_TOO_LARGE', 'RESPONSE_STATE', 'OTHER'])
@@ -56,9 +58,7 @@ function timeoutMessage(text) {
   if (text.split(/[\n\r\u2028\u2029]/u).some(line => line.startsWith('TimeoutError:') || line.startsWith('Error [TimeoutError]:'))) return true
   return text.split('\n').some(line => locatorTimeout(line))
 }
-function parseHarnessDiagnostic(text, script) {
-  const name = basename(script)
-  if (!scripts.has(name) || typeof text !== 'string') return undefined
+function stackDiagnostic(text, name) {
   const pattern = new RegExp(`^ {4}at [^\\n]*[\\\\/]${name.replaceAll('.', '\\.')}:(\\d{1,7}):(\\d{1,6})\\)?(?: \\{)?\\r?$`, 'm')
   const frame = pattern.exec(text)
   if (!frame) return undefined
@@ -67,15 +67,38 @@ function parseHarnessDiagnostic(text, script) {
   else if (timeoutMessage(text)) category = 'TIMEOUT'
   return sanitizeHarnessDiagnostic({ category, line: Number(frame[1]), column: Number(frame[2]), fixture: name === 'sites-smoke.mjs' ? parseFixtureDiagnostic(text) : undefined })
 }
+// Adoption prints a final pretty JSON result instead of a direct stderr stack.
+// Parse only its last column-zero object, once; never search nested error fields.
+// JSON.parse uses the last duplicate key; only the bounded own error string is read.
+function finalJsonError(text) {
+  if (Buffer.byteLength(text, 'utf8') > MAX_LOG_BYTES) return undefined
+  const boundary = text.lastIndexOf('\n{')
+  let start = text.startsWith('{') ? 0 : -1
+  if (boundary >= 0) start = boundary + 1
+  if (start < 0) return undefined
+  let result
+  try { result = JSON.parse(text.slice(start)) } catch { return undefined }
+  if (!result || Array.isArray(result) || typeof result !== 'object' || !Object.hasOwn(result, 'error')
+    || typeof result.error !== 'string' || Buffer.byteLength(result.error, 'utf8') > MAX_JSON_ERROR_BYTES) return undefined
+  return result.error
+}
+function parseHarnessDiagnostic(text, script) {
+  const name = basename(script)
+  if (!scripts.has(name) || typeof text !== 'string') return undefined
+  const direct = stackDiagnostic(text, name)
+  if (direct || name !== 'adoption-smoke.mjs') return direct
+  const stack = finalJsonError(text)
+  return stack === undefined ? undefined : stackDiagnostic(stack, name)
+}
 function readHarnessDiagnostic(file, script) {
   let fd
   try {
     fd = openSync(file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK)
     const stat = fstatSync(fd)
-    if (!stat.isFile() || stat.size > 65536) return undefined
-    const buffer = Buffer.alloc(65537)
+    if (!stat.isFile() || stat.size > MAX_LOG_BYTES) return undefined
+    const buffer = Buffer.alloc(MAX_LOG_BYTES + 1)
     const size = readSync(fd, buffer, 0, buffer.length, 0)
-    if (size > 65536) return undefined
+    if (size > MAX_LOG_BYTES) return undefined
     return parseHarnessDiagnostic(buffer.toString('utf8', 0, size), script)
   } catch { return undefined }
   finally { if (fd !== undefined) closeSync(fd) }

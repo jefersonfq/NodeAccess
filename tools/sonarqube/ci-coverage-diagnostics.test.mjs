@@ -187,3 +187,91 @@ test('failed vault fixture diagnostics survive CI without arbitrary data or a pa
   assert.equal(result.status, 'failed')
   assert.doesNotMatch(JSON.stringify(result), /PRIVATE/)
 })
+
+function tlsFixture(t) {
+  const f = fixture(t)
+  f.write({ status: 'failed', failures: ['NODE_TESTS_FAILED', 'TLS_LABORATORY_NOT_VERIFIED', 'PYTHON_COVERAGE_NOT_VERIFIED'],
+    collectors: { node: { exitCode: 1, tlsLaboratoryVerified: false, pythonCoverageVerified: false } } })
+  return { ...f, file: join(f.root, 'coverage/tls-lab.json'), facts: () => coverageDiagnostics(f.root).tlsLaboratory }
+}
+test('TLS failure exposes only known stage and proof metadata without following private paths', t => {
+  const f = tlsFixture(t), secret = 'diagnostic-secret-must-stay-private'
+  writeFileSync(f.file, JSON.stringify({ schemaVersion: 1, passed: false, isolated: true, cleanupVerified: true,
+    checks: ['health', 'live', 'live', secret], failure: 'LAB_EXECUTION_FAILED', runId: secret, credentials: secret,
+    diagnostic: { stage: 'LIVE', code: 1, timedOut: false, overflow: false, path: '/unreadable/' + secret,
+      stdout: secret, stderr: secret, message: secret, stack: secret } }))
+  const result = coverageDiagnostics(f.root)
+  assert.deepEqual(result.tlsLaboratory, { readState: 'parsed', checks: ['live', 'health'],
+    passed: false, isolated: true, cleanupVerified: true, failure: 'LAB_EXECUTION_FAILED',
+    diagnostic: { stage: 'LIVE', code: 1, timedOut: false, overflow: false } })
+  assert.equal(result.status, 'failed')
+  assert.equal(result.collectors.node.exitCode, 1)
+  assert.equal(result.collectors.node.tlsLaboratoryVerified, false)
+  assert.equal(result.collectors.node.pythonCoverageVerified, false)
+  assert.deepEqual(result.failures, ['NODE_TESTS_FAILED', 'TLS_LABORATORY_NOT_VERIFIED', 'PYTHON_COVERAGE_NOT_VERIFIED'])
+  assert.equal(JSON.stringify(result).includes(secret), false)
+})
+test('TLS diagnostic is optional and never makes a failed collector pass', t => {
+  const f = tlsFixture(t)
+  writeFileSync(f.file, JSON.stringify({ schemaVersion: 1, passed: true, cleanupVerified: true,
+    checks: ['watchdog', 'soak', 'health', 'live'] }))
+  const result = coverageDiagnostics(f.root)
+  assert.deepEqual(result.tlsLaboratory.checks, ['live', 'health', 'soak', 'watchdog'])
+  assert.equal(result.tlsLaboratory.passed, true)
+  assert.equal(result.status, 'failed')
+  assert.equal(result.collectors.node.tlsLaboratoryVerified, false)
+  assert.equal(result.collectors.node.exitCode, 1)
+  f.write({ status: 'passed', failures: [], collectors: { node: { exitCode: 0, tlsLaboratoryVerified: true } } })
+  assert.equal(coverageDiagnostics(f.root).tlsLaboratory, undefined)
+})
+test('TLS metadata rejects coerced values, arbitrary stages and non-object diagnostics', t => {
+  const f = tlsFixture(t), secret = 'arbitrary-private-value'
+  for (const code of [null, -1, 256, 1.5, '1']) {
+    writeFileSync(f.file, JSON.stringify({ schemaVersion: 1, passed: 'true', isolated: 1, cleanupVerified: {},
+      checks: secret, failure: secret, diagnostic: { stage: secret, code, timedOut: 'false', overflow: 0, path: secret } }))
+    assert.deepEqual(f.facts(), { readState: 'parsed', checks: [], failure: 'UNKNOWN', diagnostic: { stage: 'UNKNOWN' } })
+  }
+  for (const diagnostic of [null, [], secret, 3]) {
+    writeFileSync(f.file, JSON.stringify({ schemaVersion: 1, diagnostic }))
+    assert.deepEqual(f.facts(), { readState: 'parsed', checks: [] })
+  }
+  for (const code of [0, 255]) {
+    writeFileSync(f.file, JSON.stringify({ schemaVersion: 1, diagnostic: { stage: 'PYTHON_COVERAGE', code, timedOut: true, overflow: true } }))
+    assert.deepEqual(f.facts().diagnostic, { stage: 'PYTHON_COVERAGE', code, timedOut: true, overflow: true })
+  }
+})
+test('TLS missing, malformed and wrong-schema reports have fixed read states', t => {
+  const f = tlsFixture(t)
+  assert.deepEqual(f.facts(), { readState: 'missing' })
+  for (const body of ['', '{PRIVATE', 'null', '[]', '1', '"PRIVATE"', '{"schemaVersion":"1"}', '{"schemaVersion":2}']) {
+    writeFileSync(f.file, body)
+    assert.deepEqual(f.facts(), { readState: 'invalid' })
+  }
+})
+test('TLS diagnostic refuses symlinks and directories and enforces the byte boundary', t => {
+  const f = tlsFixture(t), target = join(f.root, 'private.json')
+  writeFileSync(target, '{"schemaVersion":1,"failure":"PRIVATE"}')
+  symlinkSync(target, f.file)
+  assert.deepEqual(f.facts(), { readState: 'not_regular' })
+  rmSync(f.file); mkdirSync(f.file)
+  assert.deepEqual(f.facts(), { readState: 'not_regular' })
+  rmSync(f.file, { recursive: true })
+  const body = '{"schemaVersion":1}'
+  writeFileSync(f.file, body + ' '.repeat(65536 - Buffer.byteLength(body)))
+  assert.deepEqual(f.facts(), { readState: 'parsed', checks: [] })
+  writeFileSync(f.file, body + ' '.repeat(65537 - Buffer.byteLength(body)))
+  assert.deepEqual(f.facts(), { readState: 'too_large' })
+})
+test('Python proof failure also carries safe TLS metadata without changing its verdict', t => {
+  const f = tlsFixture(t)
+  f.write({ status: 'failed', failures: ['PYTHON_COVERAGE_NOT_VERIFIED'],
+    collectors: { node: { exitCode: 1, tlsLaboratoryVerified: false, pythonCoverageVerified: false } } })
+  writeFileSync(f.file, JSON.stringify({ schemaVersion: 1, checks: ['live', 'health', 'soak', 'watchdog'],
+    cleanupVerified: false, failure: 'PRIVATE_DIRECTORY_CLEANUP_FAILED',
+    diagnostic: { stage: 'PYTHON_CONTRACTS', code: 2 } }))
+  const result = coverageDiagnostics(f.root)
+  assert.equal(result.tlsLaboratory.failure, 'PRIVATE_DIRECTORY_CLEANUP_FAILED')
+  assert.equal(result.tlsLaboratory.cleanupVerified, false)
+  assert.deepEqual(result.tlsLaboratory.diagnostic, { stage: 'PYTHON_CONTRACTS', code: 2 })
+  assert.deepEqual(result.failures, ['PYTHON_COVERAGE_NOT_VERIFIED'])
+})

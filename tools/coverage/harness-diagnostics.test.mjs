@@ -136,3 +136,93 @@ test('fixture diagnostic travels with a failing sites frame and is sanitized aga
   assert.deepEqual(unknown.fixture, { category: 'OTHER', method: 'UNKNOWN', route: 'UNKNOWN', phase: 'UNKNOWN' })
   assert.doesNotMatch(JSON.stringify(unknown), /PRIVATE/)
 })
+
+test('adoption final JSON error decodes stacks but exports only bounded coordinates and category', () => {
+  for (const [header, category] of [
+    ['AssertionError [ERR_ASSERTION]: PRIVATE', 'ASSERTION'],
+    ['TimeoutError: PRIVATE', 'TIMEOUT'], ['locator.click: Timeout 30000ms exceeded.', 'TIMEOUT'],
+    ['TypeError: PRIVATE', 'OTHER'],
+  ]) {
+    const error = header + '\n    at main (file:///PRIVATE/adoption-smoke.mjs:123:4)'
+    const log = 'build output\n' + JSON.stringify({ status: 'failed', error, secret: 'PRIVATE', nested: { error: 'PRIVATE' } }, null, 2) + '\n\t'
+    const result = parseHarnessDiagnostic(log, 'tools/vault-extension/adoption-smoke.mjs')
+    assert.deepEqual(result, { category, line: 123, column: 4 })
+    assert.doesNotMatch(JSON.stringify(result), /PRIVATE|file|secret|error|stack|status/)
+  }
+  const error = 'Error: PRIVATE "quoted" ação 雪\n    at /PRIVATE/adoption-smoke.mjs:8:2'
+  assert.deepEqual(parseHarnessDiagnostic(JSON.stringify({ error }), 'adoption-smoke.mjs'), { category: 'OTHER', line: 8, column: 2 })
+})
+test('adoption JSON fallback rejects malformed roots, nested errors, wrong scripts and trailing data', () => {
+  const error = 'Error: PRIVATE\n    at /PRIVATE/adoption-smoke.mjs:8:2'
+  for (const value of [null, [], [{ error }], 'PRIVATE', 42, true, {}, { nested: { error } }, { error: null }, { error: 1 }, { error: { stack: error } }, { error: [error] }]) {
+    assert.equal(parseHarnessDiagnostic(JSON.stringify(value), 'adoption-smoke.mjs'), undefined)
+  }
+  const valid = JSON.stringify({ error })
+  for (const log of [valid.slice(0, -1), valid + ' garbage', valid + '\n{}', 'build only', ' ' + valid]) {
+    assert.equal(parseHarnessDiagnostic(log, 'adoption-smoke.mjs'), undefined)
+  }
+  assert.equal(parseHarnessDiagnostic(JSON.stringify({ error: error.replace('adoption-smoke.mjs', 'sites-smoke.mjs') }), 'adoption-smoke.mjs'), undefined)
+  assert.equal(parseHarnessDiagnostic(valid, 'not-allowed.mjs'), undefined)
+  assert.equal(parseHarnessDiagnostic(JSON.stringify({ error: error.replace('adoption-smoke.mjs', 'sites-smoke.mjs') }), 'sites-smoke.mjs'), undefined)
+  // A malformed final object must not cause a search back through earlier valid objects.
+  assert.equal(parseHarnessDiagnostic(valid + '\n{broken', 'adoption-smoke.mjs'), undefined)
+})
+test('direct stack wins; JSON classification uses only the own error field with documented last-key semantics', () => {
+  const error = 'TimeoutError: PRIVATE\n    at /PRIVATE/adoption-smoke.mjs:8:2'
+  const json = JSON.stringify({ error, body: 'AssertionError: PRIVATE' })
+  const direct = 'AssertionError: PRIVATE\n    at /PRIVATE/adoption-smoke.mjs:99:3\n'
+  assert.deepEqual(parseHarnessDiagnostic(direct + json, 'adoption-smoke.mjs'), { category: 'ASSERTION', line: 99, column: 3 })
+  assert.deepEqual(parseHarnessDiagnostic('AssertionError: unrelated build text\n' + json, 'adoption-smoke.mjs'), { category: 'TIMEOUT', line: 8, column: 2 })
+  const duplicate = '{"error":42,"error":' + JSON.stringify(error) + ',"secret":"PRIVATE"}'
+  assert.deepEqual(parseHarnessDiagnostic(duplicate, 'adoption-smoke.mjs'), { category: 'TIMEOUT', line: 8, column: 2 })
+  assert.equal(parseHarnessDiagnostic('{"error":' + JSON.stringify(error) + ',"error":42}', 'adoption-smoke.mjs'), undefined)
+})
+test('adoption JSON and decoded error limits count UTF-8 bytes and keep the reader nofollow', t => {
+  const root = mkdtempSync(join(tmpdir(), 'harness-json-diagnostic-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const file = join(root, 'log'), alias = join(root, 'alias')
+  const frame = '\n    at /PRIVATE/adoption-smoke.mjs:8:2'
+  const prefix = 'Error: '
+  const budget = 8192 - Buffer.byteLength(prefix + frame)
+  const error = prefix + 'é'.repeat(Math.floor(budget / 2)) + 'x'.repeat(budget % 2) + frame
+  assert.equal(Buffer.byteLength(error), 8192)
+  const json = JSON.stringify({ error })
+  assert.deepEqual(parseHarnessDiagnostic(json, 'adoption-smoke.mjs'), { category: 'OTHER', line: 8, column: 2 })
+  assert.equal(parseHarnessDiagnostic(JSON.stringify({ error: error + 'x' }), 'adoption-smoke.mjs'), undefined)
+  const atLimit = json + ' '.repeat(65536 - Buffer.byteLength(json))
+  assert.equal(Buffer.byteLength(atLimit), 65536)
+  writeFileSync(file, atLimit, { mode: 0o600 })
+  assert.deepEqual(readHarnessDiagnostic(file, 'adoption-smoke.mjs'), { category: 'OTHER', line: 8, column: 2 })
+  symlinkSync(file, alias)
+  assert.equal(readHarnessDiagnostic(alias, 'adoption-smoke.mjs'), undefined)
+  assert.equal(parseHarnessDiagnostic(atLimit + 'x', 'adoption-smoke.mjs'), undefined)
+  writeFileSync(file, atLimit + 'x')
+  assert.equal(readHarnessDiagnostic(file, 'adoption-smoke.mjs'), undefined)
+})
+test('many column-zero braces stay bounded and only the last complete JSON object is considered', () => {
+  const json = JSON.stringify({ error: 'Error: PRIVATE\n    at /PRIVATE/adoption-smoke.mjs:8:2' })
+  const prefix = '{broken\n'.repeat(7000)
+  assert.ok(Buffer.byteLength(prefix + json) < 65536)
+  assert.deepEqual(parseHarnessDiagnostic(prefix + json, 'adoption-smoke.mjs'), { category: 'OTHER', line: 8, column: 2 })
+  assert.equal(parseHarnessDiagnostic(prefix + json + '\n{', 'adoption-smoke.mjs'), undefined)
+})
+test('real failed adoption-shaped child keeps exit one while its final JSON stack is projected', t => {
+  const root = mkdtempSync(join(tmpdir(), 'harness-json-child-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const file = join(root, 'adoption-smoke.mjs'), log = join(root, 'private.log')
+  for (const [statement, category] of [
+    ["assert.equal('PRIVATE-A','PRIVATE-B')", 'ASSERTION'],
+    ["const error=new Error('PRIVATE');error.name='TimeoutError';throw error", 'TIMEOUT'],
+    ["throw new TypeError('PRIVATE')", 'OTHER'],
+  ]) {
+    writeFileSync(file, "import assert from 'node:assert/strict'\nasync function main(){await Promise.resolve();" + statement + "}\nmain().catch(error=>{console.log('build output');console.log(JSON.stringify({status:'failed',error:String(error.stack).slice(0,2000),body:'PRIVATE'},null,2));process.exitCode=1})")
+    const child = spawnSync(process.execPath, [file], { encoding: 'utf8', timeout: 3000 })
+    assert.equal(child.status, 1)
+    writeFileSync(log, child.stdout, { mode: 0o600 })
+    const result = readHarnessDiagnostic(log, 'adoption-smoke.mjs')
+    assert.equal(result.category, category)
+    assert.equal(result.line, 2)
+    assert.ok(result.column > 0)
+    assert.doesNotMatch(JSON.stringify(result), /PRIVATE|tmp|body|error|stack|status/)
+  }
+})
