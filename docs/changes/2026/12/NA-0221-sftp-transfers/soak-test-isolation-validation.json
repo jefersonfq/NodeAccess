@@ -1,0 +1,34 @@
+{
+  "status": "FOCAL_SECURITY_PASS_INDEPENDENT_REVIEWED",
+  "file": "tools/network-access/soak-diagnostics.test.mjs",
+  "sourceSha256": "7cb288a4ee7e71b6189a377facf6858e498a14007f1233a1e04bd06d9e14bf51",
+  "causalComparison": ".tmp/NA-0221-soak-dist-cause/comparison.json",
+  "tests": {
+    "withoutV8": {
+      "pass": 5,
+      "fail": 0
+    },
+    "withV8": {
+      "pass": 5,
+      "fail": 0
+    }
+  },
+  "lint": "PASS",
+  "diffCheck": "PASS",
+  "copiesMatchSourceBytes": true,
+  "externalDistAbsent": true,
+  "cleanupVerified": true,
+  "coverageProvenance": "V8 records actual copied paths. node-map.mjs:67 filters exact inventory paths; copies are not reattributed to original source. Integral gate remains responsible for coverage.",
+  "limits": "Only diagnostic contract test; no product/build/budget/assertion changes. Local causal reproduction supports missing dist hypothesis; remote source of ENOENT was not directly logged.",
+  "independentReview": ".tmp/NA0221agent-validation/soak-test-isolation-review.json",
+  "security": {
+    "runs": 1,
+    "exitCode": 0,
+    "passed": true,
+    "gitleaksUnreviewed": 0,
+    "semgrepFindings": 0,
+    "semgrepErrors": 0,
+    "sourceHashUnchanged": true,
+    "report": ".tmp/NA-0221-soak-isolation-security/scan-summary.json"
+  }
+}

@@ -60,10 +60,27 @@ test('success remains silent, properties and method results preserved; bounded a
 })
 
 
-test('actual soak failure emits bounded active timings and closes runtime without replacing assertion', async () => {
+test('actual soak failure emits bounded active timings and closes runtime without replacing assertion', async t => {
   const { spawnSync } = await import('node:child_process')
+  const { mkdtempSync, mkdirSync, copyFileSync, readFileSync, writeFileSync, rmSync } = await import('node:fs')
+  const { join } = await import('node:path')
+  const { fileURLToPath } = await import('node:url')
+  const temporary = fileURLToPath(new URL('../../.tmp/', import.meta.url))
+  mkdirSync(temporary, { recursive: true })
+  const fixture = mkdtempSync(join(temporary, 'soak-diagnostic-contract-'))
+  t.after(() => rmSync(fixture, { recursive: true, force: true }))
+  mkdirSync(join(fixture, 'tools/network-access'), { recursive: true })
+  mkdirSync(join(fixture, 'apps/backend/dist/modules/network-access'), { recursive: true })
+  for (const source of ['soak.mjs', 'soak-diagnostics.mjs']) {
+    copyFileSync(new URL(source, import.meta.url), join(fixture, 'tools/network-access', source))
+    assert.deepEqual(readFileSync(join(fixture, 'tools/network-access', source)), readFileSync(new URL(source, import.meta.url)))
+  }
+  writeFileSync(join(fixture, 'package.json'), '{"type":"module"}')
+  // mock.module resolves the target before substituting it. Never depend on a concurrent backend build.
+  writeFileSync(join(fixture, 'apps/backend/dist/modules/network-access/tacacs-server.js'),
+    "export function createTacacsServer(){throw Error('Runtime mock was not installed')}")
   const result = spawnSync(process.execPath, ['--experimental-test-module-mocks', '--input-type=module'], {
-    cwd: new URL('../..', import.meta.url),
+    cwd: fixture,
     encoding: 'utf8',
     input: `
 import { mock } from 'node:test'

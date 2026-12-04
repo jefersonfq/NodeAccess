@@ -98,3 +98,6 @@ Aceitação: erro original preservado, emissão sófalha, campos inválidos/over
 
 ### Diagnóstico Node após cd45
 O gate remoto reprovou NODE_TESTS_FAILED, mas o artefato omite o teste responsável. Antes de nova rodada, preservar identificação limitada e sanitizada de arquivo/linha/categoria, contagens e estado incompleto/truncado; nenhuma alteração de produto, prazos, asserções ou concorrência. Validar com falha real controlada, entradas malformadas/sensíveis e revisão independente.
+
+### Isolamento da prova diagnóstica TLS
+A identificação Node permitiu reproduzir dependência de soak-diagnostics.test.mjs em output dist. Remover somente essa dependência por fixture privada e proveniência das cópias, com mesmas assertivas e erro explícito quando o mock não se aplica. Validação em checkout sem dist, com/sem V8 e revisão independente; nenhum prazo ou implementação do produto alterado.

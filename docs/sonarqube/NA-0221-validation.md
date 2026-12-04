@@ -112,3 +112,8 @@ Instrumentação somente no tooling, sem alterar prazos/assertions/status.35test
 Local integral PASS (análise28ed4c84-d736-42bc-99bb-32deec6249aa; revisões verificadas). Remoto FAIL NODE_TESTS_FAILED; TLS/Python, 18 browsers e Sonar OK não anulam a falha. Análise remota c9fbde88-9544-4227-a75e-7ef5021847ac, diff85,7%, zero inesperados/hotspots. Artefato15865283612 validado; nome/assertiva Node indisponíveis. Merge bloqueado; diagnóstico limitado planejado, sem renovar baseline ou reduzir regras.
 
 Diagnóstico Node: revisão independente confirmou201sourceHashes e seis fingerprints;78 testes focais e security:scan PASS. Nenhuma baseline/regra/threshold alterada. Gate integral do próximo candidato continua obrigatório.
+
+### 2026-12-04T15:08:49-03:00 — c96644f3f
+Local integral PASS, análise c4d5ae73-7ba2-4c9e-b66c-66f253c66303. Remoto FAIL por único teste Node de diagnóstico TLS; demais testes e Sonar OK não anulam a falha. Dependência dist reproduzida; correção somente da fixture em revisão. Nenhuma regra, baseline ou threshold reduzida.
+
+Correção da fixture:5/5 com e sem V8 pelo autor,5/5 independente;201sourceHashes preservados, security:scan PASS. Nenhuma reatribuição de cobertura ou redução de gate; resultado integral no novo SHA pendente.
