@@ -104,3 +104,5 @@ Planos e registros versionados por implementação. PRs e checkpoints identifica
 Planos e registros de frentes não integradas permanecem como histórico, sem comprovar disponibilidade atual. Capturas e relatórios gerados antigos foram preservados localmente com [manifesto e recuperação](2026/11/NA-0176-base-reconciliation/recovery.md); links históricos para esses arquivos podem exigir restauração do caminho original. O checkpoint não deve ser apagado antes de outra cópia verificada.
 
 - [NA-0179 — Revelar/copiar no portal VaultNAccess](2026/11/NA-0179-vault-reveal/plan.md) — implementação e validação local; dependente da PR68.
+
+- [NA-0221 — Transferências SFTP](2026/12/NA-0221-sftp-transfers/plan.md) — implementação e validação funcional locais, gate integral pendente; [registro](2026/12/NA-0221-sftp-transfers/implementation.md) e [melhorias propostas](2026/12/NA-0221-sftp-transfers/improvements.md).

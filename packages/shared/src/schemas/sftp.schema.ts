@@ -19,3 +19,6 @@ export const SftpListResponseSchema = z.object({
 })
 
 export type SftpListResponse = z.infer<typeof SftpListResponseSchema>
+
+/** Maximum buffered browser transfer / SFTP upload size. */
+export const SFTP_TRANSFER_MAX_BYTES = 32 * 1024 * 1024

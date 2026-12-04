@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": "2026-11-30-na0210",
-  "reviewedAt": "2026-11-30",
+  "revision": "2026-12-04-na0221",
+  "reviewedAt": "2026-12-04",
   "internalClassification": "Repositório interno: evidência de implementação, não atestado operacional.",
   "controls": [
     {
@@ -133,8 +133,8 @@
       ],
       "review": {
         "method": "source-review",
-        "reviewedAt": "2026-11-30",
-        "sourceRevision": "5aab6ddf901226e770030f3630f4cc69a27ea292",
+        "reviewedAt": "2026-12-04",
+        "sourceRevision": "311407961f2c67e0708e643b895e9fa091c5e696",
         "sourceFiles": [
           "apps/backend/src/modules/ssh/ssh.session.ts",
           "apps/backend/src/modules/hosts/host.service.ts",
@@ -142,13 +142,13 @@
           "apps/backend/src/modules/sftp/sftp.service.ts",
           "apps/backend/src/modules/tunnels/tunnel-ssh-connection.ts"
         ],
-        "sourceHash": "85e560bb53dbc1eba5587ee9bc26e262fd65ef11cf00443cc07f597659517e39",
+        "sourceHash": "20a9286e34f5277fd38a038bf0f3bf25c9caa3185b66c7c47df20313d945691a",
         "testFiles": [
           "apps/backend/src/modules/hosts/host.service.test.ts",
           "apps/backend/src/modules/ssh/managed-ssh-session.service.test.ts"
         ],
         "testsExecuted": false,
-        "scope": "Revisão incremental independente NA-0203: mudanças locais em HostService preservam a verificação obrigatória da chave confiada no alvo e bastion dos fluxos SSH/SFTP/túneis examinados na NA-0174. Não generaliza para todos os protocolos, agentes ou versões futuras. sourceRevision identifica a base; sourceHash identifica os arquivos locais revisados, sem commit final. Execuções constam no registro da frente, separadas desta revisão editorial."
+        "scope": "Revisão incremental independente NA-0221: download com limite opcional e upload exclusivo preservam openSftp, ACL connect por tenant/usuário, revogação ativa e verificação obrigatória da chave confiada do alvo e bastion. Sem alteração dos demais arquivos de evidência nesta frente; mantém o escopo anterior SSH/SFTP/túneis e não generaliza a protocolos ou versões futuras. sourceRevision identifica a base; sourceHash identifica arquivos locais sem commit final. Revisão editorial; testes reais e limitações constam no registro da frente."
       },
       "public": {
         "title": "Conexões e identidade dos hosts",

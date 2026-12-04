@@ -51,6 +51,7 @@ export async function sftpRoutes(app: FastifyInstance, ctrl: SftpController): Pr
       querystring: {
         type: 'object',
         properties: {
+          bounded: { type: 'boolean' },
           path: { type: 'string' },
           sessionId: sessionIdProperty,
         },
@@ -114,6 +115,7 @@ export async function sftpRoutes(app: FastifyInstance, ctrl: SftpController): Pr
         type: 'object',
         properties: {
           path: { type: 'string' },
+          exclusive: { type: 'boolean' },
           sessionId: sessionIdProperty,
         },
         required: ['path'],

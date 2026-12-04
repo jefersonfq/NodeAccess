@@ -1,0 +1,53 @@
+---
+change_id: NA-0221
+title: Transferências SFTP por arraste, clipboard e Enviar para
+type: feature
+status: in-development
+created_at: 2026-12-04T04:21:49.429145-03:00
+base_branch: master
+base_sha: 311407961f2c67e0708e643b895e9fa091c5e696
+branch: feature/NA-0221-sftp-transfers
+risk: medium
+issue: null
+---
+
+# NA-0221 — Transferências SFTP
+
+## Pedido e aprovação
+Usuário pediu downloads revisados, arrastar/soltar e copiar/colar nos dois sentidos, Enviar para outro servidor/pasta e levantamento de melhorias. Confirmou alternativa de download para limitações do navegador. GO_WITH_RISKS: reusar APIs/permissões; não prometer clipboard de arquivos universal no sistema. Sem autorização de commit/publicação.
+
+## Situação anterior
+FileManager já recebe arquivos locais por drop; download usa Blob HTTP; Copiar para outro host usa sessões próprias no gateway, limite de2MiB, caminho digitado e criação exclusiva. Harness SFTP simula download mas não compara arquivo salvo. NA-0220 preservada com gate integral falho.
+
+## Escopo e critérios
+- [x] Download pelo navegador: nomes Unicode/espaços, bytes binários/vazios, falha sem falso sucesso.
+- [x] Colar arquivos locais no painel ativo e preservar drop/upload; não interceptar terminal/editor/campos.
+- [x] Copiar arquivo remoto e colar/arrastar para outro painel/pasta com contexto e confirmação; não interpretar texto arbitrário como autorização.
+- [x] Alternativa explícita de download para arraste externo; nunca expor token em drag.
+- [x] Enviar para: selecionar host permitido/pasta, conferir origem/destino e testar acesso antes; conflitos sem sobrescrita silenciosa.
+- [x] Progresso, erro e conclusão claros; mudança de host/tenant não redireciona transferência.
+- [x] Manual/capturas e roadmap com evidências; propostas adicionais separadas.
+
+## Estratégia e limites
+Reusar conexão existente. Respeitar limites HTTP/memória atuais; navegador pode intermediar download/upload sem salvar em Downloads. Clipboard/arraste nativo condicionado ao navegador com alternativa. Diretórios recursivos, sincronização, retomada e agendamento ficam como propostas.
+
+## Riscos
+Destino incorreto, conflito, memória, credencial de sessão e cancelamento com resultado remoto desconhecido. Congelar contexto, validar servidor e preferir criação exclusiva. Pré-teste não garante permissões até a escrita.
+
+## Testes
+Baseline e pós: serviços/controllers/rotas SFTP e utilitários; frontend/typecheck/lint/build; test:sftp:web com bytes salvos; OpenSSH descartável com2destinos, hashes, conflitos/permissão/desconexão. Regressão terminal-experience para área útil; PTY real se transporte/resize mudar. test:manual, manual:capture, manual:check-reviewed; validate:sonar obrigatório sem dispensar falhas; validador independente.
+
+## Baseline e recuperação
+Fetch confirmou SHA acima. Baseline executada antes da implementação (115 PASS/25 SKIP); resultados posteriores em test-results.md. Worktree .tmp/NA-0221 preserva NA-0220 e documentos canônicos. Sem migração prevista; reverter só arquivos da frente. Laboratório descartável, sem VPS.
+
+## Melhorias propostas
+Fila/cancelamento/repetição; conflitos com manter ambos; seleção múltipla; favoritos/recentes; busca; checksum; streaming de arquivos grandes; retomada e pastas recursivas. Avaliar dependências antes de priorizar.
+
+
+## Correções necessárias após validação integral
+IN_PLAN: seis achados de acessibilidade, regex/validação e organização do harness corrigidos sem exclusão de regras. Mock de SFTP atualizado para lstat, com asserções adicionais. Fallback explícito quando paste não oferece arquivos e bloqueio de download nativo após troca de contexto validados.
+NECESSARY_CORRECTION: tools/vault-security/frontend-harness.mts respeita TMPDIR curto do executor para permitir seu Chromium em worktree; causa comprovada por Socket path too long. Sem alteração no produto Vault ou nos seus critérios de aprovação.
+Estado de gate em docs/sonarqube/NA-0221-validation.md; nenhum commit/publicação autorizado.
+
+## Estado após validação final local
+Implementação e cenários funcionais concluídos. Cobertura local83,27% PASS; Sonar GateOK e zero novos achados. Gate integrado ainda FAIL por TLS na rodada integral (isolado posterior3PASS) e REVIEW_CHECKOUT_CHANGED. Próximo passo depende de autorização explícita para commit local e reexecução integral no SHA; sem publicação. Registro/evidências em implementation.md, test-results.md e docs/sonarqube/NA-0221-validation.md.

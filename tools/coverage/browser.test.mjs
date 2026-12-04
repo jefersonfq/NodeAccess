@@ -13,6 +13,12 @@ function fixture(t) {
   return root
 }
 function completeTerminalReport(env) {
+  if (env.SFTP_TRANSFER_REPORT_DIR) writeFileSync(join(env.SFTP_TRANSFER_REPORT_DIR, 'report.json'), JSON.stringify({
+    captureRunId: env.BROWSER_COVERAGE_RUN_ID, passed: true, savedDownloadBytes: true, emptyDownload: true, failedDownloadNoFile: true,
+    localPaste: true, localDrop: true, editablePasteIgnored: true, remoteCopyPaste: true, internalFolderDrop: true,
+    dragContainsOnlyOpaqueToken: true, crossHostRelayBytes: true, preflightReadOnly: true, conflict: true, writePermissionFailure: true, narrow: true, staleTenantStopsUpload: true, unsupportedPasteFallback: true, staleTenantStopsNativeDownload: true,
+  }))
+
   if (env.REPORT_PATH?.includes('/terminal/')) writeFileSync(env.REPORT_PATH, JSON.stringify({ result: 'passed', snippets: { refreshedOnOpen: true, transientFailureRecovered: true }, resilience: { checked: true } }))
 }
 function completeTlsReport(env) {
@@ -77,7 +83,7 @@ test('isolated browser orchestration uses loopback fixtures and private outputs 
       assert.equal((await fetch(env.FRONTEND_BASE + '/api/v1/user')).status, 404)
       return { exitCode: 0, timedOut: false }
     } })
-  assert.equal(requiredBrowserHarnesses.length, 17)
+  assert.equal(requiredBrowserHarnesses.length, 18)
   assert.equal(result.harnesses.at(-1).coverageMode, 'node-and-browser')
   assert.equal(result.status, 'passed'); assert.equal(result.phase, 'complete'); assert.equal(vite.closed, true)
   assert.deepEqual(runs, requiredBrowserHarnesses.map(([, script]) => script))
@@ -97,7 +103,7 @@ for (const [name, options, outcome] of [
   assert.equal(result.phase, options.closeFailure ? 'cleanup' : options.badAddress ? 'listen' : 'harness')
   assert.equal(JSON.parse(readFileSync(join(root, 'coverage/browser/summary.json'))).status, 'failed')
 })
-for (const failedHarness of ['vault-sites', 'vault-adoption', 'vault-site-assistance', 'vault-site-terminal', 'vault-sites-volume', 'vault-site-assistance-dom']) {
+for (const failedHarness of ['sftp-transfers', 'vault-sites', 'vault-adoption', 'vault-site-assistance', 'vault-site-terminal', 'vault-sites-volume', 'vault-site-assistance-dom']) {
   for (const timedOut of [false, true]) test(`${failedHarness} cannot pass the collector on ${timedOut ? 'timeout' : 'nonzero exit'}`, async t => {
     const root = fixture(t), vite = fakeVite()
     const failedScript = requiredBrowserHarnesses.find(([name]) => name === failedHarness)[1]
@@ -333,3 +339,27 @@ test('NA-0203: pulls only missing digest-pinned images declared by a harness', t
   assert.ok(!calls.some(call => call.includes('nodeaccess-mysql')), 'locally built images are never pulled')
   assert.ok(!calls.some(call => call.startsWith('pull') && call.endsWith(other)), 'cached images are not pulled again')
 })
+
+for (const proof of ['missing', 'invalid', 'stale', 'partial']) {
+  test('SFTP transfer coverage rejects ' + proof + ' proof despite exit zero', async t => {
+    const root = fixture(t), vite = fakeVite()
+    const result = await collectBrowserCoverage({ root, env: {}, create: vite.create, execute: async (_root, script, env) => {
+      completeTlsReport(env)
+      if (script.endsWith('/sftp-transfer-playwright.cjs')) {
+        const path = join(env.SFTP_TRANSFER_REPORT_DIR, 'report.json')
+        if (proof === 'missing') rmSync(path)
+        else if (proof === 'invalid') writeFileSync(path, '{')
+        else {
+          const report = JSON.parse(readFileSync(path, 'utf8'))
+          if (proof === 'stale') report.captureRunId = 'old-run'
+          else delete report.crossHostRelayBytes
+          writeFileSync(path, JSON.stringify(report))
+        }
+      }
+      return { exitCode: 0, timedOut: false }
+    } })
+    assert.equal(result.status, 'failed')
+    assert.equal(result.harnesses.at(-1).name, 'sftp-transfers')
+    assert.match(result.error, /harness incomplete: sftp-transfers/)
+  })
+}

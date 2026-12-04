@@ -954,6 +954,8 @@ async function main() {
       pageErrors: captured.pageErrors,
       writtenAt: new Date().toISOString(),
     }
+    report.transfers = await require('./sftp-transfer-review.cjs')({ frontend: FRONTEND })
+    report.ok = report.ok && report.transfers.passed
     fs.writeFileSync(REPORT_PATH, JSON.stringify(report, null, 2))
     console.log(JSON.stringify(report, null, 2))
   } finally {

@@ -167,7 +167,7 @@
     "id": "sftp",
     "title": "Arquivos e SFTP",
     "summary": "Navegue, transfira e edite arquivos respeitando as permissões do destino.",
-    "reviewedAt": "2026-11-15",
+    "reviewedAt": "2026-12-04T08:29:56.566Z",
     "sourceFiles": [
       "apps/frontend/src/components/FileManager.vue",
       "apps/frontend/src/components/FileEditorModal.vue",
@@ -178,14 +178,20 @@
       "apps/agent/src/desktop-edit.js",
       "apps/frontend/src/services/sftp.service.ts",
       "apps/frontend/src/services/transfer-deadline.ts",
-      "apps/backend/src/modules/sftp/sftp.service.ts"
+      "apps/backend/src/modules/sftp/sftp.service.ts",
+      "apps/frontend/src/components/SftpTransferModal.vue",
+      "apps/frontend/src/services/sftp-transfer.ts",
+      "apps/frontend/src/services/sftp-clipboard.ts",
+      "apps/backend/src/modules/sftp/sftp.controller.ts",
+      "apps/backend/src/modules/sftp/sftp.routes.ts",
+      "packages/shared/src/schemas/sftp.schema.ts"
     ],
     "journey": [
       "Conferir a sessão",
       "Abrir o arquivo",
       "Revisar e salvar"
     ],
-    "reviewedSourceHash": "e628df96b3c72140281bff2fab67343fc3bf9109512537b86370b826e4634f28"
+    "reviewedSourceHash": "a96c9ecab365026a36b076d3926340ac74119bd1955f305ff35ea7e110bb3c3e"
   },
   {
     "id": "tenants",
