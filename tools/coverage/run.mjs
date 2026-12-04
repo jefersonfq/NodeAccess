@@ -6,6 +6,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import libCoverage from 'istanbul-lib-coverage'
 import libReport from 'istanbul-lib-report'
 import reports from 'istanbul-reports'
+import { readNodeDiagnostic } from './node-diagnostics.mjs'
 import { sourceInventory, sourceFingerprint, nodeTestFiles } from './inventory.mjs'
 import { nodeCoverageMap, normalizeBranchCounts, nativeTypeScriptProvenance } from './node-map.mjs'
 import { summarizeCoverage, mergeCollectorMaps } from './summary.mjs'
@@ -72,7 +73,7 @@ export async function runCoverage({ root = projectRoot, base, execute = executeC
   if (!existsSync(output)) mkdirSync(output, { mode: 0o700 })
   if (!lstatSync(output).isDirectory() || lstatSync(output).isSymbolicLink() || realpathSync(output) !== resolve(output)) throw new Error('Unsafe coverage output directory')
   chmodSync(output, 0o700)
-  for (const name of ['vitest', 'node-v8', 'browser', 'vitest-tests.json', 'summary.json', 'coverage-final.json', 'lcov.info', 'tls-lab.json', 'python.xml']) rmSync(join(output, name), { recursive: true, force: true })
+  for (const name of ['vitest', 'node-v8', 'browser', 'vitest-tests.json', 'summary.json', 'coverage-final.json', 'lcov.info', 'tls-lab.json', 'python.xml', 'node-tests.json', 'node-test-input.json']) rmSync(join(output, name), { recursive: true, force: true })
   mkdirSync(join(output, 'node-v8'), { mode: 0o700 })
   const childEnv = { ...env }; delete childEnv.SONAR_TOKEN; delete childEnv.SONAR_REVIEW_TOKEN; delete childEnv.NODE_V8_COVERAGE
   // Native TS coverage is only meaningful with the built-in strip loader.
@@ -99,10 +100,14 @@ export async function runCoverage({ root = projectRoot, base, execute = executeC
     if (!nodeTests.length) throw new Error('No Node test suites discovered')
     if (!nodeTests.includes('tools/network-access/tls-lab.test.mjs')) throw new Error('Required TLS laboratory test missing')
     const labRunId = randomUUID(), labOutput = join(output, 'tls-lab.json')
-    const nodeExit = execute(root, ['--test', '--test-concurrency=2', ...nodeTests],
+    writeFileSync(join(output, 'node-test-input.json'), JSON.stringify({ runId: coverageSession, files: nodeTests }), { mode: 0o600 })
+    const nodeExit = execute(root, ['--test', '--test-concurrency=2', '--test-reporter=spec', '--test-reporter-destination=stdout',
+      '--test-reporter=' + join(root, 'tools/coverage/node-reporter.mjs'), '--test-reporter-destination=' + join(output, 'node-tests.json'), ...nodeTests],
       { ...nativeEnv, NODEACCESS_TLS_COVERAGE: 'true',
         NODEACCESS_TLS_COVERAGE_RUN_ID: labRunId, NODEACCESS_TLS_COVERAGE_OUTPUT: labOutput }, join(output, 'node.log'))
-    result.collectors.node = { exitCode: nodeExit, testFiles: nodeTests.length }
+    const nodeDiagnostic = readNodeDiagnostic(root, coverageSession, nodeTests)
+    result.collectors.node = { exitCode: nodeExit, testFiles: nodeTests.length, diagnostic: nodeDiagnostic }
+    for (const key of ['passed', 'failed', 'skipped', 'cancelled']) if (nodeDiagnostic[key] !== undefined) result.collectors.node[key] = nodeDiagnostic[key]
     if (nodeExit !== 0) result.failures.push('NODE_TESTS_FAILED')
     let lab
     try { lab = JSON.parse(readFileSync(labOutput, 'utf8')) } catch { /* Missing or malformed proof cannot pass. */ }

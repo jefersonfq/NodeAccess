@@ -1,0 +1,36 @@
+{
+  "status": "FOCAL_SECURITY_PASS_INDEPENDENT_REVIEWED",
+  "files": {
+    "tools/coverage/node-diagnostics.mjs": "1e853590e12e884f8e2d131ed7936699e13f515af5a9d2f326bddd6dd2c1df41",
+    "tools/coverage/node-reporter.mjs": "472362d00c676d3f0f2306397a39830185993c1c3f4d9fcdecabce382bb15c67",
+    "tools/coverage/node-diagnostics.test.mjs": "30ee62025955fe5437fd4bf171ae2313033cc3bad7103635e458577c9cabfdb1",
+    "tools/coverage/run.mjs": "97e5c76e283da0cfc01fd3bd4682616b9a737f41cad581b2813f45de79ed4f11",
+    "tools/coverage/run.test.mjs": "0bbd3dfad3e311cb91cd53f4334cdafe5c2475f3e3c0951fc921191356a6e6f8",
+    "tools/sonarqube/ci-coverage-diagnostics.mjs": "0c134c8b0d67c569996b9afcb44e6ba3981a5739f83258bb1f62b451872122f5"
+  },
+  "tests": {
+    "passed": 78,
+    "failed": 0,
+    "skipped": 0
+  },
+  "lint": "PASS",
+  "diffCheck": "PASS",
+  "reviewedSourceHashMismatches": [],
+  "fullGateRun": false,
+  "limitations": [
+    "Diagnóstico não identifica retrospectivamente causa do FAILcd45.",
+    "Categorias usam failureType, sem ler cause/name/stack/message; assertion resulta TEST_CODE_FAILURE.",
+    "Saída interrompida pode não conter JSON final; complete permanece false/missing."
+  ],
+  "independentReview": ".tmp/NA0221agent-validation/node-diagnostic-review.json",
+  "security": {
+    "executions": 1,
+    "exitCode": 0,
+    "passed": true,
+    "gitleaksUnreviewed": 0,
+    "semgrepFindings": 0,
+    "semgrepErrors": 0,
+    "semgrepTargets": 1026,
+    "report": ".tmp/NA-0221-node-diagnostic-security/scan-summary.json"
+  }
+}

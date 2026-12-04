@@ -107,3 +107,8 @@ Local análise73d35628-4260-42ee-9126-ecf831e81a92, analysisVerified/reviewsVeri
 
 ## Diagnóstico LIVE posterior ao99c — validação focal
 Instrumentação somente no tooling, sem alterar prazos/assertions/status.35testes+lintPASS e revisãoindependenteGO_WITH_RISKS;201hashesSonar íntegros. TLSrealPASS418requests/4checks/cleanup,NodeV8+Pythonhabilitados e nenhum marcador em sucesso comfaultsinjetadas; evidência docs/changes/2026/12/NA-0221-sftp-transfers/tls-soak-real-validation.json. Gates integrais do próximoSHA pendentes. Nenhuma nova baseline/exclusão/threshold aprovada por essa validação focal.
+
+### 2026-12-04T14:16:33-03:00 — cd45ed044
+Local integral PASS (análise28ed4c84-d736-42bc-99bb-32deec6249aa; revisões verificadas). Remoto FAIL NODE_TESTS_FAILED; TLS/Python, 18 browsers e Sonar OK não anulam a falha. Análise remota c9fbde88-9544-4227-a75e-7ef5021847ac, diff85,7%, zero inesperados/hotspots. Artefato15865283612 validado; nome/assertiva Node indisponíveis. Merge bloqueado; diagnóstico limitado planejado, sem renovar baseline ou reduzir regras.
+
+Diagnóstico Node: revisão independente confirmou201sourceHashes e seis fingerprints;78 testes focais e security:scan PASS. Nenhuma baseline/regra/threshold alterada. Gate integral do próximo candidato continua obrigatório.

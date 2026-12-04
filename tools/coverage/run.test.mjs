@@ -248,3 +248,38 @@ test('preflight rejection does not require Git or writable coverage output', asy
   if (process.getuid?.() !== 0) assert.equal(result.reportWritten, false)
   assert.equal(result.preflight.failures[0].code, 'PREFLIGHT_STORAGE')
 })
+
+test('fresh structured Node failure reaches sanitized CI without changing child status', async t => {
+  const { coverageDiagnostics } = await import('../sonarqube/ci-coverage-diagnostics.mjs')
+  const f = fixture(t, { nodeFailure: true })
+  mkdirSync(join(f.root, 'coverage'))
+  writeFileSync(join(f.root, 'coverage/node-tests.json'), 'stale-secret')
+  const execute = (root, args, env, log) => {
+    const code = f.execute(root, args, env, log)
+    if (args.includes('--test')) {
+      assert.ok(args.includes('--test-concurrency=2'))
+      assert.ok(args.includes('--test-reporter=spec'))
+      assert.ok(args.includes('--test-reporter-destination=stdout'))
+      assert.ok(args.includes('--test-reporter=' + join(root, 'tools/coverage/node-reporter.mjs')))
+      assert.throws(() => readFileSync(join(root, 'coverage/node-tests.json')), { code: 'ENOENT' })
+      const input = JSON.parse(readFileSync(join(root, 'coverage/node-test-input.json')))
+      assert.deepEqual(input.files, ['tools/demo.test.mjs', 'tools/network-access/tls-lab.test.mjs'])
+      writeFileSync(join(root, 'coverage/node-tests.json'), JSON.stringify({
+        runId: input.runId, complete: true, truncated: false, tests: 2, passed: 1, failed: 1, cancelled: 0, skipped: 0, todo: 0, suites: 0,
+        failures: [{ file: input.files[0], line: 2, column: 3, category: 'TEST_CODE_FAILURE', name: 'private-secret', stack: 'private-secret' }],
+        message: 'private-secret',
+      }))
+    }
+    return code
+  }
+  const result = await runCoverage({ ...f, execute })
+  assert.equal(result.status, 'failed'); assert.ok(result.failures.includes('NODE_TESTS_FAILED'))
+  assert.equal(result.collectors.node.exitCode, 1)
+  assert.equal(result.collectors.node.failed, 1)
+  const ci = coverageDiagnostics(f.root)
+  assert.equal(ci.collectors.node.diagnostic.complete, true)
+  assert.deepEqual(ci.collectors.node.diagnostic.failures, [{ file: 'tools/demo.test.mjs', line: 2, column: 3, category: 'TEST_CODE_FAILURE' }])
+  assert.equal(JSON.stringify(ci).includes('private-secret'), false)
+  assert.equal(JSON.stringify(ci).includes(result.coverageSession), false)
+  assert.ok(ci.failures.includes('NODE_TESTS_FAILED'))
+})

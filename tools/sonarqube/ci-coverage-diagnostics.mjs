@@ -2,6 +2,8 @@ import { lstatSync, readFileSync, openSync, closeSync, fstatSync, readSync, cons
 import { join } from 'node:path'
 import { createRequire } from 'node:module'
 import { sanitizeSoakDiagnostic } from '../network-access/soak-diagnostics.mjs'
+import { sanitizeNodeDiagnostic } from '../coverage/node-diagnostics.mjs'
+import { nodeTestFiles } from '../coverage/inventory.mjs'
 import { vitestDiagnostics } from './vitest-diagnostics.mjs'
 const { sanitizeFlowFailure } = createRequire(import.meta.url)('../frontend/sonar-flow-diagnostics.cjs')
 
@@ -156,6 +158,11 @@ export function coverageDiagnostics(root) {
       const collector = source?.collectors?.[name]
       if (!collector || typeof collector !== 'object') continue
       result.collectors[name] = { ...collectorDiagnostics(collector), ...(name === 'browser' ? browserDiagnostics(collector) : {}) }
+      if (name === 'node' && collector.diagnostic) {
+        let files = []
+        try { files = nodeTestFiles(root) } catch { /* No repository metadata means no path disclosure. */ }
+        result.collectors.node.diagnostic = sanitizeNodeDiagnostic(collector.diagnostic, files)
+      }
     }
     if (result.failures.includes('VITEST_TESTS_FAILED') || result.collectors.vitest?.failed > 0) result.vitest = vitestDiagnostics(root)
     if (result.failures.includes('TLS_LABORATORY_NOT_VERIFIED') || result.failures.includes('PYTHON_COVERAGE_NOT_VERIFIED')) {
