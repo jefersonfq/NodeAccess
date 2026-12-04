@@ -226,3 +226,35 @@ test('real failed adoption-shaped child keeps exit one while its final JSON stac
     assert.doesNotMatch(JSON.stringify(result), /PRIVATE|tmp|body|error|stack|status/)
   }
 })
+
+test('keyboard diagnostics accept only enums bounded counts and a boolean replacement flag', () => {
+  const { sanitizeTerminalKeyboardDiagnostic } = createRequire(import.meta.url)('./harness-diagnostics.cjs')
+  const input = { phase: 'collapse', focus: 'folder', target: 'folder', aria: 'expanded', nodeReplaced: false, keydown: 2, keyup: 2, click: 1, repeat: 0, prevented: 1 }
+  assert.deepEqual(sanitizeTerminalKeyboardDiagnostic({ ...input, text: 'SECRET', html: '<secret>', events: ['SECRET'] }), input)
+  for (const field of ['phase', 'focus', 'target', 'aria']) {
+    const safe = sanitizeTerminalKeyboardDiagnostic({ ...input, [field]: 'SECRET' })
+    assert.equal(safe[field], 'UNKNOWN')
+    assert.doesNotMatch(JSON.stringify(safe), /SECRET/)
+  }
+  for (const field of ['keydown', 'keyup', 'click', 'repeat', 'prevented']) {
+    for (const value of [-1, 9, 1.5, '2', null, undefined, Infinity]) assert.equal(sanitizeTerminalKeyboardDiagnostic({ ...input, [field]: value }), undefined)
+    for (const value of [0, 8]) assert.equal(sanitizeTerminalKeyboardDiagnostic({ ...input, [field]: value })[field], value)
+  }
+  for (const value of [null, [], 'SECRET', { ...input, nodeReplaced: 'false' }]) assert.equal(sanitizeTerminalKeyboardDiagnostic(value), undefined)
+})
+test('keyboard marker is bounded and only the terminal script can carry it through sanitization', () => {
+  const keyboard = { phase: 'collapse', focus: 'terminal', target: 'folder', aria: 'expanded', nodeReplaced: true, keydown: 2, keyup: 2, click: 1, repeat: 0, prevented: 0 }
+  const frame = '\nTimeoutError: SECRET\n    at /SECRET/terminal-experience-playwright.cjs:658:14'
+  const marker = 'TERMINAL_KEYBOARD_DIAGNOSTIC ' + JSON.stringify({ ...keyboard, text: 'SECRET' })
+  const diagnostic = parseHarnessDiagnostic(marker + frame, 'terminal-experience-playwright.cjs')
+  assert.deepEqual(diagnostic, { category: 'TIMEOUT', line: 658, column: 14, keyboard })
+  assert.deepEqual(sanitizeHarnessDiagnostic(diagnostic, 'terminal-experience-playwright.cjs'), diagnostic)
+  for (const script of [undefined, 'other.cjs', 'adoption-smoke.mjs']) assert.equal(sanitizeHarnessDiagnostic(diagnostic, script).keyboard, undefined)
+  assert.equal(parseHarnessDiagnostic((marker + frame).replaceAll('terminal-experience-playwright.cjs', 'table-review.cjs'), 'table-review.cjs').keyboard, undefined)
+  for (const payload of ['{broken', 'null', '[]', '"SECRET"', JSON.stringify({ ...keyboard, click: 9 })]) {
+    assert.equal(parseHarnessDiagnostic('TERMINAL_KEYBOARD_DIAGNOSTIC ' + payload + frame, 'terminal-experience-playwright.cjs').keyboard, undefined)
+  }
+  assert.ok(parseHarnessDiagnostic(marker.padEnd(1024, ' ') + frame, 'terminal-experience-playwright.cjs').keyboard)
+  assert.equal(parseHarnessDiagnostic(marker.padEnd(1025, ' ') + frame, 'terminal-experience-playwright.cjs').keyboard, undefined)
+  assert.equal(parseHarnessDiagnostic(marker + frame + '\n' + 'x'.repeat(65536), 'terminal-experience-playwright.cjs').keyboard, undefined)
+})

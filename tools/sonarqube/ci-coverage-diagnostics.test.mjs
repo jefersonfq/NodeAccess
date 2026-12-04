@@ -275,3 +275,18 @@ test('Python proof failure also carries safe TLS metadata without changing its v
   assert.deepEqual(result.tlsLaboratory.diagnostic, { stage: 'PYTHON_CONTRACTS', code: 2 })
   assert.deepEqual(result.failures, ['PYTHON_COVERAGE_NOT_VERIFIED'])
 })
+
+test('keyboard diagnostic survives CI only for terminal and never exports free fields', t => {
+  const f = fixture(t)
+  const keyboard = { phase: 'collapse', focus: 'folder', target: 'folder', aria: 'expanded', nodeReplaced: false, keydown: 2, keyup: 2, click: 1, repeat: 0, prevented: 1 }
+  const diagnostic = { category: 'TIMEOUT', line: 658, column: 14, keyboard: { ...keyboard, html: 'SECRET', text: 'SECRET' } }
+  const write = value => f.write({ status: 'failed', failures: ['BROWSER_TESTS_FAILED'], collectors: { browser: { status: 'failed', harnesses: ['terminal', 'vault-adoption'].map(name => ({ name, exitCode: 1, diagnostic: value })) } } })
+  write(diagnostic)
+  const output = coverageDiagnostics(f.root)
+  assert.deepEqual(output.collectors.browser.harnesses.find(x => x.name === 'terminal').diagnostic.keyboard, keyboard)
+  assert.equal(output.collectors.browser.harnesses.find(x => x.name === 'vault-adoption').diagnostic.keyboard, undefined)
+  assert.equal(output.status, 'failed')
+  assert.doesNotMatch(JSON.stringify(output), /SECRET|html/)
+  write({ ...diagnostic, keyboard: { ...keyboard, keydown: 99 } })
+  assert.equal(coverageDiagnostics(f.root).collectors.browser.harnesses[0].diagnostic.keyboard, undefined)
+})

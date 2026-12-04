@@ -35,12 +35,35 @@ function parseFixtureDiagnostic(text) {
   try { return sanitizeFixtureDiagnostic(JSON.parse(line.slice('VAULT_FIXTURE_DIAGNOSTIC '.length))) } catch { return undefined }
 }
 
-function sanitizeHarnessDiagnostic(value) {
+
+const keyboardPhases = new Set(['focus', 'expand', 'collapse'])
+const keyboardTargets = new Set(['folder', 'terminal', 'other', 'none'])
+const keyboardAria = new Set(['expanded', 'collapsed', 'missing'])
+const keyboardCounts = ['keydown', 'keyup', 'click', 'repeat', 'prevented']
+function sanitizeTerminalKeyboardDiagnostic(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value) || typeof value.nodeReplaced !== 'boolean') return undefined
+  if (keyboardCounts.some(key => !Number.isSafeInteger(value[key]) || value[key] < 0 || value[key] > 8)) return undefined
+  const safe = { phase: keyboardPhases.has(value.phase) ? value.phase : 'UNKNOWN',
+    focus: keyboardTargets.has(value.focus) ? value.focus : 'UNKNOWN',
+    target: keyboardTargets.has(value.target) ? value.target : 'UNKNOWN',
+    aria: keyboardAria.has(value.aria) ? value.aria : 'UNKNOWN', nodeReplaced: value.nodeReplaced }
+  for (const key of keyboardCounts) safe[key] = value[key]
+  return safe
+}
+function parseKeyboardDiagnostic(text) {
+  if (Buffer.byteLength(text, 'utf8') > MAX_LOG_BYTES) return undefined
+  const line = text.split('\n').find(item => item.startsWith('TERMINAL_KEYBOARD_DIAGNOSTIC '))
+  if (!line || Buffer.byteLength(line, 'utf8') > 1024) return undefined
+  try { return sanitizeTerminalKeyboardDiagnostic(JSON.parse(line.slice('TERMINAL_KEYBOARD_DIAGNOSTIC '.length))) } catch { return undefined }
+}
+
+function sanitizeHarnessDiagnostic(value, script) {
   if (!value || !categories.has(value.category)) return undefined
   if (!Number.isSafeInteger(value.line) || value.line < 1 || value.line > 1000000) return undefined
   if (!Number.isSafeInteger(value.column) || value.column < 1 || value.column > 100000) return undefined
+  const keyboard = script === 'terminal-experience-playwright.cjs' ? sanitizeTerminalKeyboardDiagnostic(value.keyboard) : undefined
   const fixture = sanitizeFixtureDiagnostic(value.fixture)
-  return { category: value.category, line: value.line, column: value.column, ...(fixture ? { fixture } : {}) }
+  return { category: value.category, line: value.line, column: value.column, ...(fixture ? { fixture } : {}), ...(keyboard ? { keyboard } : {}) }
 }
 function locatorTimeout(line) {
   const marker = ': Timeout '
@@ -65,7 +88,7 @@ function stackDiagnostic(text, name) {
   let category = 'OTHER'
   if (/^AssertionError(?: \[ERR_ASSERTION\])?:/m.test(text)) category = 'ASSERTION'
   else if (timeoutMessage(text)) category = 'TIMEOUT'
-  return sanitizeHarnessDiagnostic({ category, line: Number(frame[1]), column: Number(frame[2]), fixture: name === 'sites-smoke.mjs' ? parseFixtureDiagnostic(text) : undefined })
+  return sanitizeHarnessDiagnostic({ category, line: Number(frame[1]), column: Number(frame[2]), fixture: name === 'sites-smoke.mjs' ? parseFixtureDiagnostic(text) : undefined, keyboard: name === 'terminal-experience-playwright.cjs' ? parseKeyboardDiagnostic(text) : undefined }, name)
 }
 // Adoption prints a final pretty JSON result instead of a direct stderr stack.
 // Parse only its last column-zero object, once; never search nested error fields.
@@ -103,4 +126,4 @@ function readHarnessDiagnostic(file, script) {
   } catch { return undefined }
   finally { if (fd !== undefined) closeSync(fd) }
 }
-module.exports = { sanitizeFixtureDiagnostic, fixtureDiagnostic, sanitizeHarnessDiagnostic, parseHarnessDiagnostic, readHarnessDiagnostic }
+module.exports = { sanitizeTerminalKeyboardDiagnostic, sanitizeFixtureDiagnostic, fixtureDiagnostic, sanitizeHarnessDiagnostic, parseHarnessDiagnostic, readHarnessDiagnostic }

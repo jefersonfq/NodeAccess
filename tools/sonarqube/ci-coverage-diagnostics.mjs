@@ -117,7 +117,7 @@ function harnessDiagnostics(name, run) {
   if (typeof run.timedOut === 'boolean') entry.timedOut = run.timedOut
   const failure = name === 'flows' ? sanitizeFlowFailure(run.failure) : undefined
   if (failure) entry.failure = failure
-  const diagnostic = sanitizeHarnessDiagnostic(run.diagnostic)
+  const diagnostic = sanitizeHarnessDiagnostic(run.diagnostic, name === 'terminal' ? 'terminal-experience-playwright.cjs' : undefined)
   if (diagnostic) entry.diagnostic = diagnostic
   return entry
 }
