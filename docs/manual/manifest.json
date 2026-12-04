@@ -167,7 +167,7 @@
     "id": "sftp",
     "title": "Arquivos e SFTP",
     "summary": "Navegue, transfira e edite arquivos respeitando as permissões do destino.",
-    "reviewedAt": "2026-12-04T08:29:56.566Z",
+    "reviewedAt": "2026-12-04T10:47:42.914Z",
     "sourceFiles": [
       "apps/frontend/src/components/FileManager.vue",
       "apps/frontend/src/components/FileEditorModal.vue",
@@ -191,7 +191,7 @@
       "Abrir o arquivo",
       "Revisar e salvar"
     ],
-    "reviewedSourceHash": "a96c9ecab365026a36b076d3926340ac74119bd1955f305ff35ea7e110bb3c3e"
+    "reviewedSourceHash": "27820bd628ff72ac466b18ef8b0fa88c6bdf4cd8278f7a3af760f43fa66f43b5"
   },
   {
     "id": "tenants",

@@ -202,15 +202,15 @@
       "path": "apps/frontend/src/locales/en.json",
       "rule": "private-key",
       "line": 1054,
-      "fileSha256": "d8b9917cefddb6308d53f2d9711796ff01a61cbe5aca0c15bd62921434bad2fe",
-      "reason": "NA-0179: exemplo textual de PEM com corpo literal de reticências, sem DER ou chave utilizável; marcador existente não foi alterado. Adição de traduções vaultDelivery e do nome do proprietário PEM mudou apenas o hash integral. Revisão independente confirmou material sintético; autorização restrita a regra, linha e hash. Revalidado na NA-0210 (2026-11-30, revisão independente): conteúdo marcado idêntico; linha deslocada +3 por novas chaves de usuário RDP."
+      "fileSha256": "b4f2f698ce3277bbc3e7c74cbc8fb98d0139588ce8c980f6a83731c165a0d98e",
+      "reason": "NA-0179: exemplo textual de PEM com corpo literal de reticências, sem DER ou chave utilizável; marcador existente não foi alterado. Adição de traduções vaultDelivery e do nome do proprietário PEM mudou apenas o hash integral. Revisão independente confirmou material sintético; autorização restrita a regra, linha e hash. Revalidado na NA-0210 (2026-11-30, revisão independente): conteúdo marcado idêntico; linha deslocada +3 por novas chaves de usuário RDP. Revalidado individualmente na NA-0221 (2026-12-04): mesma ocorrência, linha e placeholders idênticos à base; somente traduções SFTP adicionadas no arquivo. Evidência: docs/changes/2026/12/NA-0221-sftp-transfers/security-fixture-review.md."
     },
     {
       "path": "apps/frontend/src/locales/pt-BR.json",
       "rule": "private-key",
       "line": 1057,
-      "fileSha256": "bfe346a657efcc0da4b8a62bde73420e61d5bc51ba20c2664463f142c7e80da2",
-      "reason": "NA-0179: exemplo textual de PEM com corpo literal de reticências, sem DER ou chave utilizável; marcador existente não foi alterado. Adição de traduções vaultDelivery e do nome do proprietário PEM mudou apenas o hash integral. Revisão independente confirmou material sintético; autorização restrita a regra, linha e hash. Revalidado na NA-0210 (2026-11-30, revisão independente): conteúdo marcado idêntico; linha deslocada +3 por novas chaves de usuário RDP."
+      "fileSha256": "e17016403080b95980323b76b180efc912a6ae41f925c2cd8901c7054ab9c9fe",
+      "reason": "NA-0179: exemplo textual de PEM com corpo literal de reticências, sem DER ou chave utilizável; marcador existente não foi alterado. Adição de traduções vaultDelivery e do nome do proprietário PEM mudou apenas o hash integral. Revisão independente confirmou material sintético; autorização restrita a regra, linha e hash. Revalidado na NA-0210 (2026-11-30, revisão independente): conteúdo marcado idêntico; linha deslocada +3 por novas chaves de usuário RDP. Revalidado individualmente na NA-0221 (2026-12-04): mesma ocorrência, linha e placeholders idênticos à base; somente traduções SFTP adicionadas no arquivo. Evidência: docs/changes/2026/12/NA-0221-sftp-transfers/security-fixture-review.md."
     },
     {
       "path": "docs/DEPLOY-kubernetes-oidc-lite.md",

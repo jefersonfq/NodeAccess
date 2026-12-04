@@ -877,7 +877,7 @@ describe('SFTP transfer safety', () => {
   })
   it('preserves upload options for older callers without exclusive', async () => {
     const sftp = { upload: vi.fn().mockResolvedValue(undefined) }
-    const file = vi.fn().mockResolvedValue({ filename: 'a', toBuffer: async () => Buffer.from('a') })
+    const file = vi.fn().mockResolvedValue({ filename: 'a', toBuffer: () => Promise.resolve(Buffer.from('a')) })
     const reply = makeReply()
     await new SftpController(sftp as never).upload(makeRequest({ query: { path: '/a' }, file }) as never, reply as never)
     expect(sftp.upload).toHaveBeenCalledWith(10, 20, 1, 'user', '/a', Buffer.from('a'))
@@ -888,7 +888,7 @@ describe('SFTP transfer safety', () => {
     const controller = new SftpController(sftp as never)
     const reply = makeReply()
     await controller.download(makeRequest({ query: { path: '/文件/ação"文件.bin', bounded: true } }) as never, reply as never)
-    const disposition = reply.header.mock.calls.find(call => call[0] === 'Content-Disposition')?.[1]
+    const disposition: unknown = reply.header.mock.calls.find(call => call[0] === 'Content-Disposition')?.[1]
     expect(disposition).toContain("filename*=UTF-8''a%C3%A7%C3%A3o%22%E6%96%87%E4%BB%B6.bin")
     expect(disposition).not.toContain('文件')
     expect(sftp.download).toHaveBeenCalledWith(10, 20, 1, 'user', '/文件/ação"文件.bin', 32 * 1024 * 1024)
@@ -896,7 +896,7 @@ describe('SFTP transfer safety', () => {
   })
   it('uses exclusive creation and a route-specific upload limit', async () => {
     const sftp = { upload: vi.fn().mockResolvedValue(undefined) }
-    const file = vi.fn().mockResolvedValue({ filename: 'a', toBuffer: async () => Buffer.from('a') })
+    const file = vi.fn().mockResolvedValue({ filename: 'a', toBuffer: () => Promise.resolve(Buffer.from('a')) })
     const reply = makeReply()
     await new SftpController(sftp as never).upload(makeRequest({ query: { path: '/a', exclusive: true }, file }) as never, reply as never)
     expect(file).toHaveBeenCalledWith({ limits: { fileSize: 32 * 1024 * 1024 } })

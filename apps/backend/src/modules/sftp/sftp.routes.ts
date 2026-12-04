@@ -10,7 +10,7 @@ const hostParam = {
 }
 const sessionIdProperty = { type: 'integer', nullable: true }
 
-export async function sftpRoutes(app: FastifyInstance, ctrl: SftpController): Promise<void> {
+export function sftpRoutes(app: FastifyInstance, ctrl: SftpController): Promise<void> {
   /** GET /api/v1/sftp/:hostId/ping */
   app.get('/:hostId/ping', {
     preHandler: [requireAuth],
@@ -269,4 +269,5 @@ export async function sftpRoutes(app: FastifyInstance, ctrl: SftpController): Pr
     },
     handler: ctrl.restoreBackup.bind(ctrl),
   })
+  return Promise.resolve()
 }
