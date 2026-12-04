@@ -101,3 +101,9 @@ Achados afetados SQ-0437/0438/0439, javascript:S1313: o import deslocou linhas22
 | SQ-0438 | javascript:S1313 | Mesmo hash de fonte; linha39→40, demais campos preservados | s1313-review-renewal.json: host sintético de retry |
 | SQ-0439 | javascript:S1313 | Mesmo hash de fonte; linha40→41, demais campos preservados | s1313-review-renewal.json: fixture com conexão bloqueada |
 Parecer GO_INDIVIDUAL_RENEWAL em docs/changes/2026/12/NA-0221-sftp-transfers/s1313-review-renewal-independent.md. Metadados confirmados por consulta local readonly na análise70fe4d8d/revision2af; 198 demais entradas preservadas. Manifesto atualizado sem redução de regras/limites; próximo SHA ainda requer preflight e gates integrais.
+
+## Candidato99c0ba2a8 — local PASS; remoto FAIL por TLS
+Local análise73d35628-4260-42ee-9126-ecf831e81a92, analysisVerified/reviewsVerified true; todos os testes PASS e cobertura85,083468%. Remoto análise80f57599-da82-4a07-8873-0c3f568de17a: revisões201/GateOK, mas laboratório TLS LIVE/code1 reprovou; isso é FAIL mesmo com gate Sonar verde. Artefato15858989825 e remote-monitor-99c0ba2a-final.json preservados. Três revisões renovadas verificadas em ambas as análises; investigação agora focal no laboratório, sem mudança de fonte nem retry integral.
+
+## Diagnóstico LIVE posterior ao99c — validação focal
+Instrumentação somente no tooling, sem alterar prazos/assertions/status.35testes+lintPASS e revisãoindependenteGO_WITH_RISKS;201hashesSonar íntegros. TLSrealPASS418requests/4checks/cleanup,NodeV8+Pythonhabilitados e nenhum marcador em sucesso comfaultsinjetadas; evidência docs/changes/2026/12/NA-0221-sftp-transfers/tls-soak-real-validation.json. Gates integrais do próximoSHA pendentes. Nenhuma nova baseline/exclusão/threshold aprovada por essa validação focal.

@@ -290,3 +290,25 @@ test('keyboard diagnostic survives CI only for terminal and never exports free f
   write({ ...diagnostic, keyboard: { ...keyboard, keydown: 99 } })
   assert.equal(coverageDiagnostics(f.root).collectors.browser.harnesses[0].diagnostic.keyboard, undefined)
 })
+
+
+test('TLS soak marker survives report and CI resanitization without free fields', async t => {
+  const { createSoakDiagnostics, parseSoakDiagnostic } = await import('../network-access/soak-diagnostics.mjs')
+  const output = [], observer = createSoakDiagnostics({ emit: line => output.push(line) })
+  const original = new Error('private-secret')
+  assert.throws(() => observer.check(() => { throw original }, { reason: 'HEALTHY_REQUEST', phase: 'baseline', errorType: 'EOFError' }), error => error === original)
+  observer.report({ counters: { requests: 2 }, eventLoopMaxMs: 12 })
+  const soak = parseSoakDiagnostic(output[0])
+  const f = fixture(t)
+  f.write({ status: 'failed', failures: ['NODE_TESTS_FAILED', 'TLS_LABORATORY_NOT_VERIFIED'] })
+  const report = { schemaVersion: 1, passed: false, checks: [], cleanupVerified: true,
+    diagnostic: { stage: 'LIVE', code: 1, timedOut: false, overflow: false, soak: { ...soak, secret: 'private-secret' }, path: '/private-secret' } }
+  writeFileSync(join(f.root, 'coverage/tls-lab.json'), JSON.stringify(report))
+  const result = coverageDiagnostics(f.root)
+  assert.deepEqual(result.tlsLaboratory.diagnostic.soak, soak)
+  assert.equal(result.status, 'failed')
+  assert.equal(JSON.stringify(result).includes('private-secret'), false)
+  report.diagnostic.stage = 'HEALTH'
+  writeFileSync(join(f.root, 'coverage/tls-lab.json'), JSON.stringify(report))
+  assert.equal(coverageDiagnostics(f.root).tlsLaboratory.diagnostic.soak, undefined)
+})

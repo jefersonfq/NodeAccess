@@ -1,6 +1,7 @@
 import { lstatSync, readFileSync, openSync, closeSync, fstatSync, readSync, constants } from 'node:fs'
 import { join } from 'node:path'
 import { createRequire } from 'node:module'
+import { sanitizeSoakDiagnostic } from '../network-access/soak-diagnostics.mjs'
 import { vitestDiagnostics } from './vitest-diagnostics.mjs'
 const { sanitizeFlowFailure } = createRequire(import.meta.url)('../frontend/sonar-flow-diagnostics.cjs')
 
@@ -54,6 +55,10 @@ function tlsReportFacts(source) {
 }
 function tlsStageFacts(source) {
   const safe = { stage: tlsStages.has(source.stage) ? source.stage : 'UNKNOWN' }
+  if (source.stage === 'LIVE') {
+    const soak = sanitizeSoakDiagnostic(source.soak)
+    if (soak) safe.soak = soak
+  }
   if (Number.isSafeInteger(source.code) && source.code >= 0 && source.code <= 255) safe.code = source.code
   for (const key of ['timedOut', 'overflow']) {
     if (typeof source[key] === 'boolean') safe[key] = source[key]

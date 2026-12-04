@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { parseSoakDiagnostic } from './soak-diagnostics.mjs'
 import { spawn } from 'node:child_process'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { mkdtempSync, writeFileSync, readFileSync, rmSync, mkdirSync } from 'node:fs'
@@ -172,7 +173,8 @@ export async function runTlsCoverageLab(environment = process.env) {
     if (failure?.diagnostic) {
       const privateDiagnostics = mkdtempSync(join(dirname(reportPath), 'tls-lab-diagnostics-'))
       writeFileSync(join(privateDiagnostics, 'subprocess.json'), JSON.stringify(failure.diagnostic), { mode: 0o600, flag: 'wx' })
-      report.diagnostic = { stage: failure.diagnostic.stage, code: failure.diagnostic.code,
+      const soak = failure.diagnostic.stage === 'LIVE' ? parseSoakDiagnostic(failure.diagnostic.stderr) : undefined
+      report.diagnostic = { ...(soak ? { soak } : {}), stage: failure.diagnostic.stage, code: failure.diagnostic.code,
         timedOut: failure.diagnostic.timedOut, overflow: failure.diagnostic.overflow, path: privateDiagnostics }
     }
     writeFileSync(reportPath, JSON.stringify(report, null, 2) + '\n', { mode: 0o600 })
