@@ -178,8 +178,9 @@ async function main() {
     const originalRequest = heldRequest
     await originalRequest.continue()
     const returned = await lateResponse
-    late.status = returned.status()
-    ensure(late.status === 401)
+    const returnedStatus = returned.status()
+    late.status = returnedStatus
+    ensure(returnedStatus === 401)
     await returned.finished()
     heldRequest = undefined
     await context.unroute(pausedBackground.matcher, pausedBackground.handler)

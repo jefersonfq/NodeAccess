@@ -2,7 +2,7 @@
 change_id: NA-0223
 title: Login no NodeAccess via servidor RADIUS existente
 type: feature
-status: in-development
+status: ready-for-homologation
 created_at: 2026-12-14T18:14:39-03:00
 base_branch: master
 base_sha: 888474f73ca0e9010fd7697834d71caef47f6ff9
@@ -14,6 +14,69 @@ issue: null
 ---
 
 # NA-0223 — Login via RADIUS
+
+## Contexto e situação anterior
+
+O NodeAccess não oferecia login por servidor RADIUS existente. A frente começou com
+laboratório FreeRADIUS e evoluiu para administração por tenant, preservando MFA e recuperação.
+
+## Problema e objetivo
+
+Permitir autenticação externa RADIUS com limites operacionais explícitos, sem fallback
+silencioso ou emissão de sessão antes do MFA, com configuração administrativa segura.
+
+## Escopo
+
+Cliente RadSec/mTLS operacional, UDP somente laboratório, configuração cifrada por tenant,
+diagnóstico, recuperação segura, servidor secundário e histórico. Servidor RADIUS próprio,
+accounting e administração do servidor externo ficam fora deste incremento.
+
+## Critérios de aceitação
+
+- [x] TLS obrigatório operacional e UDP restrito a perfil laboratorial explícito.
+- [x] MFA, isolamento por tenant, recuperação e revogação preservados nos ensaios registrados.
+- [x] Administração, failover e histórico validados localmente no candidato 7145d9b476be8d8cd331310031ffc384861504ea.
+- [x] Qualidade local desse candidato aprovada com relatório original e suplemento preservados.
+- [ ] CI e governança aprovados no novo SHA de publicação após ajuste documental/metadados.
+- [ ] Homologação humana e PKI do ambiente produtivo realizadas.
+
+## Estratégia técnica
+
+Reutilizar Integration e Redis, sem migração de schema. Transporte TLS autenticado,
+verificação protocolar limitada, failover somente por indisponibilidade e configuração
+herdada fail-closed. Detalhes e evolução constam nas seções históricas abaixo.
+
+## Riscos e mitigações
+
+Login é fluxo crítico: manter conta de recuperação validada e testar PKI antes de uso
+produtivo. A revisão MD5 depende do canal TLS obrigatório; não autoriza UDP produtivo.
+Dependência de codec antiga e limites funcionais estão documentados em pilot-operations.md.
+
+## Matriz de testes e evidências
+
+Evidência local: sonar-final-validation-20261216.json e sonar-final-review-20261216.md
+no projeto canônico, referentes exclusivamente ao SHA 7145d9b476be8d8cd331310031ffc384861504ea.
+Vitest 5471 PASS, Node 1225 PASS, 18 harnesses browser PASS; cobertura diferencial
+87,7781%, Sonar 85,0%, gate final OK por suplemento após revisão exata. Não atribuir
+essa análise ao novo SHA documental; CI/publicação devem registrar sua própria revisão.
+
+## Baseline
+
+Base integrada: 888474f73ca0e9010fd7697834d71caef47f6ff9. Falhas e tentativas anteriores
+permanecem registradas; o validate:sonar original FAIL não foi substituído por PASS.
+
+## Rollback ou recuperação
+
+Reverter a integração por mudança rastreada, preservando registros e configuração
+cifrada. Não habilitar login local automaticamente nem remover configuração ativa
+para contornar indisponibilidade. Usar recuperação validada e procedimento pilot-operations.md.
+
+## Aprovação
+
+Decisão: GO_WITH_RISKS. Usuário autorizou integrar RADIUS à master antes da homologação
+humana: “Pode integrar sem problemas. Depois vamos ajustando caso precise”. A autorização
+permite publicação da frente via PR/CI/merge; não declara homologação realizada nem
+dispensa checks obrigatórios no candidato de publicação. Integração SFTP tem auditoria separada.
 
 ## Fechamento de qualidade — autorizado em 2026-12-16
 
@@ -348,3 +411,15 @@ da versão; não aprovar produção pelos testes focais.
 - ResponseAuthenticator: https://www.rfc-editor.org/rfc/rfc2865.html#section-3
 - MessageAuthenticator: https://www.rfc-editor.org/rfc/rfc2869.html#section-5.14
 - Exigência de MA no perfil: https://www.kb.cert.org/vuls/id/456537
+
+### 2026-12-16T03:06:00-03:00 — Ajuste focal após gate
+Correção necessária S3403 no harness: manter a comparação HTTP401 em variável local
+numérica, preservando captura da evidência. Nenhuma mudança no produto ou critérios.
+Revisão MD5 usa ator temporário restrito porque token de leitura não oferece transições.
+Gate integral novo permanece obrigatório; homologação humana não é inferida.
+
+### 2026-12-16T03:45:20-03:00 — Validação local concluída
+Candidato7145d9b47 com testes/cobertura aprovados e QualityGateOK após reconciliação
+individual revisada; evidências sonar-final-validation-20261216.json e parecer independente.
+Homologação humana/PKI de destino e publicação permanecem pendentes. Documentação final
+registrada somente no canônico, preservando SHA do código validado.

@@ -190,3 +190,20 @@ durante o diagnóstico. Testes opt-in ignorados em rodadas focais não são apre
 Limites: laboratório com perfilNODE_ENV=test; TLS real também testado em modo production nos testes
 focais; PKI e homologação humana do ambiente de destino continuam pendentes. Não instalar operação
 em modo de teste para contornar TLS. Logs/evidências privados ficam em .tmp; nenhum segredo nos docs.
+
+
+## 2026-12-16T03:02:40-03:00 — Gate do commit be856a938
+Testes e cobertura PASS; Sonar FAIL. Vitest5471/0falhas/206skip, Node1225/0falhas/12skip,
+18harnesses browser PASS; diff87,774%, Sonar85,0%. Evidência sonar-postcommit-20261216.json.
+Bloqueios: S3403 do harness e capability de reconciliação MD5. Focal corretivo e novo
+gate pendentes; não reclassificar esta execução após correções.
+
+## 2026-12-16T03:06:00-03:00 — Correção S3403 validada e candidato reconsolidado
+Lint focal PASS. Laboratório321185860174ddd9 PASS:22checks infra/app,31checks browser
+em4fases e6protocolo; cleanupVerified=true. Hash do harness atual coincide com relatório.
+Log privado .tmp/NA-0223/browser-status-focal.log. Revisor independente aprovou diff
+e helper v2 condicionado: só aplicar revisão MD5 após novo gate com testes/cobertura PASS,
+sem achados inesperados e único bloqueio MD5; ator temporário restrito, cleanup finally,
+scan fresco e validação de SHA/fingerprint/LCOV imutáveis. Nenhuma mutation executada ainda.
+Commit corretivo local dentro da autorização vigente; novo gate integral obrigatório no
+SHA resultante. Gate be856a938 permanece FAIL histórico. Sem push/PR/merge/publicação.

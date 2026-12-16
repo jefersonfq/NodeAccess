@@ -1,6 +1,12 @@
-# NA-0223 — Sonar reprovado em 2026-12-16
+# NA-0223 — Sonar validado em 2026-12-16
 
-Estado: **ADIADO PARA FECHAMENTO DE VERSÃO**, por decisão do usuário de14/12.
+Estado atual: **PASS no candidato7145d9b47**, por testes/cobertura integral aprovados
+e suplemento de reconciliação revisada + scan fresco. QualityGateOK;85,0%newcoverage,
+zero violações novas/inesperadas e hotspots. Análisec2fcdfc8-21c1-4f40-8ba1-391220935984.
+A execução original do validador continua FAIL histórico; não foi sobrescrita.
+Evidência: [validação final](../changes/2026/12/NA-0223-radius-login/sonar-final-validation-20261216.json).
+
+Registro histórico da cadência anterior (substituída pela autorização de execução):
 Incremento15/12: UI administrativa, configuração cifrada em Integration, endpoints,
 fonte dinâmica e invalidação transacional de sessão adicionados à revisão acumulada.
 23checksUI+21infra/app+6protocolo PASS no laboratório17c8cbab15f99d47; testes focais,
@@ -43,18 +49,18 @@ Próximo: corrigir ambiente/dependências da imagem, diagnosticar cobertura e re
 os 8 achados e evidências invalidadas; testes focais antes de novo gate consolidado.
 Estado LOCAL_WIP com bloqueios de qualidade; homologação humana/publicação continuam pendentes.
 
-### Achados desta análise — decisão pendente
+### Achados da análise inicial — estados finais verificados por API
 
 | Chave | Regra | Arquivo:linha | Mensagem | Estado |
 |---|---|---|---|---|
-| 7f329fa3-9dc7-491e-b0ea-6aa6082f3fa8 | typescript:S4790 | apps/backend/src/modules/auth/radius-client.ts:32 | Make sure this weak hash algorithm is not used in a sensitive context here. | Contexto TLS revisado; reconciliação pendente |
-| 939ffd3f-99cc-477b-834c-e4f00613d3a7 | javascript:S3403 | tools/radius/browser-cases.mjs:182 | Remove this "===" check; it will always be false. Did you mean to use "=="? | Corrigido no candidato; reanálise pendente |
-| 97dffe2f-5367-4038-afb3-531a616d98ff | javascript:S8786 | tools/radius/fullstack-lab.mjs:122 | Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking. | Corrigido no candidato; reanálise pendente |
-| 48fa8f9c-aecc-4dd1-998a-b93490259b3e | javascript:S5443 | tools/radius/fullstack-lab.mjs:148 | Make sure publicly writable directories are used safely here. | Corrigido no candidato; reanálise pendente |
-| d613181b-ea77-4676-ac41-4e169775a2eb | javascript:S5443 | tools/radius/fullstack-lab.mjs:148 | Make sure publicly writable directories are used safely here. | Corrigido no candidato; reanálise pendente |
-| 8982cb34-ba26-475d-92bd-31c8c7e39ac4 | javascript:S4036 | tools/radius/lab.mjs:27 | Make sure the "PATH" variable only contains fixed, unwriteable directories. | Corrigido no candidato; reanálise pendente |
-| a82c1fc9-327c-4cea-816b-4ca6495775ca | javascript:S4036 | tools/radius/lab.mjs:60 | Make sure the "PATH" variable only contains fixed, unwriteable directories. | Corrigido no candidato; reanálise pendente |
-| 1909f732-7dd9-44fd-ad29-6f96385c569f | javascript:S4036 | tools/radius/tls-fixture.mjs:8 | Make sure the "PATH" variable only contains fixed, unwriteable directories. | Corrigido no candidato; reanálise pendente |
+| 7f329fa3-9dc7-491e-b0ea-6aa6082f3fa8 | typescript:S4790 | apps/backend/src/modules/auth/radius-client.ts:32 | Make sure this weak hash algorithm is not used in a sensitive context here. | FALSE_POSITIVE contextual: TLS obrigatório, revisão independente aplicada |
+| 939ffd3f-99cc-477b-834c-e4f00613d3a7 | javascript:S3403 | tools/radius/browser-cases.mjs:182 | Remove this "===" check; it will always be false. Did you mean to use "=="? | FIXED confirmado no servidor em16/12 |
+| 97dffe2f-5367-4038-afb3-531a616d98ff | javascript:S8786 | tools/radius/fullstack-lab.mjs:122 | Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking. | FIXED confirmado no servidor em16/12 |
+| 48fa8f9c-aecc-4dd1-998a-b93490259b3e | javascript:S5443 | tools/radius/fullstack-lab.mjs:148 | Make sure publicly writable directories are used safely here. | FIXED confirmado no servidor em16/12 |
+| d613181b-ea77-4676-ac41-4e169775a2eb | javascript:S5443 | tools/radius/fullstack-lab.mjs:148 | Make sure publicly writable directories are used safely here. | FIXED confirmado no servidor em16/12 |
+| 8982cb34-ba26-475d-92bd-31c8c7e39ac4 | javascript:S4036 | tools/radius/lab.mjs:27 | Make sure the "PATH" variable only contains fixed, unwriteable directories. | FIXED confirmado no servidor em16/12 |
+| a82c1fc9-327c-4cea-816b-4ca6495775ca | javascript:S4036 | tools/radius/lab.mjs:60 | Make sure the "PATH" variable only contains fixed, unwriteable directories. | FIXED confirmado no servidor em16/12 |
+| 1909f732-7dd9-44fd-ad29-6f96385c569f | javascript:S4036 | tools/radius/tls-fixture.mjs:8 | Make sure the "PATH" variable only contains fixed, unwriteable directories. | FIXED confirmado no servidor em16/12 |
 
 Evidência por achado (chave, linha, sourceHash, mensagem): [sonar-validation-20261216.json](../changes/2026/12/NA-0223-radius-login/sonar-validation-20261216.json). Baseline accepted-findings.json não alterada.
 
@@ -100,3 +106,33 @@ em modo de teste para contornar TLS. Logs/evidências privados ficam em .tmp; ne
 
 
 Sete achados de tooling corrigidos no candidato, aguardando reanálise. S4790 revisado individualmente após TLS obrigatório: proposta count=1, sem aplicação no servidor. O gate anterior FAIL permanece histórico válido; não confundir projeção de cobertura com aprovação.
+
+## 2026-12-16T03:02:40-03:00 — Gate pós-commit
+Análise93465434-dbc1-4479-8a29-66bc9efc5916: testes/cobertura PASS; gate ERROR.
+Sonar new_coverage85,0%, duplicação0,32081%,2violações; diff local87,774%; hotspots0.
+Novo939ffd3f-99cc-477b-834c-e4f00613d3a7/javascript:S3403 em browser-cases.mjs:182:
+inferência do campo late.status inicializado null; correção focal mantém comparação HTTP401.
+MD5 permanece OPEN: REVIEW_DECISION_CONFLICT causado pela capability de token somente
+leitura; reconciliação futura exige ator temporário restrito e nova análise verificada.
+Nenhuma baseline/regra/threshold alterada nesta correção. Evidência na frente:
+sonar-postcommit-20261216.json. Tentativa anterior interrompida preservada, sem aprovação.
+
+## 2026-12-16T03:45:20-03:00 — Validação final após reconciliação revisada
+Commit corretivo7145d9b476be8d8cd331310031ffc384861504ea, checkout limpo. Gate integral
+com testes/cobertura PASS e única pendência MD5: análise7f7421fb-7f7c-4b68-94df-3de0ce3ee409,
+erroREVIEW_DECISION_CONFLICT (token somente leitura sem capability de transição).
+Helperv2 revisado independentemente validou SHA/fingerprint/LCOV e ausência de achados
+inesperados; ator temporário com issueadmin restrito propôs/aplicou exatamente1ocorrência
+MD5 e foi desativado em finally. Tokens permanentes e demais201revisões permaneceram iguais.
+Novo sonar:analyze no mesmo SHA e LCOV imutável: exit0, análise
+c2fcdfc8-21c1-4f40-8ba1-391220935984, QualityGateOK,85,0%newcoverage,0,3208%duplicação,
+zero violações novas, zero inesperados/hotspots; reconcile final proposed0/unchanged202.
+API confirmou7achadosFIXED e1MD5FALSE_POSITIVE contextual, servidorUP. Relatórios anteriores
+FAIL/interrompido preservados sem reclassificação. Suplemento final separado PASS.
+Revisão independente de metadados comprovou1197/1197fontes,754hashesTS sem divergência,
+laboratório1a575...22infra+31browser+6protocolo e TLS0c2e...5checks PASS/cleanup no SHA final.
+Documentos pós-gate somente no canônico; sem commit recursivo de evidências.
+Estado: LOCAL_WIPclear, COMMITTEDcomplete, PUSHEDpending, PR_OPENnão criado/consultado,
+MERGEDpending, MASTER_SYNCEDpending, código visível somente no worktree. Sem publicação.
+Próximo: homologação humana do login/admin/recuperação/failover com PKI de destino e
+atualização consolidada do roadmap (já houve uma escrita nesta interação).

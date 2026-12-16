@@ -1,21 +1,22 @@
 # NA-0223 — Registro da implementação
 
 ## Resumo atual
-**LOCAL_WIP — correções preparadas; Sonar final ainda não aprovado.**
-Por decisão explícita de16/12, operação exige RadSec/mTLS; UDP existe só em laboratório
-NODE_ENV=test com ativação explícita e lista limitada de endpoints próprios, sem curingas.
-Legacy UDP permanece ativo/bloqueado até migração; nunca libera fallback local/LDAP.
-Backend151focais PASS, coleta focal180PASS/1liveopt-inSKIP, UI60PASS, revisão independente62PASS
-(rodadas sobrepostas). Lint/typecheck/build PASS. Laboratório 2b3dbf67064fbbef: 31UI+22infra/app+
-6protocoloPASS; TLSdireto5PASS; Vault13PASS com fonte inalterada/cleanup.
-Projeção de cobertura do diff87,79% é diagnóstica, não gate. Último Sonar integral segue FAIL.
-Preparadas somente renovação individual SQ-0165 e revisão contextual MD5; nada aplicado no servidor.
-Commit local autorizado pelo usuário em16/12. Próximo: registrar candidato e conferir/reconciliar revisões
-e um gate consolidado no SHA final. Reconcile exige checkout rastreado limpo; não contornar.
-Código somente no worktree .tmp/NA-0223-radius-worktree, base888474f73ca0e9010fd7697834d71caef47f6ff9.
-Sem commit/push/PR/merge/publicação ou homologação humana até este registro.
+**COMMITTED — candidato 7145d9b47 validado localmente; integração à master autorizada antes da homologação humana.**
+RadSec/mTLS obrigatório em operação; UDP restrito ao laboratório sintético explícito.
+Vitest5471PASS/0FAIL/206SKIP, Node1225PASS/0FAIL/12SKIP e18harnesses browser PASS.
+Cobertura do diff87.7781%; Sonar new_coverage85,0%; gateOK,
+zero violações novas/inesperadas e hotspots pendentes. Sete achados FIXED; um MD5
+FALSE_POSITIVE contextual após revisão independente e enforcement TLS, sem supressão de regra.
+O validate:sonar original preserva FAIL por capability de revisão; suplemento separado
+aplicou somente MD5 com ator temporário desativado e nova análise real no mesmo SHA/LCOV:
+c2fcdfc8-21c1-4f40-8ba1-391220935984. Evidência sonar-final-validation-20261216.json.
+Base888474f73ca0e9010fd7697834d71caef47f6ff9; checkout testado limpo no worktree
+.tmp/NA-0223-radius-worktree. Código ainda não integrado ao workspace master.
+Na evidência 7145d9b47 ainda não havia push/PR/merge/publicação. Usuário agora autorizou integrar via PR/CI/merge antes da homologação; estado de entrega será atualizado após cada ação confirmada. Pendem homologação humana e PKI/operação do destino.
+Roadmap: atualização do resultado final da META049 fica para próxima escrita consolidada;
+a única escrita desta interação já registrou o candidato pré-gate, sem alterar outras frentes.
 
-## Pedido e decisões
+## Pedido e objetivo
 Usuário autorizou seguir com provedor/configuração por tenant/MFA após laboratório.
 Plano revisado GO_WITH_RISKS; primeiro piloto foi gerenciado no servidor, sem UI/migração/JIT.
 Em15/12 usuário autorizou telas administrativas em Integrações. Reutiliza tabela Integration,
@@ -55,7 +56,7 @@ adicionais; verify_response/decode não usados por comparação UTF8 insegura. V
 protocolar Node próprio é decisão explícita, revisada, não alegação de biblioteca íntegra.
 RadSec implementado nesta rodada; produção ainda requer homologação da PKI/operação. Dependência antiga permanece limitação.
 
-## Validação realmente executada
+## Validação
 - Ran baseline:40testes próprios de autenticação PASS antes das mudanças.
 - Ran candidato:236/236PASS em17arquivos (auth/policy/MFA/sessões/local/LDAP/OIDC,
   client/config/provider e recusa Vault); Node harness6/6PASS; ESLint focal zero avisos;
@@ -82,7 +83,14 @@ corrigidos sem desativar regras. Logs privados .tmp do worktree preservados.
 Falhas do primeiro laboratório VERSION_FAILED/PROTOCOL_EXPECTATION_FAILED continuam
 históricas no diário e artefatos, sem reclassificação. Sonar não executado nesta rodada.
 
-## Limites e próximo passo
+## Recuperação
+
+Preservar histórico e evidências ao reverter a integração por mudança rastreada.
+Configuração ativa inválida ou indisponível deve continuar fail-closed; não restaurar
+login local automaticamente. Usar conta break-glass validada e procedimento
+pilot-operations.md; recuperação administrativa exige senha e TOTP fresco.
+
+## Pendências
 Instalação descartável com DB/Redis validada automaticamente. Próximo passo: homologação
 humana do login/MFA/recuperação na interface e decisão de transporte para produção.
 O navegador Chromium desktop foi validado automaticamente; homologação humana,
@@ -177,7 +185,7 @@ Sonar pendente no fechamento de versão; sem autorização de commit/publicaçã
   jáemcurso anteslogout ou todas as corridas com novo login. Nenhuma refatoração ampla.
   [Evidência](logout-validation.json),[revisão independente](logout-review.md).
 
-## Diário
+## Diário de interações
 ### 2026-12-15T22:21:13-03:00 — Administração em Integrações
 
 Pedido explícito do usuário amplia o piloto para UI administrativa; plano independente
@@ -363,3 +371,83 @@ Escopo: consolidar o candidato revisado na branch própria e executar o gate fin
 sem push, PR, merge ou publicação autorizados. Conteúdo herdado de SFTP será preservado
 no projeto canônico e excluído do commit RADIUS. SHA final e resultado do gate serão
 registrados na evidência posterior; o último gate FAIL não é reclassificado antecipadamente.
+
+## 2026-12-16T02:08:50-03:00 — Candidato consolidado e gate iniciado
+COMMITTED: be856a9384e1b53e141c7d6db3e909a9e72d0692, branch feature/NA-0223-20261214-radius-login;
+84arquivos, base888474f73ca0e9010fd7697834d71caef47f6ff9. LOCAL_WIP clear no worktree; PUSHED,
+MERGED e MASTER_SYNCED pendentes; PR_OPEN não consultado/criado. Código visível apenas no worktree.
+Índice/planilha foram saneados para excluir heranças NA-0220/0221/0222 do commit sem alterar
+as respectivas frentes no canônico. Prova .tmp/NA-0223/commit-docs-scope-validation.json.
+Staging corrigiu apenas EOF vazio em test-results.md e resilience-browser-cases.mjs; o gate
+recoleta a evidência do SHA final. Sonar API UP conferida antes de executar npm run validate:sonar.
+Log privado .tmp/NA-0223/sonar-final-be856a938.log; Vitest5471PASS/0FAIL/206SKIP, demais etapas
+ainda em execução. Nenhum resultado final presumido. Documentos póscommit registrados somente
+no canônico para manter o checkout testado limpo e evitar commit recursivo de evidência.
+
+## 2026-12-16T02:24:31-03:00 — Recuperação da validação interrompida
+A sessão executora 7741 terminou com exit143 durante Browser/flows; não foi produzido
+validation.json final. Vitest5471PASS/0FAIL/206SKIP e Node1225PASS/0FAIL/12SKIP são resultados
+parciais, sem aprovação do gate. Cobertura e lock originais preservados em
+.tmp/NA-0223/interrupted-be856a938; processo original confirmado zumbi (sem execução).
+Sonar UP, quality:context confirmou HEAD be856a938 limpo e evidência incompleta.
+O validador não oferece retomada parcial: nova execução integral autorizada no mesmo SHA,
+com processo desacoplado da sessão e monitor único; log .tmp/NA-0223/sonar-restarted-be856a938.log.
+Revisor independente confirmou recuperação e condições estritas do helper de reconciliação MD5.
+Nenhum achado alterado no servidor; sem mudança de código, regras, cobertura ou thresholds.
+A planilha permanece no registro pré-gate desta interação; resultado final será registrado aqui.
+
+## 2026-12-16T03:02:40-03:00 — Gate completo e correção focal adicional
+Gate integral no SHA be856a938 concluído: FAIL. Análise93465434-dbc1-4479-8a29-66bc9efc5916,
+Vitest5471PASS/0FAIL/206SKIP; Node1225PASS/0FAIL/12SKIP;18harnesses browser PASS.
+Cobertura agregada PASS, diff87,774%; Sonar new_coverage85,0% e duplicação0,32081%;
+zero hotspots pendentes. Fonte e commit verificados; evidência sonar-postcommit-20261216.json.
+Restam2violações: MD5 contextual revisado e novo S3403 no registro late.status do harness.
+S3403 corrigido preservando asserção HTTP401 em variável local numérica antes da consulta
+ao objeto de evidência inicialmente null; nenhuma alteração de comportamento do produto.
+REVIEW_DECISION_CONFLICT diagnosticado por revisão independente: token permanente de
+leitura oferece apenas confirm, sem falsepositive. Não ampliar permissões permanentes.
+Helper anterior não foi usado porque suas precondições falharam. Novo procedimento deve
+exigir novo SHA limpo/testes/cobertura PASS, nenhuma violação inesperada e somente MD5;
+dry-run/aplicação exata com ator temporário issueadmin, cleanup e scan fresco no mesmo SHA.
+Focal lint/laboratório em execução antes de novo commit corretivo e gate integral; nenhum
+resultado futuro presumido. Sonar anterior permanece FAIL; sem publicação/homologação.
+
+## 2026-12-16T03:06:00-03:00 — Correção S3403 validada e candidato reconsolidado
+Lint focal PASS. Laboratório321185860174ddd9 PASS:22checks infra/app,31checks browser
+em4fases e6protocolo; cleanupVerified=true. Hash do harness atual coincide com relatório.
+Log privado .tmp/NA-0223/browser-status-focal.log. Revisor independente aprovou diff
+e helper v2 condicionado: só aplicar revisão MD5 após novo gate com testes/cobertura PASS,
+sem achados inesperados e único bloqueio MD5; ator temporário restrito, cleanup finally,
+scan fresco e validação de SHA/fingerprint/LCOV imutáveis. Nenhuma mutation executada ainda.
+Commit corretivo local dentro da autorização vigente; novo gate integral obrigatório no
+SHA resultante. Gate be856a938 permanece FAIL histórico. Sem push/PR/merge/publicação.
+
+## 2026-12-16T03:45:20-03:00 — Validação final após reconciliação revisada
+Commit corretivo7145d9b476be8d8cd331310031ffc384861504ea, checkout limpo. Gate integral
+com testes/cobertura PASS e única pendência MD5: análise7f7421fb-7f7c-4b68-94df-3de0ce3ee409,
+erroREVIEW_DECISION_CONFLICT (token somente leitura sem capability de transição).
+Helperv2 revisado independentemente validou SHA/fingerprint/LCOV e ausência de achados
+inesperados; ator temporário com issueadmin restrito propôs/aplicou exatamente1ocorrência
+MD5 e foi desativado em finally. Tokens permanentes e demais201revisões permaneceram iguais.
+Novo sonar:analyze no mesmo SHA e LCOV imutável: exit0, análise
+c2fcdfc8-21c1-4f40-8ba1-391220935984, QualityGateOK,85,0%newcoverage,0,3208%duplicação,
+zero violações novas, zero inesperados/hotspots; reconcile final proposed0/unchanged202.
+API confirmou7achadosFIXED e1MD5FALSE_POSITIVE contextual, servidorUP. Relatórios anteriores
+FAIL/interrompido preservados sem reclassificação. Suplemento final separado PASS.
+Revisão independente de metadados comprovou1197/1197fontes,754hashesTS sem divergência,
+laboratório1a575...22infra+31browser+6protocolo e TLS0c2e...5checks PASS/cleanup no SHA final.
+Documentos pós-gate somente no canônico; sem commit recursivo de evidências.
+Estado: LOCAL_WIPclear, COMMITTEDcomplete, PUSHEDpending, PR_OPENnão criado/consultado,
+MERGEDpending, MASTER_SYNCEDpending, código visível somente no worktree. Sem publicação.
+Próximo: homologação humana do login/admin/recuperação/failover com PKI de destino e
+atualização consolidada do roadmap (já houve uma escrita nesta interação).
+
+### 2026-12-16T08:50:25-03:00 — Integração autorizada e adequação documental
+
+Usuário autorizou integrar RADIUS à master antes da homologação humana. Cabeçalhos e
+critérios foram adequados à governança, preservando o histórico canônico e a distinção
+entre gate original FAIL e suplemento PASS no SHA 7145d9b476be8d8cd331310031ffc384861504ea.
+Nenhum código, baseline ou schema alterado nesta etapa documental. Ran: validação do
+esquema documental em memória, com metadados sintéticos válidos para isolar o formato.
+Planned: revisão do implementador, correção dos metadados do commit e CI no novo SHA;
+não atribuir ao novo SHA a análise local anterior. Homologação humana permanece pendente.
