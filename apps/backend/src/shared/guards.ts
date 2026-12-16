@@ -27,6 +27,8 @@ export interface TempTokenPayload {
   sub: string
   tenantId: number
   authMethod?: AuthMethod
+  /** RADIUS pilot binds pending MFA to the user's revocation version. */
+  sessionVersion?: number
   stage: 'mfa_pending' | 'mfa_setup'
 }
 
@@ -38,7 +40,7 @@ export interface RefreshTokenPayload {
   stage: 'refresh'
 }
 
-export type AuthMethod = 'local' | 'ldap' | 'oidc' | 'google' | 'break_glass'
+export type AuthMethod = 'local' | 'ldap' | 'radius' | 'oidc' | 'google' | 'break_glass'
 
 declare module 'fastify' {
   interface FastifyRequest {

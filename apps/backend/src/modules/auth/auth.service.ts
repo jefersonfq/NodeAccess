@@ -23,6 +23,7 @@ import type { EmailConfigService } from '../email/email-config.service.js'
 import type { EmailService } from '../email/email.service.js'
 import { LOGIN_REJECTED_MESSAGE, SSO_REJECTED_MESSAGE } from './auth-public-errors.js'
 import type { LoginSessionRegistry } from './login-session.registry.js'
+import { RadiusUnavailableError } from './radius-client.js'
 
 const MAX_FAILED_ATTEMPTS = 5
 const LOCK_DURATION_MS    = 15 * 60 * 1000 // 15 minutos
@@ -68,7 +69,7 @@ export interface TenantDelegationToken {
 }
 
 export interface PasswordLoginPolicyProvider {
-  getPasswordLoginMode(tenantId: number, email: string): Promise<'standard' | 'break_glass' | 'ldap_only' | 'blocked'>
+  getPasswordLoginMode(tenantId: number, email: string): Promise<'standard' | 'break_glass' | 'ldap_only' | 'radius_only' | 'blocked'>
   isEmailTenantDiscoveryEnabled?(tenantId: number): Promise<boolean>
   getPasswordLockoutPolicy?(tenantId: number): Promise<{ maxAttempts: number; durationMinutes: number }>
   getTokenLifetimePolicy?(tenantId: number): Promise<{
@@ -95,6 +96,7 @@ export class AuthService {
     private readonly passwordLoginPolicy?: PasswordLoginPolicyProvider,
     private readonly appEventBus?: AppEventBus,
     private readonly loginSessions?: LoginSessionRegistry,
+    private readonly radiusIdentityProvider?: IdentityProvider,
   ) {}
 
   // ---------------------------------------------------------------------------
@@ -147,7 +149,17 @@ export class AuthService {
 
     let authn
     let authMethod: AuthMethod
-    if (passwordLoginMode === 'ldap_only') {
+    if (passwordLoginMode === 'radius_only') {
+      try {
+        if (!this.radiusIdentityProvider) throw new RadiusUnavailableError()
+        authn = await this.radiusIdentityProvider.authenticate({ tenantId: tenant.id, email, password })
+        if (await this.passwordLoginPolicy?.getPasswordLoginMode(tenant.id, email) !== 'radius_only') throw new RadiusUnavailableError()
+      } catch {
+        await this.userRepo.logAuthEvent({ eventType: 'LOGIN_FAILED', ...withOptionalMeta(meta), success: false })
+        throw new UnauthorizedError(LOGIN_REJECTED_MESSAGE)
+      }
+      authMethod = 'radius'
+    } else if (passwordLoginMode === 'ldap_only') {
       if (!this.ldapIdentityProvider) {
         await this.userRepo.logAuthEvent({ eventType: 'LOGIN_FAILED', ...withOptionalMeta(meta), success: false })
         throw new UnauthorizedError(LOGIN_REJECTED_MESSAGE)
@@ -238,6 +250,10 @@ export class AuthService {
     const requiresMfaSetup = !user.mfaEnabled
     const stage = requiresMfaSetup ? 'mfa_setup' : 'mfa_pending'
     const tempPayload: TempTokenPayload = { sub: String(user.id), tenantId, authMethod, stage }
+    if (authMethod === 'radius') {
+      if (!Number.isSafeInteger(user.sessionVersion) || user.sessionVersion < 0) throw new UnauthorizedError()
+      tempPayload.sessionVersion = user.sessionVersion
+    }
     const tempToken = jwt.sign(tempPayload, env.JWT_SECRET, signOptionsWithExpiry(TEMP_TOKEN_TTL))
     const emailOtpAvailable = this.emailConfigService
       ? (await this.emailConfigService.getTransportConfig(tenantId)) !== null
@@ -292,7 +308,7 @@ export class AuthService {
 
     const isPlatformAdmin = await this.userRepo.isPlatformAdmin(user.id)
     const canViewLiveSessions = await this.userRepo.canViewLiveSessions(user.id)
-    return this.issueTokens(user.id, user.email, user.role, isPlatformAdmin, payload.tenantId, user.canManageHosts, canViewLiveSessions, user.forcePasswordChange, payload.authMethod ?? 'local', meta)
+    return this.issueTokens(user.id, user.email, user.role, isPlatformAdmin, payload.tenantId, user.canManageHosts, canViewLiveSessions, user.forcePasswordChange, payload.authMethod ?? 'local', meta, payload.sessionVersion)
   }
 
   // ---------------------------------------------------------------------------
@@ -327,7 +343,7 @@ export class AuthService {
 
     const isPlatformAdmin = await this.userRepo.isPlatformAdmin(user.id)
     const canViewLiveSessions = await this.userRepo.canViewLiveSessions(user.id)
-    return this.issueTokens(user.id, user.email, user.role, isPlatformAdmin, payload.tenantId, user.canManageHosts, canViewLiveSessions, user.forcePasswordChange, payload.authMethod ?? 'local', meta)
+    return this.issueTokens(user.id, user.email, user.role, isPlatformAdmin, payload.tenantId, user.canManageHosts, canViewLiveSessions, user.forcePasswordChange, payload.authMethod ?? 'local', meta, payload.sessionVersion)
   }
 
   // ---------------------------------------------------------------------------
@@ -671,7 +687,7 @@ export class AuthService {
 
     const isPlatformAdmin = await this.userRepo.isPlatformAdmin(userId)
     const canViewLiveSessions = await this.userRepo.canViewLiveSessions(user.id)
-    return this.issueTokens(user.id, user.email, user.role, isPlatformAdmin, payload.tenantId, user.canManageHosts, canViewLiveSessions, user.forcePasswordChange, payload.authMethod ?? 'local', meta)
+    return this.issueTokens(user.id, user.email, user.role, isPlatformAdmin, payload.tenantId, user.canManageHosts, canViewLiveSessions, user.forcePasswordChange, payload.authMethod ?? 'local', meta, payload.sessionVersion)
   }
 
   // ---------------------------------------------------------------------------
@@ -706,6 +722,14 @@ export class AuthService {
     const user = await this.userRepo.findByIdInTenant(userId, tenantId)
     if (!user?.active) throw new UnauthorizedError('Token temporário inválido ou expirado')
 
+    // Revalidate before MFA side effects, including old local tokens after enabling RADIUS.
+    const currentMode = await this.passwordLoginPolicy?.getPasswordLoginMode(tenantId, user.email)
+    if (payload.authMethod === 'radius' || currentMode === 'radius_only') {
+      const allowed = await this.passwordLoginPolicy?.canRefreshSession?.(tenantId, user.email, payload.authMethod).catch(() => false)
+      if (!allowed || user.deletedAt || (user.lockedUntil && user.lockedUntil > new Date())) throw new UnauthorizedError('Token temporário inválido ou expirado')
+      if (payload.authMethod === 'radius' && (!Number.isSafeInteger(payload.sessionVersion) || payload.sessionVersion !== user.sessionVersion)) throw new UnauthorizedError('Token temporário inválido ou expirado')
+    }
+
     return { payload, user }
   }
 
@@ -736,6 +760,7 @@ export class AuthService {
     forcePasswordChange: boolean,
     authMethod: AuthMethod,
     meta: { ip?: string; userAgent?: string } = {},
+    expectedSessionVersion?: number,
   ): Promise<AuthTokens> {
     await assertTrialAccess(tenantId)
     const jti = randomUUID()
@@ -743,7 +768,7 @@ export class AuthService {
       this.userRepo.findAvatarMetadata(userId, tenantId),
       this.userRepo.findSessionVersion(userId, tenantId),
     ])
-    if (sessionVersion === null) throw new UnauthorizedError()
+    if (sessionVersion === null || (authMethod === 'radius' && expectedSessionVersion !== sessionVersion)) throw new UnauthorizedError()
 
     const accessPayload: JwtPayload = {
       sub: String(userId),

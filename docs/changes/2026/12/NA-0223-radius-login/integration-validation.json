@@ -1,0 +1,46 @@
+{
+  "changeId": "NA-0223",
+  "baseSha": "888474f73ca0e9010fd7697834d71caef47f6ff9",
+  "branch": "feature/NA-0223-20261214-radius-login",
+  "timestamp": "2026-12-14T18:49:42-03:00",
+  "fingerprint": "277476fcd9d01f7cce35e5282bd96afb0f7f252df01f999b6cf6ff3463d36fe1",
+  "sourceHashes": {
+    "apps/backend/package.json": "25ffc6d8de198bedc786f19499e1d1f3663ffb2c0111606c86ff7400558e99e1",
+    "apps/backend/src/config/env.ts": "67abf83deb8bb88fce0f0e93e040cb954bfd87ec5eba5234d92480e6f99b158d",
+    "apps/backend/src/container.ts": "e5677b36b903e1ef449566aaa68b5bbe0e076cfe9c1547b705ee8186f6f14362",
+    "apps/backend/src/modules/auth/auth.service.radius.test.ts": "15523ac325dd5a1409c6a7c2df0ac7f49f5cc09b7ac4907278bb90d4ce44aa12",
+    "apps/backend/src/modules/auth/auth.service.ts": "048fa5a830ae002bf3ef45d52694f4f31ea4cae037a74a69f1b67010d598ed1c",
+    "apps/backend/src/modules/auth/identity-provider.ts": "ccfcec12f9838eabad784acb632fdb924b2c9b8e8fd62992c4206ce5c0780827",
+    "apps/backend/src/modules/auth/radius-client.test.ts": "2842a76fdfce17be660b17712884f02c46cc3fc65d5a80a33729b621d1d1e77c",
+    "apps/backend/src/modules/auth/radius-client.ts": "77cbcd7456109abd79ecd422bcde5988a0a563792844bb4cb10e0d966089218d",
+    "apps/backend/src/modules/auth/radius-config.test.ts": "05008296c6e37441300034ae857872f02f4cb156ef590fad7b06a12819fdfa8e",
+    "apps/backend/src/modules/auth/radius-config.ts": "0187fb2eef0c6beb569c106e407e0e8a39577af2d4cecb0ea3748f468d71705e",
+    "apps/backend/src/modules/auth/radius-identity.provider.test.ts": "34fd1dbed264b906edaf4fa4c164e58fdf0caa011c7c188010ecc0f66a58bcfd",
+    "apps/backend/src/modules/auth/radius-identity.provider.ts": "5ec4740902cc14cd2358280c690018fc95374fab4251920719640418f47fb743",
+    "apps/backend/src/modules/auth/radius-login.live.test.ts": "4559a3292738fd43b619f26a46fc09ed994f8270506c996bcdf0e4bdc14d4531",
+    "apps/backend/src/modules/auth/tenant-auth-policy.radius.test.ts": "dabe3f3c257b1949639e3f2196eeb1a556ec192d2756bf2843296ff809ba463d",
+    "apps/backend/src/modules/auth/tenant-auth-policy.service.ts": "d7b28894084b53f49f0e9df8747525712f26469a2cc48ee27544f9b719a97518",
+    "apps/backend/src/shared/guards.ts": "692f483d6adf419d9adf5fb39ef5e2773a0ba8cc7f846605a5ee5aba1d23024a",
+    "apps/backend/src/types/radius.d.ts": "c7aeb2543684b184234ab9edb41c09a238d2da875b2c6fdaabe98b43c81668a0",
+    "package-lock.json": "95de9d34ab9974f9c4994dc500ca699065c0fadf2c495c318e2b7ec16a2906a4",
+    "tools/radius/README.md": "1eb4a3f23bcbcc234c50f9e1a03b6d54200fdb4b58c972bd7890d7485827eb4a",
+    "tools/radius/lab.mjs": "d2f679d12eb22c8f0b6708289d459569e33185322dd559d122e8b264bb235c12",
+    "tools/radius/lab.test.mjs": "be38b6a402af7ecc83c53e9d5f2775e2d1ddf18acdbd249bdaf9925a5d23767b"
+  },
+  "regressions": {
+    "files": 17,
+    "passed": 236,
+    "failed": 0
+  },
+  "harnessTests": {
+    "passed": 6
+  },
+  "liveRunId": "0038201ad6d480e3",
+  "liveProtocolChecks": 6,
+  "liveApplicationChecks": 6,
+  "cleanupVerified": true,
+  "lint": "PASS",
+  "backendTypecheck": "PASS",
+  "sonar": "DEFERRED_VERSION_CLOSE",
+  "productionApproved": false
+}

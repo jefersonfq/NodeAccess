@@ -13,12 +13,14 @@ import { env } from '../../config/env.js'
 import { BadRequestError } from '../../shared/errors.js'
 import type { UserRepository } from '../users/user.repository.js'
 import type { AuthMethod } from '../../shared/guards.js'
+import type { RadiusConfigurationSource } from './radius-config.js'
 
 export class TenantAuthPolicyService {
   constructor(
     private readonly repository: TenantAuthPolicyRepository,
     private readonly logs: LogRepository,
     private readonly users: UserRepository,
+    private readonly radius?: Pick<RadiusConfigurationSource, 'has'>,
   ) {}
 
   async get(tenantId: number): Promise<TenantAuthPolicyPublic> {
@@ -66,14 +68,21 @@ export class TenantAuthPolicyService {
     const mode = await this.getPasswordLoginMode(tenantId, email)
     if (authMethod === 'oidc' || authMethod === 'google') return true
     if (authMethod === 'break_glass') return mode === 'break_glass'
+    if (authMethod === 'radius') return mode === 'radius_only'
     if (authMethod === 'ldap') return mode === 'standard' || mode === 'ldap_only'
     if (authMethod === 'local') return mode === 'standard'
     return mode === 'standard'
   }
 
-  async getPasswordLoginMode(tenantId: number, email: string): Promise<'standard' | 'break_glass' | 'ldap_only' | 'blocked'> {
+  async getPasswordLoginMode(tenantId: number, email: string): Promise<'standard' | 'break_glass' | 'ldap_only' | 'radius_only' | 'blocked'> {
     const requested = await this.repository.find(tenantId) ?? DEFAULT_TENANT_AUTH_POLICY
     const effective = this.toPublic(requested).effective
+    if (await this.radius?.has(tenantId)) {
+      const recovery = await this.repository.getBreakGlass(tenantId)
+      if (!recovery) return 'blocked'
+      if (recovery.email.toLowerCase() === email.trim().toLowerCase()) return 'break_glass'
+      return effective.ssoRequired ? 'blocked' : 'radius_only'
+    }
     if (effective.localLoginEnabled) return 'standard'
     const breakGlass = await this.repository.getBreakGlass(tenantId)
     if (breakGlass?.email.toLowerCase() === email.trim().toLowerCase()) return 'break_glass'

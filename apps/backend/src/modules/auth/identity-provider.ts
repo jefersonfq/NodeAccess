@@ -12,7 +12,7 @@ export interface IdentityProviderAuthenticateResult {
 }
 
 export interface IdentityProvider {
-  type: 'local' | 'ldap' | 'oidc' | 'saml' | 'google'
+  type: 'local' | 'ldap' | 'radius' | 'oidc' | 'saml' | 'google'
   providerKey: string
   authenticate(input: IdentityProviderAuthenticateInput): Promise<IdentityProviderAuthenticateResult>
 }

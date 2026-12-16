@@ -2952,6 +2952,23 @@
       "sourceKeys": [
         "a330cd3b-b4f9-4cd4-9b1a-1614d8f626ed"
       ]
+    },
+    {
+      "signature": "90e5e45f725ee44b877df7ced1c8c67664c78892be29aa278a407672efc50bb6",
+      "count": 1,
+      "status": "context_reviewed",
+      "reason": "No fluxo operacional suportado, RadSec exige mTLS autenticado antes de enviar credenciais; MD5 apenas mantém o formato RADIUS dentro desse canal, sem fornecer a fronteira criptográfica operacional. UDP é recusado antes de encode/socket em production/development, mesmo com flags; só testes sintéticos NODE_ENV=test com opt-in e allowlist exata podem usá-lo. Administração recusa gravação/diagnóstico UDP operacional e configurações legadas permanecem fail-closed. Revisão limitada a esta ocorrência; reabrir se UDP operacional for reintroduzido. Aplicação no servidor depende da confirmação exata da análise do candidato final.",
+      "evidence": [
+        "docs/changes/2026/12/NA-0223-radius-login/sonar-md5-review-20261216.md",
+        "apps/backend/src/modules/auth/radius-transport-policy.ts",
+        "apps/backend/src/modules/auth/radius-transport-policy.test.ts",
+        "apps/backend/src/modules/auth/radius-client.test.ts",
+        "apps/backend/src/modules/auth/radius-tls-client.test.ts",
+        "apps/backend/src/modules/auth/radius-admin.service.test.ts"
+      ],
+      "sourceKeys": [
+        "7f329fa3-9dc7-491e-b0ea-6aa6082f3fa8"
+      ]
     }
   ]
 }

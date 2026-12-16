@@ -50,6 +50,13 @@ api.interceptors.response.use(
   async (error: AxiosError) => {
     const originalRequest = error.config as AxiosRequestConfig & { _retry?: boolean }
 
+    // A late unauthorized response cannot expire a session already cleared by logout.
+    // Keep this at entry: a failed refresh can clear tokens before legitimate expiry handling.
+    if (error.response?.status === 401) {
+      const auth = useAuthStore()
+      if (!auth.accessToken && !auth.refreshToken) return Promise.reject(error)
+    }
+
     if (error.response?.status === 401 && isRefreshRequest(originalRequest)) {
       await handleExpiredSession()
       return Promise.reject(error)

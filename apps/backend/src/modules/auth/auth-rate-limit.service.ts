@@ -3,7 +3,7 @@ import type { Redis } from 'ioredis'
 import { TooManyRequestsError } from '../../shared/errors.js'
 
 export interface AuthRateLimitInput {
-  action: 'lookup' | 'login' | 'mfa' | 'refresh' | 'logout' | 'email_otp' | 'google' | 'oidc_begin' | 'oidc_complete'
+  action: 'lookup' | 'login' | 'mfa' | 'refresh' | 'logout' | 'email_otp' | 'google' | 'oidc_begin' | 'oidc_complete' | 'radius_test' | 'radius_recovery'
   ip: string
   tenant?: string
   identity?: string

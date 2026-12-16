@@ -64,6 +64,8 @@ import { webAccessRoutes }      from './modules/web-access/web-access.routes.js'
 import { sessionAuditRoutes }   from './modules/session-audit/session-audit.routes.js'
 import { sessionAuditPolicyRoutes } from './modules/session-audit/session-audit-policy.routes.js'
 import { tenantAuthPolicyRoutes } from './modules/auth/tenant-auth-policy.routes.js'
+import { radiusAdminRoutes } from './modules/auth/radius-admin.routes.js'
+import { AuthRateLimitService } from './modules/auth/auth-rate-limit.service.js'
 import { oidcConfigRoutes } from './modules/auth/oidc-config.routes.js'
 import { oidcAuthRoutes } from './modules/auth/oidc-auth.routes.js'
 import { externalIdentityAdminRoutes } from './modules/auth/external-identity-admin.routes.js'
@@ -484,6 +486,8 @@ async function buildApiApp(): Promise<FastifyInstance<RawServerDefault, Incoming
       await api.register(async (r) => bastionRoutes(r, container.bastionController), { prefix: '/bastions' })
       await api.register(async (r) => pemKeyRoutes(r,       container.pemKeyController),       { prefix: '/pem-keys' })
       await api.register(async (r) => integrationRoutes(r,  container.integrationController),   { prefix: '/integrations' })
+      await api.register(async (r) => radiusAdminRoutes(r, container.radiusConfiguration,
+        new AuthRateLimitService(redis, { windowSeconds: 60, ip: 20, tenant: 5, identity: 5, keySecret: env.JWT_SECRET })), { prefix: '/integrations/radius' })
       await api.register(async (r) => oidcConfigRoutes(r, container.oidcConfigController), { prefix: '/integrations/oidc' })
       await api.register(async (r) => externalIdentityAdminRoutes(r, container.externalIdentityAdminController), { prefix: '/integrations/oidc' })
       await api.register(async (r) => oidcGroupMappingRoutes(r, container.oidcGroupMappingController), { prefix: '/integrations/oidc' })

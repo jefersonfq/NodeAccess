@@ -79,7 +79,7 @@ export async function runCoverage({ root = projectRoot, base, execute = executeC
   // Native TS coverage is only meaningful with the built-in strip loader.
   delete childEnv.NODE_OPTIONS
   delete childEnv.NODEACCESS_NATIVE_TS_PROVENANCE
-  delete childEnv.NODEACCESS_TLS_COVERAGE; delete childEnv.NODEACCESS_TLS_COVERAGE_RUN_ID; delete childEnv.NODEACCESS_TLS_COVERAGE_OUTPUT
+  delete childEnv.NODEACCESS_RADIUS_COVERAGE; delete childEnv.NODEACCESS_TLS_COVERAGE; delete childEnv.NODEACCESS_TLS_COVERAGE_RUN_ID; delete childEnv.NODEACCESS_TLS_COVERAGE_OUTPUT
   const result = { schemaVersion: 1, startedAt, coverageSession, head, requestedBase: base ?? null, sourceFingerprint: fingerprint,
     status: 'failed', failures: [], newCoverage: { status: 'not_requested' }, collectors: {} }
   try {
@@ -99,11 +99,12 @@ export async function runCoverage({ root = projectRoot, base, execute = executeC
     const nodeTests = nodeTestFiles(root)
     if (!nodeTests.length) throw new Error('No Node test suites discovered')
     if (!nodeTests.includes('tools/network-access/tls-lab.test.mjs')) throw new Error('Required TLS laboratory test missing')
+    if (!nodeTests.includes('tools/radius/fullstack-lab.test.mjs')) throw new Error('Required RADIUS laboratory test missing')
     const labRunId = randomUUID(), labOutput = join(output, 'tls-lab.json')
     writeFileSync(join(output, 'node-test-input.json'), JSON.stringify({ runId: coverageSession, files: nodeTests }), { mode: 0o600 })
     const nodeExit = execute(root, ['--test', '--test-concurrency=2', '--test-reporter=spec', '--test-reporter-destination=stdout',
       '--test-reporter=' + join(root, 'tools/coverage/node-reporter.mjs'), '--test-reporter-destination=' + join(output, 'node-tests.json'), ...nodeTests],
-      { ...nativeEnv, NODEACCESS_TLS_COVERAGE: 'true',
+      { ...nativeEnv, NODEACCESS_TLS_COVERAGE: 'true', NODEACCESS_RADIUS_COVERAGE: 'true',
         NODEACCESS_TLS_COVERAGE_RUN_ID: labRunId, NODEACCESS_TLS_COVERAGE_OUTPUT: labOutput }, join(output, 'node.log'))
     const nodeDiagnostic = readNodeDiagnostic(root, coverageSession, nodeTests)
     result.collectors.node = { exitCode: nodeExit, testFiles: nodeTests.length, diagnostic: nodeDiagnostic }
