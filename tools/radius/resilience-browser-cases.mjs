@@ -1,76 +1,23 @@
-import { readFile, mkdir } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { createHmac, randomBytes } from 'node:crypto'
-import { isIPv4 } from 'node:net'
-import { fileURLToPath } from 'node:url'
-import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { root, ensure, prepareBrowserCase, launchBrowserCase, browserControls, recoveryLogin, closeBrowserCase } from './browser-case-helpers.mjs'
 
 const require = createRequire(new URL('../../apps/backend/package.json', import.meta.url))
-const { chromium } = require('playwright')
-const { PrismaClient } = require('@prisma/client')
-const Redis = require('ioredis')
 const speakeasy = require('speakeasy')
-const root = fileURLToPath(new URL('../../', import.meta.url))
 const checks = [], screenshots = []
-let stage = 'configuration', browser, db, redis, chromiumVersion, externalRequestsBlocked = 0
-function ensure(value) { if (!value) throw new Error('CHECK_FAILED') }
-function privateUrl(value, protocol) {
-  const url = new URL(value), [a, b] = url.hostname.split('.').map(Number)
-  ensure(url.protocol === protocol && isIPv4(url.hostname) && (a === 127 || a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168)))
-  return url
-}
+let stage = 'configuration'
+const resources = { externalRequestsBlocked: 0 }
 async function main() {
-  const file = process.env.RADIUS_FULLSTACK_CASES_FILE
-  ensure(file && path.dirname(path.resolve(file)) === path.resolve(tmpdir()) && path.resolve(tmpdir()).startsWith(path.join(root, '.tmp') + path.sep))
-  const c = JSON.parse(await readFile(file, 'utf8'))
-  ensure(privateUrl(c.browserUrl, 'http:').hostname === '127.0.0.1')
-  privateUrl(c.baseUrl, 'http:')
-  ensure(privateUrl(c.databaseUrl, 'mysql:').pathname.startsWith('/nodeaccess_radius_'))
-  const artifacts = path.resolve(c.browserArtifactsDir)
-  ensure(artifacts.startsWith(path.join(root, '.tmp') + path.sep))
-  await mkdir(artifacts, { recursive: true, mode: 0o700 })
-  db = new PrismaClient({ datasources: { db: { url: c.databaseUrl } }, log: [] })
-  ensure(/^radius-lab-[a-z0-9-]+$/.test(c.tenantSlug) && c.username.endsWith('@example.test') && c.recoveryEmail.endsWith('@example.test'))
-  ensure((await db.tenant.findUnique({ where: { id: c.tenantId } }))?.slug === c.tenantSlug)
-  const reset = await db.user.updateMany({ where: { tenantId: c.tenantId, id: c.userId, email: c.username },
-    data: { failedLoginAttempts: 0, lockedUntil: null } })
-  ensure(reset.count === 1)
-  privateUrl(c.redisUrl, 'redis:')
-  redis = new Redis(c.redisUrl, { password: c.redisPassword, lazyConnect: true, maxRetriesPerRequest: 1,
-    connectTimeout: 5000, retryStrategy: () => null })
-  redis.on('error', () => {})
-  await redis.connect()
-  for (const email of [c.username, c.recoveryEmail]) {
-    const identity = createHmac('sha256', c.jwtSecret).update(`nodeaccess:auth-rate:${c.tenantSlug}:${email.toLowerCase()}`).digest('hex').slice(0, 32)
-    await redis.del(`auth:rate:login:identity:${identity}`)
-  }
+  const { c, artifacts, db, redis } = await prepareBrowserCase(resources)
   await db.integration.deleteMany({where:{tenantId:c.tenantId,provider:'radius'}})
   await db.tenantAuthPolicy.update({where:{tenantId:c.tenantId},data:{localLoginEnabled:false}})
   for(const [dimension,value] of [['tenant',String(c.tenantId)],['identity',c.tenantId+':'+c.recoveryId]]){
     const digest=createHmac('sha256',c.jwtSecret).update('nodeaccess:auth-rate:'+value).digest('hex').slice(0,32)
     await redis.del('auth:rate:radius_test:'+dimension+':'+digest)
   }
-  browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH || undefined })
-  chromiumVersion = browser.version()
-  const context = await browser.newContext({ viewport: { width: 1365, height: 1000 }, locale: 'pt-BR', serviceWorkers: 'block' })
-  await context.route('**/*', route => {
-    if (new URL(route.request().url()).origin === new URL(c.browserUrl).origin) return route.continue()
-    externalRequestsBlocked++; return route.abort()
-  })
-  await context.addInitScript(() => localStorage.setItem('nodeaccess_locale', 'pt-BR'))
-  const page = await context.newPage(); page.setDefaultTimeout(20000)
-  let pageErrors = 0
-  page.on('pageerror', () => { pageErrors++ })
-  const response = (suffix, method = 'POST') => page.waitForResponse(r => new URL(r.url()).pathname === `/api/v1/${suffix}` && r.request().method() === method)
-  const labels = { address: 'Endereço IPv4 privado', port: 'Porta do servidor', timeout: 'Tempo limite (ms)', secret: 'Segredo compartilhado', 'test-username': 'Usuário RADIUS de teste', 'test-password': 'Senha de teste' }
-  const input = name => page.getByLabel(labels[name], { exact: true })
-  const api = async (suffix, body, token) => {
-    const r = await fetch(`${c.baseUrl}/api/v1/${suffix}`, { method: body === undefined ? 'GET' : 'POST',
-      headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }), signal: AbortSignal.timeout(15000) })
-    return { status: r.status, body: await r.json() }
-  }
+  const { context, page, pageErrors } = await launchBrowserCase(c, resources)
+  const { response, input, api, save } = browserControls(c, page)
   async function capture(name) {
     await page.waitForFunction(() => document.querySelectorAll('.n-message').length === 0)
     const target = page.getByTestId('radius-integration-card')
@@ -89,23 +36,9 @@ async function main() {
     }
     screenshots.push(path.relative(root, destination))
   }
-  async function save(confirm = false) {
-    const pending = response('integrations/radius', 'PUT')
-    await page.getByTestId('radius-integration-card').getByRole('button', { name: 'Salvar configuração', exact: true }).click()
-    if (confirm) await page.getByRole('button', { name: 'Confirmar e salvar', exact: true }).click()
-    const result = await pending; ensure(result.status() === 200)
-    return result.json()
-  }
   stage = 'recovery-login'
-  await page.goto(`${c.browserUrl}/auth/login`)
-  await page.locator('input').first().fill(c.recoveryEmail)
-  let pending = response('auth/lookup-tenant'); await page.locator('button[type="submit"]').click(); ensure((await pending).status() === 200)
-  await page.locator('input[type="password"]').fill(c.recoveryPassword)
-  pending = response('auth/login'); await page.locator('button[type="submit"]').click(); ensure((await pending).status() === 200)
-  await page.waitForURL(url => url.pathname === '/auth/verify-totp')
-  pending = response('auth/verify-totp')
-  await page.locator('input[inputmode="numeric"]').fill(speakeasy.totp({ secret: c.recoveryTotpSecret, encoding: 'base32' }))
-  ensure((await pending).status() === 200); await page.waitForURL(url => url.pathname === '/hosts')
+  await recoveryLogin(c, page, response)
+  let pending
 
   stage='configure-tls'
   pending=response('integrations/radius','GET');await page.goto(c.browserUrl+'/admin/integrations')
@@ -147,7 +80,7 @@ async function main() {
   stage='reconfigure-after-recovery'
   await field('Transporte').selectOption('udp');await input('address').fill(c.radiusAddress);await input('port').fill(String(c.radiusPort));await input('secret').fill(c.radiusSecret);await save();await diagnose(c.password,'accepted');await rejected()
   await field('Habilitar login RADIUS').click();ensure((await save(true)).enabled);await login();checks.push('recovery-disabled-save-holds-login-until-activation')
-  ensure(pageErrors === 0); checks.push('admin-no-uncaught-page-errors')
+  ensure(pageErrors() === 0); checks.push('admin-no-uncaught-page-errors')
   await context.close()
 }
 let report, deadline
@@ -155,8 +88,8 @@ try {
   await Promise.race([main(), new Promise((_, reject) => { deadline = setTimeout(() => reject(new Error('DEADLINE')), 180000) })])
   report = { passed: true, checks, screenshots }
 } catch { report = { passed: false, failure: stage, checks, screenshots }; process.exitCode = 1 }
-finally { clearTimeout(deadline); await browser?.close().catch(() => {}); await db?.$disconnect().catch(() => {}); redis?.disconnect() }
-report.browserClosed = !browser || !browser.isConnected()
-report.chromiumVersion = chromiumVersion; report.externalRequestsBlocked = externalRequestsBlocked
+finally { clearTimeout(deadline); await closeBrowserCase(resources) }
+report.browserClosed = !resources.browser || !resources.browser.isConnected()
+report.chromiumVersion = resources.chromiumVersion; report.externalRequestsBlocked = resources.externalRequestsBlocked
 report.workspaceTemporaryDirectory = stage !== 'configuration'
 process.stdout.write(JSON.stringify(report) + '\n')

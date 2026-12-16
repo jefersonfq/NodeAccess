@@ -1,5 +1,5 @@
-# Rebuild the same CLI release with the patched Go runtime (GO-2026-6859).
-FROM golang:1.26.11-alpine3.24@sha256:ae52b5bc6ed045a9ed26ab03dc19327a802a9cc9aa8b27ed57f5c6b60579b0bb AS docker-cli
+# Rebuild the same CLI release with the patched Go runtime (GO-2026-7051, GO-2026-7037, GO-2026-7039).
+FROM golang:1.26.12-alpine3.24@sha256:331a6c8bb44067c328e5bf9b1dece056b1583432ece8f14fd160166c12fc98ef AS docker-cli
 ADD --checksum=sha256:e3b1fab5e2ee2d6b63b8ce0e8bbd08d6f54c0537c470332f2c345ab997233409 https://codeload.github.com/docker/cli/tar.gz/refs/tags/v29.9.2 /tmp/docker-cli.tar.gz
 WORKDIR /go/src/github.com/docker/cli
 RUN tar -xzf /tmp/docker-cli.tar.gz --strip-components=1 && rm /tmp/docker-cli.tar.gz

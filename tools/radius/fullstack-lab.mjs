@@ -5,6 +5,7 @@ import { mkdir, mkdtemp, writeFile, readFile, rm, readdir } from 'node:fs/promis
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 import { runRadiusLab } from './lab.mjs'
+import { prepareFullstackImages } from './fullstack-images.mjs'
 import { startBrowserServer } from './browser-server.mjs'
 const { resolveExecutable } = createRequire(import.meta.url)('../shared/trusted-executable.cjs')
 
@@ -13,11 +14,10 @@ const root = fileURLToPath(new URL('../../', import.meta.url))
 const images = Object.freeze({
   mysql: 'mysql@sha256:6ea90827b1100f8f2ae306a539f86d2c264a26ed435a2a9f75551dd5c3aeb242',
   redis: 'redis@sha256:b51665e66f00759be7c3152ad5ac3c66fb2f619c13ef62dea7cc1f9914524635',
-  runtime: 'sha256:f79b855e5d9d0d7e90f844a854e0edc44104ef26570abbc17acd18ed7646d6a1',
 })
 const label = 'nodeaccess.radius-fullstack'
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms))
-const hostEnv = { PATH: process.env.PATH, HOME: process.env.HOME, LANG: 'C.UTF-8', NODE_ENV: 'test', ...(process.env.NODE_V8_COVERAGE ? { NODE_V8_COVERAGE: process.env.NODE_V8_COVERAGE } : {}) }
+const hostEnv = { PATH: process.env.PATH, HOME: process.env.HOME, LANG: 'C.UTF-8', NODE_ENV: 'test', ...(process.env.DOCKER_CONFIG ? { DOCKER_CONFIG: process.env.DOCKER_CONFIG } : {}), ...(process.env.NODE_V8_COVERAGE ? { NODE_V8_COVERAGE: process.env.NODE_V8_COVERAGE } : {}) }
 function command(file, args, env = hostEnv, timeout = 30_000) {
   return new Promise(resolve => {
     const child = spawn(file, args, { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], detached: true })
@@ -30,7 +30,7 @@ function command(file, args, env = hostEnv, timeout = 30_000) {
     child.on('close', code => { clearTimeout(timer); resolve({ code: failed ? -1 : code, stdout, stderr }) })
   })
 }
-const docker = args => command(resolveExecutable('docker', { cwd: root }), ['--host', 'unix:///var/run/docker.sock', ...args])
+const docker = (args, timeout = 30_000) => command(resolveExecutable('docker', { cwd: root }), ['--host', 'unix:///var/run/docker.sock', ...args], hostEnv, timeout)
 function result(value, category) { if (value.code !== 0) throw new Error(category); return value.stdout.trim() }
 export async function runFullstackLab({ enabled = false, browser = false, phase = 'all', resilience = false } = {}) {
   if (!enabled) throw new Error('RADIUS_FULLSTACK_OPT_IN_REQUIRED')
@@ -68,8 +68,8 @@ export async function runFullstackLab({ enabled = false, browser = false, phase 
   try {
     report.baseSha = result(await command(resolveExecutable('git', { cwd: root }), ['rev-parse', 'HEAD']), 'GIT_HEAD_FAILED')
     report.branch = result(await command(resolveExecutable('git', { cwd: root }), ['branch', '--show-current']), 'GIT_BRANCH_FAILED')
-    for (const relative of ['tools/radius/lab.mjs', 'tools/radius/fullstack-lab.mjs', 'tools/radius/fullstack-cases.mjs', 'tools/radius/browser-server.mjs',
-      ...(browser ? ['tools/radius/browser-cases.mjs', 'tools/radius/admin-browser-cases.mjs', 'docs/security/controls-catalog.json',
+    for (const relative of ['tools/radius/fullstack-images.mjs', 'docker/backend.Dockerfile', 'tools/radius/lab.mjs', 'tools/radius/fullstack-lab.mjs', 'tools/radius/fullstack-cases.mjs', 'tools/radius/browser-server.mjs',
+      ...(browser ? ['tools/radius/browser-case-helpers.mjs', 'tools/radius/browser-cases.mjs', 'tools/radius/admin-browser-cases.mjs', 'docs/security/controls-catalog.json',
         'apps/frontend/src/components/integrations/RadiusIntegrationCard.vue'] : []),
       ...(resilience ? ['tools/radius/tls-fixture.mjs', 'tools/radius/tls-lab.mjs', 'tools/radius/resilience-browser-cases.mjs'] : []),
       'apps/backend/src/server.ts', 'apps/backend/src/container.ts', 'apps/backend/src/config/env.ts', 'package-lock.json',
@@ -95,9 +95,9 @@ export async function runFullstackLab({ enabled = false, browser = false, phase 
       }
       await hashBuild('apps/frontend/dist'); report.frontendBuild = { count, sha256: buildHash.digest('hex') }
     }
-    for (const image of Object.values(images)) result(await docker(['image', 'inspect', image]), 'IMAGE_NOT_AVAILABLE')
     await mkdir(path.join(root, '.tmp'), { recursive: true })
     privateDir = await mkdtemp(path.join(root, '.tmp/radius-fullstack-private-'))
+    report.images = await prepareFullstackImages({ execute: docker, directory: privateDir, dependencies: images })
     const privateFile = async (name, content) => { const file = path.join(privateDir, name); await writeFile(file, content, { mode: 0o600 }); return file }
     const emptyEnv = await privateFile('empty.env', '')
     const mysqlPassword = secret(), redisPassword = secret(), jwtSecret = secret()
@@ -166,7 +166,7 @@ export async function runFullstackLab({ enabled = false, browser = false, phase 
           const address = await start(name, credentials.network, ['--memory', '1g', '--cpus', '1', '--read-only', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges',
             '--user', `${process.getuid()}:${process.getgid()}`, '--tmpfs', `/run/radius-app:rw,noexec,nosuid,nodev,size=128m,mode=0700,uid=${process.getuid()},gid=${process.getgid()}`, ...mounts,
             '--mount', `type=bind,src=${radiusConfig},dst=/lab/radius.json,readonly`, '--mount', `type=bind,src=${emptyEnv},dst=/lab/empty.env,readonly`,
-            '--env-file', apiEnv, '-w', '/candidate', '--entrypoint', 'node', images.runtime,
+            '--env-file', apiEnv, '-w', '/candidate', '--entrypoint', 'node', report.images.runtime,
             '--import', 'tsx', 'apps/backend/src/server.ts'])
           config.baseUrl = `http://${address}:3000`; await writeFile(configFile, JSON.stringify(config), { mode: 0o600 })
           let healthy = false

@@ -2,7 +2,7 @@
 change_id: NA-0223
 title: Login no NodeAccess via servidor RADIUS existente
 type: feature
-status: ready-for-homologation
+status: ready-for-tests
 created_at: 2026-12-14T18:14:39-03:00
 base_branch: master
 base_sha: 888474f73ca0e9010fd7697834d71caef47f6ff9
@@ -14,6 +14,25 @@ issue: null
 ---
 
 # NA-0223 — Login via RADIUS
+
+## Estado da integração em 2026-12-16
+
+**PR115 aberta; correções focais concluídas, CI/Sonar final pendentes.**
+O candidato publicado `014224507977eb6224c679904a74342eb17052a9` teve quinze checks
+PASS e dois FAIL (`sonar-real` e `upgrade-restore`); essas falhas permanecem históricas.
+Go1.26.12/DockerCLI29.9.2, provisionamento portátil e helpers compartilhados corrigidos.
+Laboratório completo V8: **3 PASS/0 FAIL/0 SKIP, 678223,539 ms**, fontes estáveis,
+fullstack e TLS com cleanup confirmado. A tentativa anterior CANCELLED/FAIL em
+908879,336 ms está preservada. Não se trata de novo gate integral aprovado.
+As duas renovações MySQL foram explicitamente aprovadas e aplicadas, sem ampliar
+validade; teste da política após aplicação:3 PASS/0 SKIP. Preflight Gitleaks91/91
+válido contra baseline97;202 hashes Sonar conferidos. Nenhuma exceção adicional.
+Estado: correções LOCAL_WIP prontas para testes do novo candidato; PR115 permanece
+aberta sobre o SHA anterior. Merge, CI/Sonar final e scan de imagens corrigidas pendentes.
+Homologação humana/PKI adiada por decisão do usuário, não executada; nenhum deploy.
+SFTP permanece frente separada com evidência própria, sem atribuição do gate RADIUS.
+Ver [consolidação das correções](ci-final-corrections-20261216.md) e
+[parecer independente condicional](final-integration-review-20261216.md).
 
 ## Contexto e situação anterior
 

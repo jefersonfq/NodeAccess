@@ -11,7 +11,10 @@ import { runFullstackLab } from './fullstack-lab.mjs'
 // invocations never provision containers. Independent run IDs/networks avoid
 // collisions with the network-access laboratory executed by the same collector.
 test('real RADIUS laboratory exercises source workers under V8 coverage', {
-  skip: process.env.NODEACCESS_RADIUS_COVERAGE !== 'true', timeout: 900_000,
+  // Includes fresh TypeScript/Vite builds, runtime-image provisioning and both
+  // real laboratories. The former 15-minute budget expired after successful
+  // browser/TLS checks; keep all assertions and bound the complete work to 30m.
+  skip: process.env.NODEACCESS_RADIUS_COVERAGE !== 'true', timeout: 1_800_000,
 }, async () => {
   const root = fileURLToPath(new URL('../../', import.meta.url))
   const environment = { ...process.env, NODEACCESS_RADIUS_TLS_LAB: 'true', VITE_APP_VERSION: 'dev-radius-coverage' }

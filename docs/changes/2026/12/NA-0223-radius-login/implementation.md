@@ -1,14 +1,22 @@
 # NA-0223 — Registro da implementação
 
 ## Resumo atual
-**PR115 aberta; correções de integração preparadas, novo CI pendente.**
-Usuário autorizou integrar antes da homologação humana e aprovou as51exceções exatas
-Gitleaks. Histórico local7145d9b47 aprovado permanece preservado; publicação5408610d9
-teve12checksPASS, quatroFAIL e Sonarcancelado após bloqueios. Não atribuir aprovação
-antiga ao candidato novo. Correções e focais em ci-integration-fixes-20261216.md.
-SFTPNA-0222 é candidato separado. Código ainda não integrado ao workspace master;
-sem merge ou deploy. Homologação e PKI do destino pendentes. Roadmap será consolidado
-uma vez ao concluir esta interação.
+**PR115 aberta; correções focais concluídas, CI/Sonar final pendentes.**
+O candidato publicado `014224507977eb6224c679904a74342eb17052a9` teve quinze checks
+PASS e dois FAIL (`sonar-real` e `upgrade-restore`); essas falhas permanecem históricas.
+Go1.26.12/DockerCLI29.9.2, provisionamento portátil e helpers compartilhados corrigidos.
+Laboratório completo V8: **3 PASS/0 FAIL/0 SKIP, 678223,539 ms**, fontes estáveis,
+fullstack e TLS com cleanup confirmado. A tentativa anterior CANCELLED/FAIL em
+908879,336 ms está preservada. Não se trata de novo gate integral aprovado.
+As duas renovações MySQL foram explicitamente aprovadas e aplicadas, sem ampliar
+validade; teste da política após aplicação:3 PASS/0 SKIP. Preflight Gitleaks91/91
+válido contra baseline97;202 hashes Sonar conferidos. Nenhuma exceção adicional.
+Estado: correções LOCAL_WIP prontas para testes do novo candidato; PR115 permanece
+aberta sobre o SHA anterior. Merge, CI/Sonar final e scan de imagens corrigidas pendentes.
+Homologação humana/PKI adiada por decisão do usuário, não executada; nenhum deploy.
+SFTP permanece frente separada com evidência própria, sem atribuição do gate RADIUS.
+Ver [consolidação das correções](ci-final-corrections-20261216.md) e
+[parecer independente condicional](final-integration-review-20261216.md).
 
 ## Pedido e objetivo
 Usuário autorizou seguir com provedor/configuração por tenant/MFA após laboratório.
@@ -454,3 +462,18 @@ fixtures limpas, dependências corrigidas e CDN com checksum/assinatura preserva
 Focais55backend/60UI/50políticas PASS e audit0; detalhes em ci-integration-fixes-20261216.md.
 Novo commit normal na branch publicada; novoSHA e todoschecksremotos pendentes.
 Sem mudança no WIPSFTPoriginal; candidato222 estáisolado com testes próprios.
+
+### 2026-12-16T11:07:30-03:00 — Correções CI consolidadas e laboratório focal concluído
+
+Usuário autorizou correções dos gates e aprovou duas renovações MySQL, aplicadas sem
+ampliar validade. Go1.26.12/build, provisionamento portátil e helpers compartilhados
+validados focalmente. Rodada V8 final3 PASS/0 SKIP em678223,539ms, fontes estáveis e
+cleanup completo; FAIL anterior por timeout908879,336ms preservado. Orçamento agregado
+15→30min, workflow60min e assertions mantidos. PreflightGitleaks91/91baseline97 e202
+hashesSonar válidos; políticaMySQL após aplicação3 PASS/0 SKIP.
+
+[Registro consolidado](ci-final-corrections-20261216.md) preserva causas, decisões,
+falhas, resultados, revisão condicional e caminhos de evidências desde09:36:58.
+CI0142245 continua histórico15 PASS/2 FAIL; novo CI/Sonar/scan integral pendentes.
+Roadmap já consolidado anteriormente, sem nova escrita. Homologação humana adiada,
+nenhum deploy/merge. Próximo passo: commit autorizado do candidato e gates do SHA final.
