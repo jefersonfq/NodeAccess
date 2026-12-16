@@ -1,12 +1,14 @@
 import { createRequire } from 'node:module'
 import { randomBytes } from 'node:crypto'
 import path from 'node:path'
-import { root, ensure, prepareBrowserCase, launchBrowserCase, browserControls, recoveryLogin, closeBrowserCase } from './browser-case-helpers.mjs'
+import { root, ensure, prepareBrowserCase, launchBrowserCase, browserControls, recoveryLogin, closeBrowserCase, browserFailureCategory, safeHttpStatus } from './browser-case-helpers.mjs'
 
 const require = createRequire(new URL('../../apps/backend/package.json', import.meta.url))
 const speakeasy = require('speakeasy')
 const checks = [], screenshots = []
 let stage = 'configuration'
+let httpStatus
+function diagnose(nextStage, status) { stage = nextStage; httpStatus = safeHttpStatus(status) }
 const resources = { externalRequestsBlocked: 0 }
 async function main() {
   const { c, artifacts, db } = await prepareBrowserCase(resources)
@@ -69,11 +71,18 @@ async function main() {
   ensure(session.status === 200 && session.body.refreshToken)
   ensure((await api('integrations/radius', undefined, session.body.accessToken)).status === 403)
   checks.push('admin-db-config-real-radius-mfa-nonadmin-forbidden')
-  stage = 'disable'
-  await page.getByLabel('Habilitar login RADIUS', { exact: true }).click(); ensure(!(await save(true)).enabled)
+  diagnose('disable-toggle')
+  await page.getByLabel('Habilitar login RADIUS', { exact: true }).click()
+  diagnose('disable-save')
+  ensure(!(await save(true, (step, status) => diagnose(`disable-save-${step}`, status))).enabled)
+  diagnose('disable-policy')
   const policy = await db.tenantAuthPolicy.findUnique({ where: { tenantId: c.tenantId } }); ensure(policy.localLoginEnabled === false)
-  ensure((await api('auth/refresh', { refreshToken: session.body.refreshToken })).status === 401)
-  pending = response('integrations/radius', 'GET'); await page.reload(); ensure((await pending).status() === 200)
+  diagnose('disable-refresh')
+  const refreshed = await api('auth/refresh', { refreshToken: session.body.refreshToken })
+  diagnose('disable-refresh', refreshed.status); ensure(refreshed.status === 401)
+  diagnose('disable-reload')
+  pending = response('integrations/radius', 'GET'); await page.reload()
+  const reloaded = await pending; diagnose('disable-reload', reloaded.status()); ensure(reloaded.status() === 200)
   checks.push('admin-disable-revokes-user-refresh-preserves-recovery-and-policy')
   ensure(pageErrors() === 0); checks.push('admin-no-uncaught-page-errors')
   await context.close()
@@ -82,7 +91,7 @@ let report, deadline
 try {
   await Promise.race([main(), new Promise((_, reject) => { deadline = setTimeout(() => reject(new Error('DEADLINE')), 150000) })])
   report = { passed: true, checks, screenshots }
-} catch { report = { passed: false, failure: stage, checks, screenshots }; process.exitCode = 1 }
+} catch (error) { report = { passed: false, failure: stage, errorCategory: browserFailureCategory(error), ...(httpStatus === undefined ? {} : { httpStatus }), checks, screenshots }; process.exitCode = 1 }
 finally { clearTimeout(deadline); await closeBrowserCase(resources) }
 report.browserClosed = !resources.browser || !resources.browser.isConnected()
 report.chromiumVersion = resources.chromiumVersion; report.externalRequestsBlocked = resources.externalRequestsBlocked

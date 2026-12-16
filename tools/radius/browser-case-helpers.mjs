@@ -13,6 +13,16 @@ const Redis = require('ioredis')
 const speakeasy = require('speakeasy')
 export const root = fileURLToPath(new URL('../../', import.meta.url))
 export function ensure(value) { if (!value) throw new Error('CHECK_FAILED') }
+export function browserFailureCategory(error) {
+  if (error?.message === 'CHECK_FAILED') return 'ASSERTION_FAILED'
+  if (error?.message === 'DEADLINE') return 'CASE_DEADLINE'
+  if (error?.name === 'TimeoutError') return 'OPERATION_TIMEOUT'
+  if (error?.name === 'AbortError') return 'OPERATION_ABORTED'
+  return 'BROWSER_OPERATION_FAILED'
+}
+export function safeHttpStatus(status) {
+  return Number.isInteger(status) && status >= 100 && status <= 599 ? status : undefined
+}
 function privateUrl(value, protocol) {
   const url = new URL(value), [a, b] = url.hostname.split('.').map(Number)
   ensure(url.protocol === protocol && isIPv4(url.hostname) && (a === 127 || a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168)))
@@ -72,11 +82,13 @@ export function browserControls(c, page) {
       ...(body === undefined ? {} : { body: JSON.stringify(body) }), signal: AbortSignal.timeout(15000) })
     return { status: r.status, body: await r.json() }
   }
-  async function save(confirm = false) {
+  async function save(confirm = false, diagnose = () => {}) {
     const pending = response('integrations/radius', 'PUT')
+    diagnose('click')
     await page.getByTestId('radius-integration-card').getByRole('button', { name: 'Salvar configuração', exact: true }).click()
-    if (confirm) await page.getByRole('button', { name: 'Confirmar e salvar', exact: true }).click()
-    const result = await pending; ensure(result.status() === 200)
+    if (confirm) { diagnose('confirm'); await page.getByRole('button', { name: 'Confirmar e salvar', exact: true }).click() }
+    diagnose('put')
+    const result = await pending; diagnose('put', safeHttpStatus(result.status())); ensure(result.status() === 200)
     return result.json()
   }
   return { response, input, api, save }

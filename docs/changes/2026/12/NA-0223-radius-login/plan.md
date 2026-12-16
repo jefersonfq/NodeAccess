@@ -17,22 +17,24 @@ issue: null
 
 ## Estado da integração em 2026-12-16
 
-**PR115 no candidato 58fbb94d1: gate local PASS, CI remoto FAIL na coleta de cobertura.**
-CI:16 checks PASS,1 SKIP previsto e sonar-real FAIL. A coleta encerrou em20min+0,107s,
-sem LCOV/summary finais; o scanner não iniciou. O executor possuía limite agregado de
-20min e descartava a indicação de timeout. Não há falha de teste específica identificada
-no artefato. A cobertura local aprovada desse SHA durou34min00,868s com1worker.
-Correção necessária: apenas a coleta recebe40min; outros comandos mantêm20min,
-workflow60min e timeouts internos/asserções/regras/thresholds inalterados. Timeout
-passa a ser explícito como CI_COVERAGE_TIMEOUT.31 testes focais PASS, incluindo
-processo real com prazo curto, status de saída preservado, diagnóstico e cleanup.
-Novo candidato exige CI/Sonar próprios; resultados anteriores ficam históricos.
-As51exceções Gitleaks e2renovações MySQL aprovadas não mudam. SFTP permanece
-separado e depende do merge RADIUS. MERGED/MASTER_SYNCED pendentes; homologação
-humana/PKI adiada pelo usuário, nenhum deploy.
-Ver [revisão CI58fb](ci-58fbb94d-review-20261216.md),
-[gate local58fb](local-final-review-58fbb94d-20261216.md) e
-[revisão do prazo agregado](ci-coverage-budget-review-20261216.md).
+**Diagnóstico dos harnesses consolidado; focais PASS, novo gate integral pendente.**
+O candidato BCC teve CI aprovado (17 PASS/1 SKIP), mas gate local FAIL por um
+cenário Vault e pela fase administrativa RADIUS. Scanner/gate Sonar e 18 harnesses
+browser passaram; isso não anula as falhas dos coletores Vitest/Node.
+A causa original não foi estabelecida nem reproduzida isoladamente. A alteração
+atual acrescenta somente diagnóstico sanitizado: cenário/etapa, estados booleanos,
+categorias permitidas de erros e status HTTP, sem corpos, tokens, URLs ou mensagens
+arbitrárias. Nenhum código de produto, assertion ou prazo de operação foi alterado;
+sem retry ou warmup adicional. Diagnóstico não é apresentado como correção causal.
+Focais: Vault 3 PASS/19 cenários, 165,054 s; RADIUS admin 8 checks PASS, 211,3 s;
+cleanup confirmado e fontes estáveis. Cinco testes de sanitização PASS. Revisão
+independente permite consolidar e executar o gate completo instrumentado.
+Novo candidato exige validação integral própria; manter os FAIL históricos. Os
+limites de concorrência local1/CI4 e coletaCI40min permanecem. Homologação humana
+adiada pelo usuário; MERGED/MASTER_SYNCED pendentes, nenhum deploy. SFTP permanece
+separado, aguardando integração RADIUS e gates próprios.
+Ver [revisão dos diagnósticos](local-browser-diagnostics-review-20261216.md) e
+[CI BCC](ci-bcc694340-review-20261216.md).
 
 ## Contexto e situação anterior
 
