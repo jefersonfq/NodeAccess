@@ -17,22 +17,22 @@ issue: null
 
 ## Estado da integração em 2026-12-16
 
-**PR115 aberta; correções focais concluídas, CI/Sonar final pendentes.**
-O candidato publicado `014224507977eb6224c679904a74342eb17052a9` teve quinze checks
-PASS e dois FAIL (`sonar-real` e `upgrade-restore`); essas falhas permanecem históricas.
-Go1.26.12/DockerCLI29.9.2, provisionamento portátil e helpers compartilhados corrigidos.
-Laboratório completo V8: **3 PASS/0 FAIL/0 SKIP, 678223,539 ms**, fontes estáveis,
-fullstack e TLS com cleanup confirmado. A tentativa anterior CANCELLED/FAIL em
-908879,336 ms está preservada. Não se trata de novo gate integral aprovado.
-As duas renovações MySQL foram explicitamente aprovadas e aplicadas, sem ampliar
-validade; teste da política após aplicação:3 PASS/0 SKIP. Preflight Gitleaks91/91
-válido contra baseline97;202 hashes Sonar conferidos. Nenhuma exceção adicional.
-Estado: correções LOCAL_WIP prontas para testes do novo candidato; PR115 permanece
-aberta sobre o SHA anterior. Merge, CI/Sonar final e scan de imagens corrigidas pendentes.
-Homologação humana/PKI adiada por decisão do usuário, não executada; nenhum deploy.
-SFTP permanece frente separada com evidência própria, sem atribuição do gate RADIUS.
-Ver [consolidação das correções](ci-final-corrections-20261216.md) e
-[parecer independente condicional](final-integration-review-20261216.md).
+**PR115 aberta; CI do candidato 6b2380c38 PASS, gate local FAIL por dois timeouts Vault.**
+CI: 17 checks PASS e publicação de release SKIP previsto. Gate local: scanner/gate
+Sonar OK, 202 revisões conferidas, Node 1228 PASS e 18 harnesses browser PASS;
+Vitest 5469 PASS, 2 FAIL, 206 SKIP. O gate integral continua reprovado.
+Os dois arquivos Vault passaram isoladamente com V8: 5/5 PASS, mesmos limites de
+15 segundos e fontes estáveis. A causa dos timeouts não foi comprovada.
+Correção necessária de tooling: NODEACCESS_TEST_MAX_WORKERS aceita somente 1–4;
+padrão 4 preservado, sem alterar testes, assertions, cobertura ou timeouts.
+Oito probes de configuração PASS; revisão independente GO condicionado ao novo gate.
+Novo gate local usará 1 worker; CI mantém 4. Resultados anteriores não aprovam o novo SHA.
+As duas renovações MySQL e as 51 exceções exatas Gitleaks aprovadas permanecem
+inalteradas. Preflight: 51 hashes aprovados e 202 hashes Sonar correspondem às fontes.
+MERGED e MASTER_SYNCED pendentes. Homologação humana/PKI adiada pelo usuário;
+nenhum deploy. SFTP segue em candidato separado.
+Ver [revisão dos timeouts](vault-timeout-review-20261216.md) e
+[revisão do CI anterior](ci-final-review-20261216.md).
 
 ## Contexto e situação anterior
 

@@ -4,6 +4,11 @@ import { sourcePatterns, nonSourcePatterns, globalThresholds, legacyServicePatte
 import { defineConfig } from 'vitest/config'
 import { resolve } from 'node:path'
 
+const requestedMaxWorkers = process.env.NODEACCESS_TEST_MAX_WORKERS ?? '4'
+if (!/^[1-4]$/.test(requestedMaxWorkers)) {
+  throw new Error('NODEACCESS_TEST_MAX_WORKERS must be an integer between 1 and 4.')
+}
+
 export default defineConfig({
   plugins: [vue()],
   resolve: {
@@ -17,8 +22,8 @@ export default defineConfig({
     globals: true,
     environment: 'node',
     // Bound contention with disposable DB/browser suites on CI and developer hosts.
-    // Keep individual timeouts unchanged so stalled operations still fail.
-    maxWorkers: 4,
+    // Developer hosts may opt into 1..4 workers; individual timeouts stay unchanged.
+    maxWorkers: Number(requestedMaxWorkers),
     // Unit suites import backend configuration; keep npm test self-contained.
     // Explicit environments remain available to opt-in integration suites.
     env: {
