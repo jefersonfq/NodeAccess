@@ -1,20 +1,14 @@
 # NA-0223 — Registro da implementação
 
 ## Resumo atual
-**COMMITTED — candidato 7145d9b47 validado localmente; integração à master autorizada antes da homologação humana.**
-RadSec/mTLS obrigatório em operação; UDP restrito ao laboratório sintético explícito.
-Vitest5471PASS/0FAIL/206SKIP, Node1225PASS/0FAIL/12SKIP e18harnesses browser PASS.
-Cobertura do diff87.7781%; Sonar new_coverage85,0%; gateOK,
-zero violações novas/inesperadas e hotspots pendentes. Sete achados FIXED; um MD5
-FALSE_POSITIVE contextual após revisão independente e enforcement TLS, sem supressão de regra.
-O validate:sonar original preserva FAIL por capability de revisão; suplemento separado
-aplicou somente MD5 com ator temporário desativado e nova análise real no mesmo SHA/LCOV:
-c2fcdfc8-21c1-4f40-8ba1-391220935984. Evidência sonar-final-validation-20261216.json.
-Base888474f73ca0e9010fd7697834d71caef47f6ff9; checkout testado limpo no worktree
-.tmp/NA-0223-radius-worktree. Código ainda não integrado ao workspace master.
-Na evidência 7145d9b47 ainda não havia push/PR/merge/publicação. Usuário agora autorizou integrar via PR/CI/merge antes da homologação; estado de entrega será atualizado após cada ação confirmada. Pendem homologação humana e PKI/operação do destino.
-Roadmap: atualização do resultado final da META049 fica para próxima escrita consolidada;
-a única escrita desta interação já registrou o candidato pré-gate, sem alterar outras frentes.
+**PR115 aberta; correções de integração preparadas, novo CI pendente.**
+Usuário autorizou integrar antes da homologação humana e aprovou as51exceções exatas
+Gitleaks. Histórico local7145d9b47 aprovado permanece preservado; publicação5408610d9
+teve12checksPASS, quatroFAIL e Sonarcancelado após bloqueios. Não atribuir aprovação
+antiga ao candidato novo. Correções e focais em ci-integration-fixes-20261216.md.
+SFTPNA-0222 é candidato separado. Código ainda não integrado ao workspace master;
+sem merge ou deploy. Homologação e PKI do destino pendentes. Roadmap será consolidado
+uma vez ao concluir esta interação.
 
 ## Pedido e objetivo
 Usuário autorizou seguir com provedor/configuração por tenant/MFA após laboratório.
@@ -451,3 +445,12 @@ Nenhum código, baseline ou schema alterado nesta etapa documental. Ran: valida�
 esquema documental em memória, com metadados sintéticos válidos para isolar o formato.
 Planned: revisão do implementador, correção dos metadados do commit e CI no novo SHA;
 não atribuir ao novo SHA a análise local anterior. Homologação humana permanece pendente.
+
+### 2026-12-16T09:10:21-03:00 — CI diagnosticado e aprovação Gitleaks recebida
+Usuário respondeu “Aprovar as51exceções exatas revisadas”. Aplicação conferiu baseline
+anterior, fontes atuais e delta exato48novas/3renovações, preservando46entradas anteriores.
+Parecer independente GO precommit; não constitui CI aprovado. Correções mínimas de
+fixtures limpas, dependências corrigidas e CDN com checksum/assinatura preservados.
+Focais55backend/60UI/50políticas PASS e audit0; detalhes em ci-integration-fixes-20261216.md.
+Novo commit normal na branch publicada; novoSHA e todoschecksremotos pendentes.
+Sem mudança no WIPSFTPoriginal; candidato222 estáisolado com testes próprios.

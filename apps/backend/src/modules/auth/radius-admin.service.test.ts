@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach, beforeAll, afterAll } from 'vitest'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import type { PrismaClient } from '@prisma/client'
 import type { LogRepository } from '../logs/log.repository.js'
@@ -16,6 +16,7 @@ const secret = 'synthetic-radius-secret-32-bytes!!'
 const dto = { enabled: true, address: '127.0.0.1', port: 1812, timeoutMs: 500, secret }
 let tlsDirectory: string, tlsMaterial: NonNullable<RadiusServerConfig['tls']>
 beforeAll(async () => {
+  await mkdir(resolve('.tmp'), { recursive: true, mode: 0o700 })
   tlsDirectory = await mkdtemp(resolve('.tmp/radius-admin-policy-'))
   const modulePath = resolve('tools/radius/tls-fixture.mjs')
   const fixture = await import(modulePath) as { createTlsFixture: (directory: string, subnet: string) => Promise<NonNullable<RadiusServerConfig['tls']>> }

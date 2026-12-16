@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process'
 import { createServer, type TLSSocket } from 'node:tls'
 import { createHash, createHmac } from 'node:crypto'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises'
 import path from 'node:path'
 import { beforeAll, afterAll, describe, it, expect, vi } from 'vitest'
 import { RadiusTlsClient, RadiusResilientClient } from './radius-resilient-client.js'
@@ -9,6 +9,7 @@ import { RadiusConfiguration } from './radius-config.js'
 import type { RadiusServerConfig } from './radius-config.js'
 let directory: string, tls: NonNullable<RadiusServerConfig['tls']>, cert: string, key: string
 beforeAll(async () => {
+  await mkdir(path.resolve('.tmp'), { recursive: true, mode: 0o700 })
   directory = await mkdtemp(path.resolve('.tmp/tls-unit-'))
   const modulePath = path.resolve('tools/radius/tls-fixture.mjs')
   const fixture = await import(modulePath) as { createTlsFixture: (dir: string, subnet: string) => Promise<NonNullable<RadiusServerConfig['tls']>> }

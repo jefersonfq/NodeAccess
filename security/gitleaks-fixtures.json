@@ -1,5 +1,5 @@
 {
-  "reviewedAt": "2026-11-03",
+  "reviewedAt": "2026-12-16",
   "policy": "Exceções exatas por regra, linha e hash integral. Mudança no arquivo exige nova revisão. Nenhum segredo armazenado aqui.",
   "findings": [
     {
@@ -199,20 +199,6 @@
       "reason": "Material público e descartável de teste/CI; não usar em produção; revalidado na NA-0069 após integração."
     },
     {
-      "path": "apps/frontend/src/locales/en.json",
-      "rule": "private-key",
-      "line": 1054,
-      "fileSha256": "14b2ab5c592d7e71252291bb6878dc014faa98a446bcfcda9378ca9ec51e14dd",
-      "reason": "NA-0179: exemplo textual de PEM com corpo literal de reticências, sem DER ou chave utilizável; marcador existente não foi alterado. Adição de traduções vaultDelivery e do nome do proprietário PEM mudou apenas o hash integral. Revisão independente confirmou material sintético; autorização restrita a regra, linha e hash. Revalidado na NA-0210 (2026-11-30, revisão independente): conteúdo marcado idêntico; linha deslocada +3 por novas chaves de usuário RDP. Revalidado individualmente na NA-0221 (2026-12-04): mesma ocorrência, linha e placeholders idênticos à base; somente traduções SFTP adicionadas no arquivo. Evidência: docs/changes/2026/12/NA-0221-sftp-transfers/security-fixture-review.md."
-    },
-    {
-      "path": "apps/frontend/src/locales/pt-BR.json",
-      "rule": "private-key",
-      "line": 1057,
-      "fileSha256": "23ed69d55ea7815a213ea27867d36bdab30d8cf88c4d7e761519e7566e377787",
-      "reason": "NA-0179: exemplo textual de PEM com corpo literal de reticências, sem DER ou chave utilizável; marcador existente não foi alterado. Adição de traduções vaultDelivery e do nome do proprietário PEM mudou apenas o hash integral. Revisão independente confirmou material sintético; autorização restrita a regra, linha e hash. Revalidado na NA-0210 (2026-11-30, revisão independente): conteúdo marcado idêntico; linha deslocada +3 por novas chaves de usuário RDP. Revalidado individualmente na NA-0221 (2026-12-04): mesma ocorrência, linha e placeholders idênticos à base; somente traduções SFTP adicionadas no arquivo. Evidência: docs/changes/2026/12/NA-0221-sftp-transfers/security-fixture-review.md."
-    },
-    {
       "path": "docs/DEPLOY-kubernetes-oidc-lite.md",
       "rule": "generic-api-key",
       "line": 59,
@@ -339,11 +325,361 @@
       "reason": "NA-0178: atribuições de nomes de variáveis, sem segredo literal. signing_key e encryption_key são geradas em runtime por secrets.token_hex(32) para containers descartáveis em loopback; logs sanitizados e limpeza finally. Revisão independente confirmou falso positivo sintático; autorização restrita a regra, linha e hash."
     },
     {
+      "path": "apps/backend/src/modules/auth/radius-client.test.ts",
+      "rule": "generic-api-key",
+      "line": 6,
+      "fileSha256": "f3001d0be6cf8f03b5d37be9b67343b6acf459a14cc57f372b7edda2747a43c7",
+      "reason": "NA-0223: Fixture pública sintética usada somente pelo teste RADIUS local; não autentica serviço externo nem deve configurar produção."
+    },
+    {
+      "path": "apps/backend/src/modules/auth/radius-login.live.test.ts",
+      "rule": "generic-api-key",
+      "line": 13,
+      "fileSha256": "1106e05ad8e609001fc927d4482cf8c95fad08801dd2572c8fde13f10774203e",
+      "reason": "NA-0223: Fixture pública sintética usada somente pelo teste RADIUS local; não autentica serviço externo nem deve configurar produção."
+    },
+    {
+      "path": "apps/backend/src/modules/auth/tenant-auth-policy.radius.test.ts",
+      "rule": "generic-api-key",
+      "line": 5,
+      "fileSha256": "dabe3f3c257b1949639e3f2196eeb1a556ec192d2756bf2843296ff809ba463d",
+      "reason": "NA-0223: Fixture pública sintética usada somente pelo teste RADIUS local; não autentica serviço externo nem deve configurar produção."
+    },
+    {
+      "path": "apps/frontend/src/locales/en.json",
+      "rule": "private-key",
+      "line": 1054,
+      "fileSha256": "7f7231fcd608b8493276000cc3786ee67d6c9b48d8545deeb777553bd1fbeb1a",
+      "reason": "NA-0223: Texto de ajuda da interface com delimitadores PEM e reticências; não contém corpo de chave privada. Renovação restrita ao novo hash integral."
+    },
+    {
+      "path": "apps/frontend/src/locales/pt-BR.json",
+      "rule": "private-key",
+      "line": 1057,
+      "fileSha256": "78c4d7369d048548c209cfd9e97e7bd305208c1c6f4928b5ec7ddd3dd71b2f7e",
+      "reason": "NA-0223: Texto de ajuda da interface com delimitadores PEM e reticências; não contém corpo de chave privada. Renovação restrita ao novo hash integral."
+    },
+    {
+      "path": "docs/changes/2026/12/NA-0223-radius-login/admin-validation.json",
+      "rule": "generic-api-key",
+      "line": 29,
+      "fileSha256": "57b76c6b98f57cc3ba0b3dcb2f11350490248823585c08c1750d7eb0724f248f",
+      "reason": "NA-0223: Digest SHA-256 de fonte ou captura em evidência histórica; dado de integridade público, não segredo. Preservar o valor histórico e seu contexto."
+    },
+    {
+      "path": "docs/changes/2026/12/NA-0223-radius-login/admin-validation.json",
+      "rule": "generic-api-key",
+      "line": 33,
+      "fileSha256": "57b76c6b98f57cc3ba0b3dcb2f11350490248823585c08c1750d7eb0724f248f",
+      "reason": "NA-0223: Digest SHA-256 de fonte ou captura em evidência histórica; dado de integridade público, não segredo. Preservar o valor histórico e seu contexto."
+    },
+    {
+      "path": "docs/changes/2026/12/NA-0223-radius-login/admin-validation.json",
+      "rule": "generic-api-key",
+      "line": 246,
+      "fileSha256": "57b76c6b98f57cc3ba0b3dcb2f11350490248823585c08c1750d7eb0724f248f",
+      "reason": "NA-0223: Digest SHA-256 de fonte ou captura em evidência histórica; dado de integridade público, não segredo. Preservar o valor histórico e seu contexto."
+    },
+    {
+      "path": "docs/changes/2026/12/NA-0223-radius-login/admin-validation.json",
+      "rule": "generic-api-key",
+      "line": 250,
+      "fileSha256": "57b76c6b98f57cc3ba0b3dcb2f11350490248823585c08c1750d7eb0724f248f",
+      "reason": "NA-0223: Digest SHA-256 de fonte ou captura em evidência histórica; dado de integridade público, não segredo. Preservar o valor histórico e seu contexto."
+    },
+    {
+      "path": "docs/changes/2026/12/NA-0223-radius-login/browser-validation.json",
+      "rule": "generic-api-key",
+      "line": 26,
+      "fileSha256": "39bc7cd88569e33a17fdef558067b239bb7841e3a9a2496d604000b74d30cd66",
+      "reason": "NA-0223: Digest SHA-256 de fonte ou captura em evidência histórica; dado de integridade público, não segredo. Preservar o valor histórico e seu contexto."
+    },
+    {
+      "path": "docs/changes/2026/12/NA-0223-radius-login/browser-validation.json",
+      "rule": "generic-api-key",
+      "line": 30,
+      "fileSha256": "39bc7cd88569e33a17fdef558067b239bb7841e3a9a2496d604000b74d30cd66",
+      "reason": "NA-0223: Digest SHA-256 de fonte ou captura em evidência histórica; dado de integridade público, não segredo. Preservar o valor histórico e seu contexto."
+    },
+    {
+      "path": "docs/changes/2026/12/NA-0223-radius-login/browser-validation.json",
+      "rule": "generic-api-key",
+      "line": 160,
+      "fileSha256": "39bc7cd88569e33a17fdef558067b239bb7841e3a9a2496d604000b74d30cd66",
+      "reason": "NA-0223: Digest SHA-256 de fonte ou captura em evidência histórica; dado de integridade público, não segredo. Preservar o valor histórico e seu contexto."
+    },
+    {
+      "path": "docs/changes/2026/12/NA-0223-radius-login/browser-validation.json",
+      "rule": "generic-api-key",
+      "line": 163,
+      "fileSha256": "39bc7cd88569e33a17fdef558067b239bb7841e3a9a2496d604000b74d30cd66",
+      "reason": "NA-0223: Digest SHA-256 de fonte ou captura em evidência histórica; dado de integridade público, não segredo. Preservar o valor histórico e seu contexto."
+    },
+    {
+      "path": "docs/changes/2026/12/NA-0223-radius-login/browser-validation.json",
+      "rule": "generic-api-key",
+      "line": 167,
+      "fileSha256": "39bc7cd88569e33a17fdef558067b239bb7841e3a9a2496d604000b74d30cd66",
+      "reason": "NA-0223: Digest SHA-256 de fonte ou captura em evidência histórica; dado de integridade público, não segredo. Preservar o valor histórico e seu contexto."
+    },
+    {
+      "path": "docs/changes/2026/12/NA-0223-radius-login/fullstack-validation.json",
+      "rule": "generic-api-key",
+      "line": 23,
+      "fileSha256": "30dc86c5718ba6d5d4633ab2d6f5574dc47ca41049277a1904bc3fb0faeb3aa0",
+      "reason": "NA-0223: Digest SHA-256 de fonte ou captura em evidência histórica; dado de integridade público, não segredo. Preservar o valor histórico e seu contexto."
+    },
+    {
+      "path": "docs/changes/2026/12/NA-0223-radius-login/fullstack-validation.json",
+      "rule": "generic-api-key",
+      "line": 27,
+      "fileSha256": "30dc86c5718ba6d5d4633ab2d6f5574dc47ca41049277a1904bc3fb0faeb3aa0",
+      "reason": "NA-0223: Digest SHA-256 de fonte ou captura em evidência histórica; dado de integridade público, não segredo. Preservar o valor histórico e seu contexto."
+    },
+    {
+      "path": "docs/changes/2026/12/NA-0223-radius-login/integration-validation.json",
+      "rule": "generic-api-key",
+      "line": 12,
+      "fileSha256": "57674a4302c09a4bed6fe6f88726a3d2d99a237f27c65d44e38f5a5b19ddf1d2",
+      "reason": "NA-0223: Digest SHA-256 de fonte ou captura em evidência histórica; dado de integridade público, não segredo. Preservar o valor histórico e seu contexto."
+    },
+    {
+      "path": "docs/changes/2026/12/NA-0223-radius-login/integration-validation.json",
+      "rule": "generic-api-key",
+      "line": 22,
+      "fileSha256": "57674a4302c09a4bed6fe6f88726a3d2d99a237f27c65d44e38f5a5b19ddf1d2",
+      "reason": "NA-0223: Digest SHA-256 de fonte ou captura em evidência histórica; dado de integridade público, não segredo. Preservar o valor histórico e seu contexto."
+    },
+    {
+      "path": "docs/changes/2026/12/NA-0223-radius-login/logout-validation.json",
+      "rule": "generic-api-key",
+      "line": 26,
+      "fileSha256": "eccf5f2b35816653696feee9059ae121810f88ceb71aa4c7d0e8faf17364d32e",
+      "reason": "NA-0223: Digest SHA-256 de fonte ou captura em evidência histórica; dado de integridade público, não segredo. Preservar o valor histórico e seu contexto."
+    },
+    {
+      "path": "docs/changes/2026/12/NA-0223-radius-login/logout-validation.json",
+      "rule": "generic-api-key",
+      "line": 30,
+      "fileSha256": "eccf5f2b35816653696feee9059ae121810f88ceb71aa4c7d0e8faf17364d32e",
+      "reason": "NA-0223: Digest SHA-256 de fonte ou captura em evidência histórica; dado de integridade público, não segredo. Preservar o valor histórico e seu contexto."
+    },
+    {
+      "path": "docs/changes/2026/12/NA-0223-radius-login/logout-validation.json",
+      "rule": "generic-api-key",
+      "line": 187,
+      "fileSha256": "eccf5f2b35816653696feee9059ae121810f88ceb71aa4c7d0e8faf17364d32e",
+      "reason": "NA-0223: Digest SHA-256 de fonte ou captura em evidência histórica; dado de integridade público, não segredo. Preservar o valor histórico e seu contexto."
+    },
+    {
+      "path": "docs/changes/2026/12/NA-0223-radius-login/logout-validation.json",
+      "rule": "generic-api-key",
+      "line": 188,
+      "fileSha256": "eccf5f2b35816653696feee9059ae121810f88ceb71aa4c7d0e8faf17364d32e",
+      "reason": "NA-0223: Digest SHA-256 de fonte ou captura em evidência histórica; dado de integridade público, não segredo. Preservar o valor histórico e seu contexto."
+    },
+    {
+      "path": "docs/changes/2026/12/NA-0223-radius-login/logout-validation.json",
+      "rule": "generic-api-key",
+      "line": 191,
+      "fileSha256": "eccf5f2b35816653696feee9059ae121810f88ceb71aa4c7d0e8faf17364d32e",
+      "reason": "NA-0223: Digest SHA-256 de fonte ou captura em evidência histórica; dado de integridade público, não segredo. Preservar o valor histórico e seu contexto."
+    },
+    {
+      "path": "docs/changes/2026/12/NA-0223-radius-login/logout-validation.json",
+      "rule": "generic-api-key",
+      "line": 194,
+      "fileSha256": "eccf5f2b35816653696feee9059ae121810f88ceb71aa4c7d0e8faf17364d32e",
+      "reason": "NA-0223: Digest SHA-256 de fonte ou captura em evidência histórica; dado de integridade público, não segredo. Preservar o valor histórico e seu contexto."
+    },
+    {
+      "path": "docs/changes/2026/12/NA-0223-radius-login/logout-validation.json",
+      "rule": "generic-api-key",
+      "line": 198,
+      "fileSha256": "eccf5f2b35816653696feee9059ae121810f88ceb71aa4c7d0e8faf17364d32e",
+      "reason": "NA-0223: Digest SHA-256 de fonte ou captura em evidência histórica; dado de integridade público, não segredo. Preservar o valor histórico e seu contexto."
+    },
+    {
+      "path": "docs/changes/2026/12/NA-0223-radius-login/resilience-validation.json",
+      "rule": "generic-api-key",
+      "line": 33,
+      "fileSha256": "52f21093eee08b9b241666020f1162d6b94eca21f9a634bdfa7744487a4c0b62",
+      "reason": "NA-0223: Digest SHA-256 de fonte ou captura em evidência histórica; dado de integridade público, não segredo. Preservar o valor histórico e seu contexto."
+    },
+    {
+      "path": "docs/changes/2026/12/NA-0223-radius-login/resilience-validation.json",
+      "rule": "generic-api-key",
+      "line": 37,
+      "fileSha256": "52f21093eee08b9b241666020f1162d6b94eca21f9a634bdfa7744487a4c0b62",
+      "reason": "NA-0223: Digest SHA-256 de fonte ou captura em evidência histórica; dado de integridade público, não segredo. Preservar o valor histórico e seu contexto."
+    },
+    {
+      "path": "docs/changes/2026/12/NA-0223-radius-login/sonar-final-validation-20261216.json",
+      "rule": "generic-api-key",
+      "line": 78,
+      "fileSha256": "659cc5e9a0c301cbae203886a6c065971bfea8576f54ca965c7b8ad0ce303aec",
+      "reason": "NA-0223: Identificador UUID de ocorrência Sonar em evidência histórica; chave de identificação, não token de acesso nem credencial."
+    },
+    {
+      "path": "docs/changes/2026/12/NA-0223-radius-login/sonar-final-validation-20261216.json",
+      "rule": "generic-api-key",
+      "line": 84,
+      "fileSha256": "659cc5e9a0c301cbae203886a6c065971bfea8576f54ca965c7b8ad0ce303aec",
+      "reason": "NA-0223: Identificador UUID de ocorrência Sonar em evidência histórica; chave de identificação, não token de acesso nem credencial."
+    },
+    {
+      "path": "docs/changes/2026/12/NA-0223-radius-login/sonar-final-validation-20261216.json",
+      "rule": "generic-api-key",
+      "line": 90,
+      "fileSha256": "659cc5e9a0c301cbae203886a6c065971bfea8576f54ca965c7b8ad0ce303aec",
+      "reason": "NA-0223: Identificador UUID de ocorrência Sonar em evidência histórica; chave de identificação, não token de acesso nem credencial."
+    },
+    {
+      "path": "docs/changes/2026/12/NA-0223-radius-login/sonar-final-validation-20261216.json",
+      "rule": "generic-api-key",
+      "line": 131,
+      "fileSha256": "659cc5e9a0c301cbae203886a6c065971bfea8576f54ca965c7b8ad0ce303aec",
+      "reason": "NA-0223: Identificador UUID de ocorrência Sonar em evidência histórica; chave de identificação, não token de acesso nem credencial."
+    },
+    {
+      "path": "docs/changes/2026/12/NA-0223-radius-login/sonar-final-validation-20261216.json",
+      "rule": "generic-api-key",
+      "line": 139,
+      "fileSha256": "659cc5e9a0c301cbae203886a6c065971bfea8576f54ca965c7b8ad0ce303aec",
+      "reason": "NA-0223: Identificador UUID de ocorrência Sonar em evidência histórica; chave de identificação, não token de acesso nem credencial."
+    },
+    {
+      "path": "docs/changes/2026/12/NA-0223-radius-login/sonar-final-validation-20261216.json",
+      "rule": "generic-api-key",
+      "line": 147,
+      "fileSha256": "659cc5e9a0c301cbae203886a6c065971bfea8576f54ca965c7b8ad0ce303aec",
+      "reason": "NA-0223: Identificador UUID de ocorrência Sonar em evidência histórica; chave de identificação, não token de acesso nem credencial."
+    },
+    {
+      "path": "docs/changes/2026/12/NA-0223-radius-login/sonar-final-validation-20261216.json",
+      "rule": "generic-api-key",
+      "line": 155,
+      "fileSha256": "659cc5e9a0c301cbae203886a6c065971bfea8576f54ca965c7b8ad0ce303aec",
+      "reason": "NA-0223: Identificador UUID de ocorrência Sonar em evidência histórica; chave de identificação, não token de acesso nem credencial."
+    },
+    {
+      "path": "docs/changes/2026/12/NA-0223-radius-login/sonar-final-validation-20261216.json",
+      "rule": "generic-api-key",
+      "line": 163,
+      "fileSha256": "659cc5e9a0c301cbae203886a6c065971bfea8576f54ca965c7b8ad0ce303aec",
+      "reason": "NA-0223: Identificador UUID de ocorrência Sonar em evidência histórica; chave de identificação, não token de acesso nem credencial."
+    },
+    {
+      "path": "docs/changes/2026/12/NA-0223-radius-login/sonar-final-validation-20261216.json",
+      "rule": "generic-api-key",
+      "line": 171,
+      "fileSha256": "659cc5e9a0c301cbae203886a6c065971bfea8576f54ca965c7b8ad0ce303aec",
+      "reason": "NA-0223: Identificador UUID de ocorrência Sonar em evidência histórica; chave de identificação, não token de acesso nem credencial."
+    },
+    {
+      "path": "docs/changes/2026/12/NA-0223-radius-login/sonar-final-validation-20261216.json",
+      "rule": "generic-api-key",
+      "line": 179,
+      "fileSha256": "659cc5e9a0c301cbae203886a6c065971bfea8576f54ca965c7b8ad0ce303aec",
+      "reason": "NA-0223: Identificador UUID de ocorrência Sonar em evidência histórica; chave de identificação, não token de acesso nem credencial."
+    },
+    {
+      "path": "docs/changes/2026/12/NA-0223-radius-login/sonar-final-validation-20261216.json",
+      "rule": "generic-api-key",
+      "line": 187,
+      "fileSha256": "659cc5e9a0c301cbae203886a6c065971bfea8576f54ca965c7b8ad0ce303aec",
+      "reason": "NA-0223: Identificador UUID de ocorrência Sonar em evidência histórica; chave de identificação, não token de acesso nem credencial."
+    },
+    {
+      "path": "docs/changes/2026/12/NA-0223-radius-login/sonar-fixes-validation-20261216.json",
+      "rule": "generic-api-key",
+      "line": 38,
+      "fileSha256": "7d15ff1d88be467357beb2c40ae393a6b473c627672cd18c3f8690bff8db87e9",
+      "reason": "NA-0223: Digest SHA-256 de fonte ou captura em evidência histórica; dado de integridade público, não segredo. Preservar o valor histórico e seu contexto."
+    },
+    {
+      "path": "docs/changes/2026/12/NA-0223-radius-login/sonar-fixes-validation-20261216.json",
+      "rule": "generic-api-key",
+      "line": 42,
+      "fileSha256": "7d15ff1d88be467357beb2c40ae393a6b473c627672cd18c3f8690bff8db87e9",
+      "reason": "NA-0223: Digest SHA-256 de fonte ou captura em evidência histórica; dado de integridade público, não segredo. Preservar o valor histórico e seu contexto."
+    },
+    {
+      "path": "docs/changes/2026/12/NA-0223-radius-login/sonar-postcommit-20261216.json",
+      "rule": "generic-api-key",
+      "line": 52,
+      "fileSha256": "e9713d21f32ce000b4d3d73735e1e9917f6c5023251186e555d58b06efba0b7f",
+      "reason": "NA-0223: Identificador UUID de ocorrência Sonar em evidência histórica; chave de identificação, não token de acesso nem credencial."
+    },
+    {
+      "path": "docs/changes/2026/12/NA-0223-radius-login/sonar-validation-20261216.json",
+      "rule": "generic-api-key",
+      "line": 26,
+      "fileSha256": "6be48daaf88534cef1ed9259fec9b85595f548a3191b5f26268077fd270cce7f",
+      "reason": "NA-0223: Identificador UUID de ocorrência Sonar em evidência histórica; chave de identificação, não token de acesso nem credencial."
+    },
+    {
+      "path": "docs/changes/2026/12/NA-0223-radius-login/sonar-validation-20261216.json",
+      "rule": "generic-api-key",
+      "line": 35,
+      "fileSha256": "6be48daaf88534cef1ed9259fec9b85595f548a3191b5f26268077fd270cce7f",
+      "reason": "NA-0223: Identificador UUID de ocorrência Sonar em evidência histórica; chave de identificação, não token de acesso nem credencial."
+    },
+    {
+      "path": "docs/changes/2026/12/NA-0223-radius-login/sonar-validation-20261216.json",
+      "rule": "generic-api-key",
+      "line": 44,
+      "fileSha256": "6be48daaf88534cef1ed9259fec9b85595f548a3191b5f26268077fd270cce7f",
+      "reason": "NA-0223: Identificador UUID de ocorrência Sonar em evidência histórica; chave de identificação, não token de acesso nem credencial."
+    },
+    {
+      "path": "docs/changes/2026/12/NA-0223-radius-login/sonar-validation-20261216.json",
+      "rule": "generic-api-key",
+      "line": 53,
+      "fileSha256": "6be48daaf88534cef1ed9259fec9b85595f548a3191b5f26268077fd270cce7f",
+      "reason": "NA-0223: Identificador UUID de ocorrência Sonar em evidência histórica; chave de identificação, não token de acesso nem credencial."
+    },
+    {
+      "path": "docs/changes/2026/12/NA-0223-radius-login/sonar-validation-20261216.json",
+      "rule": "generic-api-key",
+      "line": 62,
+      "fileSha256": "6be48daaf88534cef1ed9259fec9b85595f548a3191b5f26268077fd270cce7f",
+      "reason": "NA-0223: Identificador UUID de ocorrência Sonar em evidência histórica; chave de identificação, não token de acesso nem credencial."
+    },
+    {
+      "path": "docs/changes/2026/12/NA-0223-radius-login/sonar-validation-20261216.json",
+      "rule": "generic-api-key",
+      "line": 71,
+      "fileSha256": "6be48daaf88534cef1ed9259fec9b85595f548a3191b5f26268077fd270cce7f",
+      "reason": "NA-0223: Identificador UUID de ocorrência Sonar em evidência histórica; chave de identificação, não token de acesso nem credencial."
+    },
+    {
+      "path": "docs/changes/2026/12/NA-0223-radius-login/sonar-validation-20261216.json",
+      "rule": "generic-api-key",
+      "line": 80,
+      "fileSha256": "6be48daaf88534cef1ed9259fec9b85595f548a3191b5f26268077fd270cce7f",
+      "reason": "NA-0223: Identificador UUID de ocorrência Sonar em evidência histórica; chave de identificação, não token de acesso nem credencial."
+    },
+    {
+      "path": "docs/changes/2026/12/NA-0223-radius-login/sonar-validation-20261216.json",
+      "rule": "generic-api-key",
+      "line": 89,
+      "fileSha256": "6be48daaf88534cef1ed9259fec9b85595f548a3191b5f26268077fd270cce7f",
+      "reason": "NA-0223: Identificador UUID de ocorrência Sonar em evidência histórica; chave de identificação, não token de acesso nem credencial."
+    },
+    {
+      "path": "docs/changes/2026/12/NA-0223-radius-login/test-results.md",
+      "rule": "generic-api-key",
+      "line": 120,
+      "fileSha256": "92a12ec59ada66ea8c65a45aa4625b788a70a40f5a2b8a57a0d766d4d79cbfde",
+      "reason": "NA-0223: Prosa compactada sobre resultados de testes/logout; não atribui nem utiliza credencial. O scanner interpreta texto concatenado como alta entropia."
+    },
+    {
       "path": "tools/vault-extension/site-terminal-real.mjs",
       "rule": "generic-api-key",
-      "line": 240,
-      "fileSha256": "9a3b334bf50fdc6cd41bbd2d0b01f5996397c2873895d62afb3781f4206cb7cb",
-      "reason": "NA-0203: falso positivo sintático sobre identificadores públicos de migrações SQL; sem segredo literal. Revisão independente restrita à ocorrência, regra, linha e hash integral. Revalidado após NA-0203 (2026-11-28, revisão independente): só o build do backend/shared trocou npm por tsc direto; linha e constante preservadas. Revalidado de novo (2026-11-28, revisão independente): Prisma executado pelo Node corrente em vez de node do PATH; linha e constante preservadas."
+      "line": 241,
+      "fileSha256": "7e6a82d601d0b4169f83992aaf1d02d5eb49668544807c6590353af6869c79e8",
+      "reason": "NA-0223: Lista literal de nomes de migrações Prisma auditáveis no repositório, usada para validar histórico do banco descartável; nenhum material de autenticação."
     }
   ]
 }
