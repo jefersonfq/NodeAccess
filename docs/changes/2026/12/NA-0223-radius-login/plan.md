@@ -17,22 +17,22 @@ issue: null
 
 ## Estado da integração em 2026-12-16
 
-**PR115 aberta; CI do candidato 6b2380c38 PASS, gate local FAIL por dois timeouts Vault.**
-CI: 17 checks PASS e publicação de release SKIP previsto. Gate local: scanner/gate
-Sonar OK, 202 revisões conferidas, Node 1228 PASS e 18 harnesses browser PASS;
-Vitest 5469 PASS, 2 FAIL, 206 SKIP. O gate integral continua reprovado.
-Os dois arquivos Vault passaram isoladamente com V8: 5/5 PASS, mesmos limites de
-15 segundos e fontes estáveis. A causa dos timeouts não foi comprovada.
-Correção necessária de tooling: NODEACCESS_TEST_MAX_WORKERS aceita somente 1–4;
-padrão 4 preservado, sem alterar testes, assertions, cobertura ou timeouts.
-Oito probes de configuração PASS; revisão independente GO condicionado ao novo gate.
-Novo gate local usará 1 worker; CI mantém 4. Resultados anteriores não aprovam o novo SHA.
-As duas renovações MySQL e as 51 exceções exatas Gitleaks aprovadas permanecem
-inalteradas. Preflight: 51 hashes aprovados e 202 hashes Sonar correspondem às fontes.
-MERGED e MASTER_SYNCED pendentes. Homologação humana/PKI adiada pelo usuário;
-nenhum deploy. SFTP segue em candidato separado.
-Ver [revisão dos timeouts](vault-timeout-review-20261216.md) e
-[revisão do CI anterior](ci-final-review-20261216.md).
+**PR115 no candidato 58fbb94d1: gate local PASS, CI remoto FAIL na coleta de cobertura.**
+CI:16 checks PASS,1 SKIP previsto e sonar-real FAIL. A coleta encerrou em20min+0,107s,
+sem LCOV/summary finais; o scanner não iniciou. O executor possuía limite agregado de
+20min e descartava a indicação de timeout. Não há falha de teste específica identificada
+no artefato. A cobertura local aprovada desse SHA durou34min00,868s com1worker.
+Correção necessária: apenas a coleta recebe40min; outros comandos mantêm20min,
+workflow60min e timeouts internos/asserções/regras/thresholds inalterados. Timeout
+passa a ser explícito como CI_COVERAGE_TIMEOUT.31 testes focais PASS, incluindo
+processo real com prazo curto, status de saída preservado, diagnóstico e cleanup.
+Novo candidato exige CI/Sonar próprios; resultados anteriores ficam históricos.
+As51exceções Gitleaks e2renovações MySQL aprovadas não mudam. SFTP permanece
+separado e depende do merge RADIUS. MERGED/MASTER_SYNCED pendentes; homologação
+humana/PKI adiada pelo usuário, nenhum deploy.
+Ver [revisão CI58fb](ci-58fbb94d-review-20261216.md),
+[gate local58fb](local-final-review-58fbb94d-20261216.md) e
+[revisão do prazo agregado](ci-coverage-budget-review-20261216.md).
 
 ## Contexto e situação anterior
 

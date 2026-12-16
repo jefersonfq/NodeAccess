@@ -17,10 +17,11 @@ function git(root, args, optional = false) {
   if (result.status !== 0 && !optional) throw new Error('CI_GIT_COMMAND_FAILED')
   return result.status === 0 ? result.stdout.trim() : null
 }
-function command(root, args, env, logfile) {
+export function command(root, args, env, logfile, { timeoutMs = 1_200_000, onTimeout = () => {} } = {}) {
   const fd = openSync(logfile, 'wx', 0o600)
   try {
-    const result = spawnSync(process.execPath, args, { cwd: root, env, stdio: ['ignore', fd, fd], timeout: 1_200_000 })
+    const result = spawnSync(process.execPath, args, { cwd: root, env, stdio: ['ignore', fd, fd], timeout: timeoutMs })
+    if (result.error?.code === 'ETIMEDOUT') onTimeout()
     return result.status ?? 1
   } finally { closeSync(fd) }
 }
@@ -87,8 +88,15 @@ export async function run({ root = resolve(fileURLToPath(new URL('../..', import
     rmSync(join(root, 'coverage/summary.json'), { force: true })
     const npm = process.env.npm_execpath || resolve(process.execPath, '..', '..', 'lib/node_modules/npm/bin/npm-cli.js')
     const coverageStarted = Date.now()
-    summary.coverageExit = execute(root, [npm, 'run', 'test:coverage', '--', '--base', base], scannerEnvironment(process.env, '', ''), join(output, 'coverage.log'))
+    // Collection includes builds and real laboratories; retain the 20m default
+    // for other commands while bounding this complete collection to 40m.
+    summary.coverageTimeoutMs = 2_400_000
+    summary.coverageTimedOut = false
+    summary.coverageExit = execute(root, [npm, 'run', 'test:coverage', '--', '--base', base], scannerEnvironment(process.env, '', ''), join(output, 'coverage.log'), {
+      timeoutMs: summary.coverageTimeoutMs, onTimeout: () => { summary.coverageTimedOut = true },
+    })
     summary.coverageDiagnostics = coverageDiagnostics(root)
+    if (summary.coverageTimedOut) throw new Error('CI_COVERAGE_TIMEOUT')
     const lcovPath = join(root, 'coverage/lcov.info')
     if (summary.coverageDiagnostics.artifacts.lcov !== 'present') throw new Error('CI_FRESH_LCOV_REQUIRED')
     summary.phase = 'coverage_validation'

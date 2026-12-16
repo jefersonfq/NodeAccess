@@ -2,22 +2,22 @@
 
 ## Resumo atual
 
-**PR115 aberta; CI do candidato 6b2380c38 PASS, gate local FAIL por dois timeouts Vault.**
-CI: 17 checks PASS e publicação de release SKIP previsto. Gate local: scanner/gate
-Sonar OK, 202 revisões conferidas, Node 1228 PASS e 18 harnesses browser PASS;
-Vitest 5469 PASS, 2 FAIL, 206 SKIP. O gate integral continua reprovado.
-Os dois arquivos Vault passaram isoladamente com V8: 5/5 PASS, mesmos limites de
-15 segundos e fontes estáveis. A causa dos timeouts não foi comprovada.
-Correção necessária de tooling: NODEACCESS_TEST_MAX_WORKERS aceita somente 1–4;
-padrão 4 preservado, sem alterar testes, assertions, cobertura ou timeouts.
-Oito probes de configuração PASS; revisão independente GO condicionado ao novo gate.
-Novo gate local usará 1 worker; CI mantém 4. Resultados anteriores não aprovam o novo SHA.
-As duas renovações MySQL e as 51 exceções exatas Gitleaks aprovadas permanecem
-inalteradas. Preflight: 51 hashes aprovados e 202 hashes Sonar correspondem às fontes.
-MERGED e MASTER_SYNCED pendentes. Homologação humana/PKI adiada pelo usuário;
-nenhum deploy. SFTP segue em candidato separado.
-Ver [revisão dos timeouts](vault-timeout-review-20261216.md) e
-[revisão do CI anterior](ci-final-review-20261216.md).
+**PR115 no candidato 58fbb94d1: gate local PASS, CI remoto FAIL na coleta de cobertura.**
+CI:16 checks PASS,1 SKIP previsto e sonar-real FAIL. A coleta encerrou em20min+0,107s,
+sem LCOV/summary finais; o scanner não iniciou. O executor possuía limite agregado de
+20min e descartava a indicação de timeout. Não há falha de teste específica identificada
+no artefato. A cobertura local aprovada desse SHA durou34min00,868s com1worker.
+Correção necessária: apenas a coleta recebe40min; outros comandos mantêm20min,
+workflow60min e timeouts internos/asserções/regras/thresholds inalterados. Timeout
+passa a ser explícito como CI_COVERAGE_TIMEOUT.31 testes focais PASS, incluindo
+processo real com prazo curto, status de saída preservado, diagnóstico e cleanup.
+Novo candidato exige CI/Sonar próprios; resultados anteriores ficam históricos.
+As51exceções Gitleaks e2renovações MySQL aprovadas não mudam. SFTP permanece
+separado e depende do merge RADIUS. MERGED/MASTER_SYNCED pendentes; homologação
+humana/PKI adiada pelo usuário, nenhum deploy.
+Ver [revisão CI58fb](ci-58fbb94d-review-20261216.md),
+[gate local58fb](local-final-review-58fbb94d-20261216.md) e
+[revisão do prazo agregado](ci-coverage-budget-review-20261216.md).
 
 ## Pedido e objetivo
 Usuário autorizou seguir com provedor/configuração por tenant/MFA após laboratório.
@@ -501,3 +501,44 @@ Correção necessária vitest.config.ts aceita NODEACCESS_TEST_MAX_WORKERS1..4, 
 Novo candidato será validado integralmente com1 worker local e4 no CI. Evidências
 em .tmp/NA-0223/vault-focal-6b e .tmp/NA-0223/vault-worker-config.
 MERGED/MASTER_SYNCED pendentes; homologação humana adiada, sem deploy.
+
+### 2026-12-16T12:33:45-03:00 — Novo candidato local; publicação bloqueada por TLS externo
+
+COMMITTED:58fbb94d16280e5a221cfb0e051f2d799f689d19, checkout limpo, governança PASS.
+PUSHED: pendente neste SHA; duas tentativas gh pr edit falharam em TLS handshake
+timeout antes do push. PR115 permanece no candidato anterior6b2380c38 (CI17 PASS,
+1 SKIP previsto). Probes públicos: GitHub/API timeout TLS, TCP443 conecta; npmHTTP200,
+sem override GitHub no hosts. Sem desabilitar certificados ou alterar rede.
+Sonar confirmou UP; gate único do novo SHA em execução com1worker, PID3430825,
+.tmp/NA-0223/final-sonar-58fbb94d1628. Resultados finais ainda pendentes; nunca
+reutilizar gate anterior nem iniciar duplicata. Monitor:monitor-final-gates.py
+--local-only enquanto PR ainda não aponta para novoHEAD. Execução durável preserva
+result.json e validation.log mesmo após a interação.
+SFTP alinhado ao novoHEAD sem conflitos, original/WIP/stashes preservados;13hashes
+chunks e202revisões conferidos. Nenhum merge, sincronização de master ou migração.
+Próximo: resolver acesso GitHub, atualizar corpo PR antes de push normal; coletar
+gate local e CI do novoSHA. Integrar RADIUS somente após PASS e depois consolidar
+SFTP com PTY e Sonar próprios. Homologação humana continua pendente.
+
+### 2026-12-16T13:57:41-03:00 — Retomada autorizada: GitHub recuperado, gate local aprovado
+Usuário pediu nova tentativa GitHub, merge/sincronização SFTP e validação paralela do
+backupOneDrive. Gate58fb final exit0, revisão independente PASS; nenhum gate repetido.
+GitHub inicialmente manteve timeout; depois TLS padrão e socket diagnóstico passaram,
+sem alteração de rede/certificados. PR115 atualizado e push normal58fb concluído.
+CI em execução, monitor único watch-current-ci.py; não inferir aprovação de resultado
+anterior. Localreview canônico, worktree segue limpo. SFTP aguarda mergeSHA RADIUS.
+Backup validado separadamente em NA-0049: falha operacional e proposta testada; aplicação
+operacional depende de autorização específica pedida ao usuário. Roadmap consolidar
+uma única vez ao fim desta interação. Próximo: gate remoto/merge e candidato SFTP.
+
+### 2026-12-16T14:24:32-03:00 — CI recusou LCOV ausente após orçamento agregado
+CI58fb:16PASS/1SKIP/1FAIL; upgrade7imagens/9checks revisados PASS. Sonarremote
+interrompeu fasecoverage em20min exatos, sem scanner; código confirmou limite1200000ms
+e ausência do diagnóstico error/signal. Artefato/falha preservados em ci-58fbb94d-final.
+Correção ci-run.mjs/test: sócoverage2400000ms, callbacktimeout explícito/summary,
+retorno numérico/default20min demaiscomandos preservados.31/31 testes focais PASS.
+Nenhuma revisão exata Sonar/Gitleaks vinculada aos dois arquivos. Sem enfraquecimento
+de gates; ainda exige novo candidato limpo e validação integral, local1worker/CI4.
+SFTP preflight91/91Gitleaks válido baseline97,13hasheschunks/202revisões preservados;
+não foi integrado. Backup validado em NA-0049; correção operacional aguarda decisão.
+Próximo: revisão independente/consolidação, publicar e coletar gates do novo SHA.

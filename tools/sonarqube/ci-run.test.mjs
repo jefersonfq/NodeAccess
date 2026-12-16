@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync, chmodSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync, chmodSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
-import { run } from './ci-run.mjs'
+import { run, command } from './ci-run.mjs'
 import { signature } from './ledger.mjs'
 import { readConfiguration } from './ci-config.mjs'
 
@@ -248,6 +248,39 @@ test('reviewed baseline signature remains diagnostic only when new-code gate fai
   assert.equal(result.passed, false); assert.ok(result.failures.includes('QUALITY_GATE_NOT_OK'))
   assert.ok(!JSON.stringify(result).includes('PRIVATE-SOURCE-MESSAGE'))
   assert.equal(result.cleanup, 'complete')
+})
+
+test('command distinguishes a real short timeout while preserving numeric exit codes', t => {
+  const f = fixture(t)
+  let timedOut = false
+  const status = command(f.root, ['-e', 'setInterval(() => {}, 1000)'], process.env, join(f.root, 'timeout.log'), {
+    timeoutMs: 100, onTimeout: () => { timedOut = true },
+  })
+  assert.equal(status, 1)
+  assert.equal(timedOut, true)
+  assert.equal(command(f.root, ['-e', 'process.exit(7)'], process.env, join(f.root, 'exit.log')), 7)
+})
+
+test('coverage timeout has its own diagnosis, stops before Docker and removes private output', async t => {
+  const f = fixture(t), rt = runtime(f)
+  let logfile
+  rt.execute = (_root, args, _env, log, options) => {
+    assert.ok(args.includes('test:coverage'))
+    assert.equal(options.timeoutMs, 2_400_000)
+    logfile = log
+    writeFileSync(log, 'private-timeout-diagnostic')
+    options.onTimeout()
+    return 1
+  }
+  const result = await run({ ...f, runtime: rt })
+  assert.equal(result.passed, false)
+  assert.equal(result.coverageTimedOut, true)
+  assert.equal(result.coverageExit, 1)
+  assert.deepEqual(result.failures, ['CI_COVERAGE_TIMEOUT'])
+  assert.equal(result.cleanup, 'complete')
+  assert.equal(rt.events.includes('start'), false)
+  assert.equal(existsSync(logfile), false)
+  assert.doesNotMatch(readFileSync(join(f.root, 'coverage/sonar-ci-summary.json'), 'utf8'), /private-timeout-diagnostic/)
 })
 
 test('missing LCOV retains safe collector diagnosis and fails before server startup', async t => {
