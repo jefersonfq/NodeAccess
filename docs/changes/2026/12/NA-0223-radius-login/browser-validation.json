@@ -1,0 +1,197 @@
+{
+  "changeId": "NA-0223",
+  "runId": "7a585b4bdf266b95",
+  "startedAt": "2026-12-14T22:36:05.727Z",
+  "scope": "chromium-frontend-real-server-mysql-redis-freeradius",
+  "images": {
+    "mysql": "mysql@sha256:6ea90827b1100f8f2ae306a539f86d2c264a26ed435a2a9f75551dd5c3aeb242",
+    "redis": "redis@sha256:b51665e66f00759be7c3152ad5ac3c66fb2f619c13ef62dea7cc1f9914524635",
+    "runtime": "sha256:f79b855e5d9d0d7e90f844a854e0edc44104ef26570abbc17acd18ed7646d6a1"
+  },
+  "sourceHashes": {
+    "tools/radius/lab.mjs": "11992e75c16fcd1b454e18dc48ed08acb00a6f24abbbecc5b0a5dc940d67daa9",
+    "tools/radius/fullstack-lab.mjs": "af851aa65039db34ff5fe85d8596f4b33758f73d0b7ff42f0710a8d401277255",
+    "tools/radius/fullstack-cases.mjs": "6f9280b3dc1f475b55424877e0db32b2f3443732b2c68653706ab139f93ac86a",
+    "tools/radius/browser-server.mjs": "bdc1f8faba8869923816443a87f3d0dc2a5b8ba1f834d40e6796e6e77f583c38",
+    "tools/radius/browser-cases.mjs": "f6854c1021a58b5f33a69d08cd8e80b4eacde91e4d0d6b7a23195aa8ab0e465f",
+    "docs/security/controls-catalog.json": "e276f21b17d7184b87128004eca00a4785af61c024fb8246fd4dad644f2acf07",
+    "apps/backend/src/server.ts": "89644e01310b33a54b698565ea1b59c39941cd62fc82f51dcca27bf09f6df9f2",
+    "apps/backend/src/container.ts": "e5677b36b903e1ef449566aaa68b5bbe0e076cfe9c1547b705ee8186f6f14362",
+    "apps/backend/src/config/env.ts": "67abf83deb8bb88fce0f0e93e040cb954bfd87ec5eba5234d92480e6f99b158d",
+    "package-lock.json": "95de9d34ab9974f9c4994dc500ca699065c0fadf2c495c318e2b7ec16a2906a4",
+    "apps/backend/prisma/schema.prisma": "74f656c4ad8015b75cfa62c6df7a4d14e7a0308f9bd67a944aa12e96b3473073",
+    "apps/backend/src/modules/users/user.repository.ts": "32ef17556514d52c50f60238e8c62f3a368a5050b11fa2a214480aa749013d74",
+    "apps/backend/src/modules/auth/auth-rate-limit.service.ts": "4b8bf9a160e1b8782b27647a431611719103486c2c1dd69997f5bea7c84a06b2",
+    "apps/backend/src/modules/auth/login-session.registry.ts": "a1fd35008bb1cf73ffecae62bc62eda8839542181ca496477a82d6c4efc2ae82",
+    "apps/backend/src/modules/auth/auth.service.ts": "048fa5a830ae002bf3ef45d52694f4f31ea4cae037a74a69f1b67010d598ed1c",
+    "apps/backend/src/modules/auth/radius-client.ts": "77cbcd7456109abd79ecd422bcde5988a0a563792844bb4cb10e0d966089218d",
+    "apps/backend/src/modules/auth/radius-config.ts": "0187fb2eef0c6beb569c106e407e0e8a39577af2d4cecb0ea3748f468d71705e",
+    "apps/backend/src/modules/auth/radius-identity.provider.ts": "5ec4740902cc14cd2358280c690018fc95374fab4251920719640418f47fb743",
+    "apps/backend/src/modules/auth/tenant-auth-policy.service.ts": "d7b28894084b53f49f0e9df8747525712f26469a2cc48ee27544f9b719a97518"
+  },
+  "checks": [
+    "internal-network-no-published-ports",
+    "empty-database-migrations-applied",
+    "fresh-prisma-tenant-users-recovery-policy",
+    "real-server-ready-normal",
+    "radius-accept-only-mfa-no-persisted-session",
+    "invalid-totp-no-persisted-session",
+    "valid-totp-radius-jwt-redis-session-positive-ttls",
+    "existing-refresh-contract-renews-access-without-rotation",
+    "mysql-session-version-revokes-pending-mfa-and-refresh",
+    "radius-reject-increments-mysql-counter",
+    "inactive-user-rejected-without-session-or-counter",
+    "deleted-user-rejected-without-session-or-counter",
+    "locked-user-rejected-without-session-or-counter",
+    "missing-and-inactive-tenant-rejected",
+    "active-trial-rejects-radius-without-provisioning",
+    "configured-lockout-threshold-persisted-in-mysql",
+    "real-http-429-with-redis-counter-and-ttl",
+    "real-server-ready-outage",
+    "radius-unavailable-no-local-fallback-no-counter-no-session",
+    "local-break-glass-requires-mfa-during-radius-outage"
+  ],
+  "browserChecks": [
+    {
+      "phase": "normal",
+      "passed": true,
+      "checks": [
+        "browser-radius-reject-generic-visible-error-no-session",
+        "browser-radius-accept-only-pending-mfa",
+        "browser-invalid-totp-visible-error-no-session",
+        "browser-radius-totp-hosts-real-jwt-and-redis",
+        "browser-logout-clears-storage-and-revokes-redis-session",
+        "browser-no-uncaught-page-errors"
+      ],
+      "screenshots": [
+        ".tmp/radius-browser/7a585b4bdf266b95/normal/normal-password-rejected.png",
+        ".tmp/radius-browser/7a585b4bdf266b95/normal/normal-mfa-required.png",
+        ".tmp/radius-browser/7a585b4bdf266b95/normal/normal-invalid-totp.png",
+        ".tmp/radius-browser/7a585b4bdf266b95/normal/normal-authenticated.png",
+        ".tmp/radius-browser/7a585b4bdf266b95/normal/normal-logged-out.png"
+      ],
+      "browserClosed": true,
+      "chromiumVersion": "156.0.8078.4",
+      "externalRequestsBlocked": 0,
+      "workspaceTemporaryDirectory": true
+    },
+    {
+      "phase": "outage",
+      "passed": true,
+      "checks": [
+        "browser-radius-outage-generic-error-no-local-fallback",
+        "browser-break-glass-still-requires-mfa-during-outage",
+        "browser-local-recovery-authenticated-during-radius-outage",
+        "browser-recovery-logout-revokes-own-session",
+        "browser-no-uncaught-page-errors"
+      ],
+      "screenshots": [
+        ".tmp/radius-browser/7a585b4bdf266b95/outage/outage-unavailable.png",
+        ".tmp/radius-browser/7a585b4bdf266b95/outage/outage-recovery-mfa.png",
+        ".tmp/radius-browser/7a585b4bdf266b95/outage/outage-recovery-authenticated.png"
+      ],
+      "browserClosed": true,
+      "chromiumVersion": "156.0.8078.4",
+      "externalRequestsBlocked": 0,
+      "workspaceTemporaryDirectory": true
+    }
+  ],
+  "passed": true,
+  "cleanupVerified": true,
+  "failure": null,
+  "baseSha": "888474f73ca0e9010fd7697834d71caef47f6ff9",
+  "branch": "feature/NA-0223-20261214-radius-login",
+  "trackedInputs": {
+    "count": 1481,
+    "sha256": "81b4027d44e7a79282f71b4bf45df4f2a00f2f2ca7b663bcc8a3fe79738d7b02"
+  },
+  "frontendBuild": {
+    "count": 218,
+    "sha256": "cd4931c34342da6753ee62563b4b45597e520afc16a3b02e7115fec662f44214"
+  },
+  "migrations": 158,
+  "protocolChecks": [
+    {
+      "name": "valid_password",
+      "expected": "accept",
+      "observed": "accept",
+      "passed": true,
+      "durationMs": 544
+    },
+    {
+      "name": "wrong_password",
+      "expected": "reject",
+      "observed": "reject",
+      "passed": true,
+      "durationMs": 1668
+    },
+    {
+      "name": "unknown_user",
+      "expected": "reject",
+      "observed": "reject",
+      "passed": true,
+      "durationMs": 1489
+    },
+    {
+      "name": "wrong_shared_secret",
+      "expected": "no_reply",
+      "observed": "no_reply",
+      "passed": true,
+      "durationMs": 3713
+    },
+    {
+      "name": "missing_message_authenticator",
+      "expected": "no_reply",
+      "observed": "no_reply",
+      "passed": true,
+      "durationMs": 3605
+    },
+    {
+      "name": "unavailable_udp_port",
+      "expected": "no_reply",
+      "observed": "no_reply",
+      "passed": true,
+      "durationMs": 3605
+    }
+  ],
+  "radiusRunId": "27519334a1548ef1",
+  "finishedAt": "2026-12-14T22:38:12.981Z",
+  "screenshotHashes": {
+    ".tmp/radius-browser/7a585b4bdf266b95/normal/normal-password-rejected.png": "d58f9555381f39bab465f2b31a7bd914b23bc376188b033141e359b542043f4e",
+    ".tmp/radius-browser/7a585b4bdf266b95/normal/normal-mfa-required.png": "a7cf4bdf2ebd6c99e42267c0c786b897fc46b9bdf14e894c978f01715f0b1f34",
+    ".tmp/radius-browser/7a585b4bdf266b95/normal/normal-invalid-totp.png": "fd56250a082e43338554a218bbf9861f27e94f2ad230c19038960d622e8a7c34",
+    ".tmp/radius-browser/7a585b4bdf266b95/normal/normal-authenticated.png": "196da7379d3618d6e344e0f28f66d80ccacf4d207873964ff062a706f51ebf86",
+    ".tmp/radius-browser/7a585b4bdf266b95/normal/normal-logged-out.png": "a287c04371aac4aadb4873429dc6e1e69b0a150f421d023ca67f5ccabe5e5006",
+    ".tmp/radius-browser/7a585b4bdf266b95/outage/outage-unavailable.png": "d58f9555381f39bab465f2b31a7bd914b23bc376188b033141e359b542043f4e",
+    ".tmp/radius-browser/7a585b4bdf266b95/outage/outage-recovery-mfa.png": "a7cf4bdf2ebd6c99e42267c0c786b897fc46b9bdf14e894c978f01715f0b1f34",
+    ".tmp/radius-browser/7a585b4bdf266b95/outage/outage-recovery-authenticated.png": "676c57f1fe2c7991c1742f1243d2dfad1a2a54e44258fe6b904e6fea5d77b757"
+  },
+  "visualReview": {
+    "reviewed": 8,
+    "maskedInputsAndIdentity": true,
+    "mfaScreensShowExpectedView": true,
+    "finding": "NA-0223-UX-01"
+  },
+  "assessment": "passed_with_warnings",
+  "findings": [
+    {
+      "id": "NA-0223-UX-01",
+      "status": "open",
+      "observed": "Aviso de sessão expirada após logout voluntário; HTTP204, tokens locais removidos e sessão Redis revogada confirmados.",
+      "cause": "Não confirmada; hipótese de resposta401 tardia tratada pelo interceptor global.",
+      "next": "Reproduzir com metadados de rede sanitizados e investigar separadamente antes de corrigir o feedback."
+    }
+  ],
+  "localValidation": {
+    "frontendBuild": "PASS: npm run build -w apps/frontend (vue-tsc + vite), VITE_APP_VERSION=dev-na0223-lab",
+    "buildLog": ".tmp/radius-browser-build-reviewed.log",
+    "buildWarnings": "vendor-ui chunk acima950kB; comentários Zod ignorados pelo Rollup; thresholds preservados",
+    "syntaxAndEslint": "PASS (3 scripts)",
+    "securityCatalogTests": "9/9 PASS; revisão independente identity",
+    "proxyGuards": "6/6 PASS",
+    "staticServerGuards": "4/4 PASS",
+    "previousBackendInputs": "18/18 hashes iguais à evidência anterior; nenhuma alteração runtime neste incremento",
+    "sonar": "PENDING_VERSION_CLOSURE",
+    "humanHomologation": "PENDING"
+  }
+}

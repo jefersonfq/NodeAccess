@@ -9,6 +9,7 @@ import {
 } from 'naive-ui'
 import type { IntegrationPublic, GoogleConfigPublic, LdapConfigPublic, LdapTestResult, UpsertLdapDto, JiraConfigPublic, OpenAiConfigPublic, LocalAiConfigPublic, LocalAiKnowledgeDocument } from '@nodeaccess/shared'
 import CollapsibleSection from '@/components/CollapsibleSection.vue'
+import RadiusIntegrationCard from '@/components/integrations/RadiusIntegrationCard.vue'
 import OidcIntegrationCard from '@/components/integrations/OidcIntegrationCard.vue'
 import NetworkAccessCard from '@/components/integrations/NetworkAccessCard.vue'
 import ScimIntegrationCard from '@/components/integrations/ScimIntegrationCard.vue'
@@ -2056,6 +2057,7 @@ const localAiUseCases: IntegrationGuideItem[] = [
       </NCard>
 
       <OidcIntegrationCard />
+      <RadiusIntegrationCard />
       <ScimIntegrationCard v-if="integrationProviders.scim === true" />
 
 

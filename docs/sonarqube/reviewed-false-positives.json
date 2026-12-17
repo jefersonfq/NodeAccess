@@ -1741,17 +1741,18 @@
       "file": "apps/frontend/src/views/admin/IntegrationsView.vue",
       "hash": "cdc25cdd05ee25c9ea83a53a4aa750dd",
       "range": {
-        "startLine": 3581,
-        "endLine": 3586,
+        "startLine": 3583,
+        "endLine": 3588,
         "startOffset": 18,
         "endOffset": 19
       },
-      "sourceSha256": "b4d828eaccba4b19ce8bee06f2ac585a905f35d30cace9b257e0495fa3749f1c",
+      "sourceSha256": "270aabdf3a484724fed50b2139dc32677769772308a4a74dc7568a199e81f40f",
       "ruleSha256": "364063b4ce150ed114c1a468ac33e4685efcba303096bd136991b75e4031bd4a",
       "rationale": "O input localAiUploadRef de envio de arquivo para implantação de IA usa class hidden (display:none) e não é o controle apresentado ao usuário. A seleção é aberta por acionador visível nomeado; adicionar label ao elemento oculto não corrige uma falta de nome na interface. A regra exige nome/associação para controles apresentados ao usuário; este controle com display:none não participa da árvore de acessibilidade. Não se usa tabindex=-1 isoladamente como justificativa.",
       "evidence": [
         "docs/changes/2026/11/NA-0093-sonar-delivery/reconciliation/frontend.json",
-        "apps/frontend/src/views/admin/IntegrationsView.vue"
+        "apps/frontend/src/views/admin/IntegrationsView.vue",
+        "docs/changes/2026/12/NA-0223-radius-login/sonar-source-review-20261216.md"
       ]
     },
     {
@@ -3841,6 +3842,29 @@
       "evidence": [
         "docs/changes/2026/11/NA-0156-sonar-followup/validation.md",
         "tools/tls/challenge-files.test.mjs"
+      ]
+    },
+    {
+      "id": "SQ-NA0223-MD5",
+      "rule": "typescript:S4790",
+      "file": "apps/backend/src/modules/auth/radius-client.ts",
+      "hash": "e8be452cb12c9df1988948e4fb72f3b1",
+      "range": {
+        "startLine": 33,
+        "endLine": 33,
+        "startOffset": 25,
+        "endOffset": 35
+      },
+      "sourceSha256": "4f171d968420faedba2c1058d02cf1d8b9d28fe5bbed93b0433dc4c4cbccd1de",
+      "ruleSha256": "3b9f1acc456fde9108aa9d0340023461384328003c56f450bcebc01d0af9e895",
+      "rationale": "No fluxo operacional suportado, RadSec exige mTLS autenticado antes de enviar credenciais; MD5 apenas mantém o formato RADIUS dentro desse canal, sem fornecer a fronteira criptográfica operacional. UDP é recusado antes de encode/socket em production/development, mesmo com flags; só testes sintéticos NODE_ENV=test com opt-in e allowlist exata podem usá-lo. Administração recusa gravação/diagnóstico UDP operacional e configurações legadas permanecem fail-closed. Revisão limitada a esta ocorrência; reabrir se UDP operacional for reintroduzido. Aplicação no servidor depende da confirmação exata da análise do candidato final.",
+      "evidence": [
+        "docs/changes/2026/12/NA-0223-radius-login/sonar-md5-review-20261216.md",
+        "apps/backend/src/modules/auth/radius-transport-policy.ts",
+        "apps/backend/src/modules/auth/radius-transport-policy.test.ts",
+        "apps/backend/src/modules/auth/radius-client.test.ts",
+        "apps/backend/src/modules/auth/radius-tls-client.test.ts",
+        "apps/backend/src/modules/auth/radius-admin.service.test.ts"
       ]
     }
   ]

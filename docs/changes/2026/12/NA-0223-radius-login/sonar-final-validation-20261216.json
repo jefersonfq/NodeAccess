@@ -1,0 +1,216 @@
+{
+  "schemaVersion": 1,
+  "changeId": "NA-0223",
+  "recordedAt": "2026-12-16T03:45:20-03:00",
+  "head": "7145d9b476be8d8cd331310031ffc384861504ea",
+  "base": "888474f73ca0e9010fd7697834d71caef47f6ff9",
+  "passed": true,
+  "kind": "complete-tests-and-coverage-plus-reviewed-reconciliation-and-fresh-scan",
+  "originalValidation": {
+    "passed": false,
+    "failures": [
+      "SCANNER_OR_GATE_FAILED",
+      "REVIEWED_FINDINGS_NOT_VERIFIED",
+      "QUALITY_GATE_NOT_OK"
+    ],
+    "analysisId": "7f7421fb-7f7c-4b68-94df-3de0ce3ee409",
+    "error": "REVIEW_DECISION_CONFLICT",
+    "toolingExit": 0,
+    "coverageExit": 0,
+    "scannerExit": 1
+  },
+  "supplement": {
+    "passed": true,
+    "failures": [],
+    "analysisId": "c2fcdfc8-21c1-4f40-8ba1-391220935984",
+    "scannerExit": 0,
+    "analysisVerified": true,
+    "reviewsVerified": true,
+    "gate": {
+      "status": "OK",
+      "conditions": [
+        {
+          "status": "OK",
+          "metricKey": "new_coverage",
+          "comparator": "LT",
+          "errorThreshold": "80",
+          "actualValue": "85.0"
+        },
+        {
+          "status": "OK",
+          "metricKey": "new_duplicated_lines_density",
+          "comparator": "GT",
+          "errorThreshold": "3",
+          "actualValue": "0.3208"
+        },
+        {
+          "status": "OK",
+          "metricKey": "new_violations",
+          "comparator": "GT",
+          "errorThreshold": "0",
+          "actualValue": "0"
+        }
+      ],
+      "ignoredConditions": false,
+      "period": {
+        "mode": "PREVIOUS_VERSION",
+        "date": "2026-11-03T16:48:47+0000"
+      },
+      "caycStatus": "compliant"
+    },
+    "comparison": {
+      "passed": true,
+      "reviewed": 0,
+      "unexpected": [],
+      "absentReviewedOccurrences": 296
+    },
+    "hotspotsToReview": 0,
+    "reviewedFalsePositives": {
+      "status": "applied",
+      "proposed": 1,
+      "changed": 1,
+      "absent": 0,
+      "unchanged": 201
+    },
+    "reviewEvents": [
+      {
+        "id": "SQ-NA0223-MD5",
+        "key": "7f329fa3-9dc7-491e-b0ea-6aa6082f3fa8",
+        "action": "commented",
+        "previousState": "OPEN"
+      },
+      {
+        "id": "SQ-NA0223-MD5",
+        "key": "7f329fa3-9dc7-491e-b0ea-6aa6082f3fa8",
+        "action": "transition_intent",
+        "previousState": "OPEN"
+      },
+      {
+        "id": "SQ-NA0223-MD5",
+        "key": "7f329fa3-9dc7-491e-b0ea-6aa6082f3fa8",
+        "action": "transition_requested",
+        "previousState": "OPEN"
+      }
+    ],
+    "reviewActorDeactivated": true,
+    "finalReconciliation": {
+      "status": "dry_run",
+      "proposed": 0,
+      "changed": 0,
+      "absent": 0,
+      "unchanged": 202
+    },
+    "sourceValidationSha256": "e79444ecbdd83ee95b887f16efa1c3ccdfd41cd7b87767d82a159f558ea6adbb",
+    "coverageSha256": "8f50da276b0465b8d5c8fc0fcd7089933d9cd3bb876e2236af2826fed692ff81",
+    "lcovSha256": "af439b11fdf6bab5e9b5659054949a55de6b791cb6caa2199214dd345e7bea50",
+    "sourceFingerprint": "492eb5044dd9f01be1d67faba53916d0c5af194a1fe78ca28ac8b0b7e6abdd00"
+  },
+  "coverage": {
+    "status": "passed",
+    "diffPercent": 87.77813608513382,
+    "vitest": {
+      "exitCode": 0,
+      "passed": 5471,
+      "failed": 0,
+      "skipped": 206
+    },
+    "node": {
+      "exitCode": 0,
+      "passed": 1225,
+      "failed": 0,
+      "skipped": 12,
+      "cancelled": 0,
+      "tlsLaboratoryVerified": true,
+      "pythonCoverageVerified": true
+    },
+    "browserHarnesses": 18,
+    "browserStatus": "passed"
+  },
+  "findings": [
+    {
+      "key": "7f329fa3-9dc7-491e-b0ea-6aa6082f3fa8",
+      "rule": "typescript:S4790",
+      "file": "apps/backend/src/modules/auth/radius-client.ts",
+      "hash": "e8be452cb12c9df1988948e4fb72f3b1",
+      "issueStatus": "FALSE_POSITIVE",
+      "resolution": "FALSE-POSITIVE"
+    },
+    {
+      "key": "939ffd3f-99cc-477b-834c-e4f00613d3a7",
+      "rule": "javascript:S3403",
+      "file": "tools/radius/browser-cases.mjs",
+      "hash": "cf3af10cfe9e1cf544a4580bf2a61b3c",
+      "issueStatus": "FIXED",
+      "resolution": "FIXED"
+    },
+    {
+      "key": "48fa8f9c-aecc-4dd1-998a-b93490259b3e",
+      "rule": "javascript:S5443",
+      "file": "tools/radius/fullstack-lab.mjs",
+      "hash": "b5b41ff7b440b66c7406e677dc585ef2",
+      "issueStatus": "FIXED",
+      "resolution": "FIXED"
+    },
+    {
+      "key": "97dffe2f-5367-4038-afb3-531a616d98ff",
+      "rule": "javascript:S8786",
+      "file": "tools/radius/fullstack-lab.mjs",
+      "hash": "e9a60070335a2cf630d7378654d8df47",
+      "issueStatus": "FIXED",
+      "resolution": "FIXED"
+    },
+    {
+      "key": "d613181b-ea77-4676-ac41-4e169775a2eb",
+      "rule": "javascript:S5443",
+      "file": "tools/radius/fullstack-lab.mjs",
+      "hash": "b5b41ff7b440b66c7406e677dc585ef2",
+      "issueStatus": "FIXED",
+      "resolution": "FIXED"
+    },
+    {
+      "key": "8982cb34-ba26-475d-92bd-31c8c7e39ac4",
+      "rule": "javascript:S4036",
+      "file": "tools/radius/lab.mjs",
+      "hash": "44701cc765688be56e537a787f08d866",
+      "issueStatus": "FIXED",
+      "resolution": "FIXED"
+    },
+    {
+      "key": "a82c1fc9-327c-4cea-816b-4ca6495775ca",
+      "rule": "javascript:S4036",
+      "file": "tools/radius/lab.mjs",
+      "hash": "62bbe680a5b8ada2395a9a98f755ef60",
+      "issueStatus": "FIXED",
+      "resolution": "FIXED"
+    },
+    {
+      "key": "1909f732-7dd9-44fd-ad29-6f96385c569f",
+      "rule": "javascript:S4036",
+      "file": "tools/radius/tls-fixture.mjs",
+      "hash": "d7b4d4292e5f997638f68a30c38b33c8",
+      "issueStatus": "FIXED",
+      "resolution": "FIXED"
+    }
+  ],
+  "serverStatus": "UP",
+  "privateEvidence": {
+    "original": ".sonar-reports/validation-1797401189587-d46acfd7-ec81-4f5c-9ee5-9312894ff535/validation.json",
+    "supplement": ".sonar-reports/reconciled-1797403104617/validation.json",
+    "coverage": "coverage/summary.json"
+  },
+  "delivery": {
+    "LOCAL_WIP": "clear",
+    "COMMITTED": "complete",
+    "PUSHED": "pending",
+    "PR_OPEN": "not_created_or_queried",
+    "MERGED": "pending",
+    "MASTER_SYNCED": "pending",
+    "VISIBLE_IN_CURRENT_WORKSPACE": false
+  },
+  "limitations": [
+    "Human homologation and production PKI/operation remain pending.",
+    "No push, PR, merge or deployment performed.",
+    "Roadmap workbook final gate status pending next consolidated update; single write already performed this interaction.",
+    "The original validator exit remains FAIL; approval is the separately verified supplemental result on immutable same-SHA coverage."
+  ]
+}

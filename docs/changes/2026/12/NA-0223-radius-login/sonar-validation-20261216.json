@@ -1,0 +1,197 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-16T03:26:01.738Z",
+  "finishedAt": "2026-12-16T04:01:46.807Z",
+  "passed": false,
+  "failures": [
+    "TESTS_OR_COVERAGE_FAILED",
+    "SCANNER_OR_GATE_FAILED",
+    "REVIEWED_FINDINGS_NOT_VERIFIED",
+    "UNREVIEWED_FINDINGS",
+    "QUALITY_GATE_NOT_OK"
+  ],
+  "warnings": [],
+  "base": "888474f73ca0e9010fd7697834d71caef47f6ff9",
+  "head": "888474f73ca0e9010fd7697834d71caef47f6ff9",
+  "toolingExit": 0,
+  "coverageExit": 1,
+  "scannerExit": 1,
+  "analysisId": "2e1a08bb-63c9-4a7f-bbe7-b693bc04593b",
+  "analysisVerified": true,
+  "comparison": {
+    "passed": false,
+    "reviewed": 0,
+    "unexpected": [
+      {
+        "key": "7f329fa3-9dc7-491e-b0ea-6aa6082f3fa8",
+        "rule": "typescript:S4790",
+        "file": "apps/backend/src/modules/auth/radius-client.ts",
+        "line": 32,
+        "message": "Make sure this weak hash algorithm is not used in a sensitive context here.",
+        "decision": "PENDING_REVIEW",
+        "sourceHash": "092e68ef798da668f99a9986086cf7256e87e4c7ee6e84476382f390c90a3c0f"
+      },
+      {
+        "key": "939ffd3f-99cc-477b-834c-e4f00613d3a7",
+        "rule": "javascript:S3403",
+        "file": "tools/radius/browser-cases.mjs",
+        "line": 182,
+        "message": "Remove this \"===\" check; it will always be false. Did you mean to use \"==\"?",
+        "decision": "PENDING_REVIEW",
+        "sourceHash": "2fd90fb1d03b9d7bcc39345e39ab1a6e0bea1b221d90fd1222c8758e74749e52"
+      },
+      {
+        "key": "97dffe2f-5367-4038-afb3-531a616d98ff",
+        "rule": "javascript:S8786",
+        "file": "tools/radius/fullstack-lab.mjs",
+        "line": 122,
+        "message": "Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.",
+        "decision": "PENDING_REVIEW",
+        "sourceHash": "a410ecf832dbedb2c2cea64b29769be9ce6f6d4927ee230fbe06cad630b07f8a"
+      },
+      {
+        "key": "48fa8f9c-aecc-4dd1-998a-b93490259b3e",
+        "rule": "javascript:S5443",
+        "file": "tools/radius/fullstack-lab.mjs",
+        "line": 148,
+        "message": "Make sure publicly writable directories are used safely here.",
+        "decision": "PENDING_REVIEW",
+        "sourceHash": "a410ecf832dbedb2c2cea64b29769be9ce6f6d4927ee230fbe06cad630b07f8a"
+      },
+      {
+        "key": "d613181b-ea77-4676-ac41-4e169775a2eb",
+        "rule": "javascript:S5443",
+        "file": "tools/radius/fullstack-lab.mjs",
+        "line": 148,
+        "message": "Make sure publicly writable directories are used safely here.",
+        "decision": "PENDING_REVIEW",
+        "sourceHash": "a410ecf832dbedb2c2cea64b29769be9ce6f6d4927ee230fbe06cad630b07f8a"
+      },
+      {
+        "key": "8982cb34-ba26-475d-92bd-31c8c7e39ac4",
+        "rule": "javascript:S4036",
+        "file": "tools/radius/lab.mjs",
+        "line": 27,
+        "message": "Make sure the \"PATH\" variable only contains fixed, unwriteable directories.",
+        "decision": "PENDING_REVIEW",
+        "sourceHash": "50c1de4308aa5db2f1911e64646cc89af23c9ef79fba8eeb539153f7b1f1c45e"
+      },
+      {
+        "key": "a82c1fc9-327c-4cea-816b-4ca6495775ca",
+        "rule": "javascript:S4036",
+        "file": "tools/radius/lab.mjs",
+        "line": 60,
+        "message": "Make sure the \"PATH\" variable only contains fixed, unwriteable directories.",
+        "decision": "PENDING_REVIEW",
+        "sourceHash": "50c1de4308aa5db2f1911e64646cc89af23c9ef79fba8eeb539153f7b1f1c45e"
+      },
+      {
+        "key": "1909f732-7dd9-44fd-ad29-6f96385c569f",
+        "rule": "javascript:S4036",
+        "file": "tools/radius/tls-fixture.mjs",
+        "line": 8,
+        "message": "Make sure the \"PATH\" variable only contains fixed, unwriteable directories.",
+        "decision": "PENDING_REVIEW",
+        "sourceHash": "ddb139926eb5f41eadb36aad4ecc8738fc128764215882f7417cd96783990812"
+      }
+    ],
+    "absentReviewedOccurrences": 295
+  },
+  "gate": {
+    "status": "ERROR",
+    "conditions": [
+      {
+        "status": "ERROR",
+        "metricKey": "new_coverage",
+        "comparator": "LT",
+        "errorThreshold": "80",
+        "actualValue": "78.7"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_duplicated_lines_density",
+        "comparator": "GT",
+        "errorThreshold": "3",
+        "actualValue": "0.3224"
+      },
+      {
+        "status": "ERROR",
+        "metricKey": "new_violations",
+        "comparator": "GT",
+        "errorThreshold": "0",
+        "actualValue": "8"
+      }
+    ],
+    "ignoredConditions": false,
+    "period": {
+      "mode": "PREVIOUS_VERSION",
+      "date": "2026-11-03T16:48:47+0000"
+    },
+    "caycStatus": "compliant"
+  },
+  "hotspotsToReview": 0,
+  "error": "REVIEW_SOURCE_CHANGED",
+  "reviewedFalsePositives": null,
+  "reviewsVerified": false,
+  "reports": "/home/jeferson/projects/NodeAccess-current/.tmp/NA-0223-radius-worktree/.sonar-reports/2026-12-16T04-01-45.383Z-f25010e9-34ec-493e-84f2-3b09c6108615",
+  "output": "/home/jeferson/projects/NodeAccess-current/.tmp/NA-0223-radius-worktree/.sonar-reports/validation-1797391561736-d0247a26-e056-486e-89bd-323d55c6db66",
+  "recordedAt": "2026-12-16T01:03:51-03:00",
+  "delivery": "LOCAL_WIP",
+  "worktree": "/home/jeferson/projects/NodeAccess-current/.tmp/NA-0223-radius-worktree",
+  "serverPreflight": "UP",
+  "sourceFingerprint": "2bb94e82c323b4e0f5b49e31490d5546ab18882e07f89b04e3877110df78b7f7",
+  "coverageFailures": [
+    "NODE_TESTS_FAILED",
+    "BROWSER_TESTS_FAILED",
+    "BROWSER_RESULT_NOT_VERIFIED",
+    "NEW_COVERAGE_BELOW_80_OR_INCOMPLETE"
+  ],
+  "localDiffCoverage": {
+    "status": "failed",
+    "base": "888474f73ca0e9010fd7697834d71caef47f6ff9",
+    "head": "888474f73ca0e9010fd7697834d71caef47f6ff9",
+    "includesWorkingTree": true,
+    "threshold": 80,
+    "percent": 39.297771775827144,
+    "lines": 1537,
+    "coveredLines": 481,
+    "conditions": 1425,
+    "coveredConditions": 683,
+    "files": [
+      "apps/backend/src/config/env.ts",
+      "apps/backend/src/container.ts",
+      "apps/backend/src/modules/auth/auth-rate-limit.service.ts",
+      "apps/backend/src/modules/auth/auth.service.ts",
+      "apps/backend/src/modules/auth/identity-provider.ts",
+      "apps/backend/src/modules/auth/radius-admin.routes.ts",
+      "apps/backend/src/modules/auth/radius-admin.service.ts",
+      "apps/backend/src/modules/auth/radius-client.ts",
+      "apps/backend/src/modules/auth/radius-config.ts",
+      "apps/backend/src/modules/auth/radius-history.service.ts",
+      "apps/backend/src/modules/auth/radius-identity.provider.ts",
+      "apps/backend/src/modules/auth/radius-resilient-client.ts",
+      "apps/backend/src/modules/auth/tenant-auth-policy.service.ts",
+      "apps/backend/src/server.ts",
+      "apps/backend/src/shared/guards.ts",
+      "apps/frontend/src/components/integrations/RadiusIntegrationCard.vue",
+      "apps/frontend/src/services/api.ts",
+      "apps/frontend/src/services/radius-integration.service.ts",
+      "apps/frontend/src/views/admin/IntegrationsView.vue",
+      "tools/radius/admin-browser-cases.mjs",
+      "tools/radius/browser-cases.mjs",
+      "tools/radius/browser-server.mjs",
+      "tools/radius/fullstack-cases.mjs",
+      "tools/radius/fullstack-lab.mjs",
+      "tools/radius/lab.mjs",
+      "tools/radius/resilience-browser-cases.mjs",
+      "tools/radius/tls-fixture.mjs",
+      "tools/radius/tls-lab.mjs"
+    ],
+    "missing": []
+  },
+  "focalDiagnosis": {
+    "typedoc": "FAIL reproduced",
+    "frontendBaseline": "PASS isolated; original timeout remains failed"
+  },
+  "rawValidationSha256": "2963a94f937ef64395d31457198590b57b7182b6dbf280505728ccea1ccf3f02"
+}

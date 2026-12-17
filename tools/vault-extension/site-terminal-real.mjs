@@ -117,8 +117,9 @@ function jsDependencyOverlay() {
     for (const dependency of Object.keys(info.dependencies ?? {})) visit(dependency, directory)
   }
   visit('@simplewebauthn/server')
+  visit('radius')
   report.dependencyOverlay = [...packages.values()].map(({ directory, ...entry }) => ({ ...entry, source: directory.slice(ROOT.length + 1) }))
-  report.boundaries.push('Runtime image predates WebAuthn: installed JS-only WebAuthn dependencies and transitives mounted read-only; not a packaged-image certification.')
+  report.boundaries.push('Runtime image predates WebAuthn and RADIUS: installed JS-only dependencies and transitives mounted read-only after lockfile verification; not a packaged-image certification.')
   // Keep nested versions exactly where Node resolves them in the installed dependency tree.
   return [...packages.values()].flatMap(entry => ['-v', `${entry.directory}:/app/${entry.directory.slice(ROOT.length + 1)}:ro`])
 }

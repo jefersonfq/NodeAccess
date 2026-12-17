@@ -127,6 +127,11 @@ import { UserDashboardService } from './modules/user-dashboard/user-dashboard.se
 import { AuthController }      from './modules/auth/auth.controller.js'
 import { LocalIdentityProvider } from './modules/auth/local-identity.provider.js'
 import { LdapIdentityProvider } from './modules/auth/ldap-identity.provider.js'
+import { RadiusAdminService } from './modules/auth/radius-admin.service.js'
+import { RadiusConfiguration } from './modules/auth/radius-config.js'
+import { RadiusIdentityProvider } from './modules/auth/radius-identity.provider.js'
+import { RadiusResilientClient } from './modules/auth/radius-resilient-client.js'
+import { RadiusHistoryService } from './modules/auth/radius-history.service.js'
 import { UserController }      from './modules/users/user.controller.js'
 import { GroupController }     from './modules/groups/group.controller.js'
 import { HostController }      from './modules/hosts/host.controller.js'
@@ -321,7 +326,10 @@ const inboundWebhookService = new InboundWebhookService(inboundWebhookRepository
 const emailConfigRepository  = new EmailConfigRepository(prisma)
 const emailService           = new EmailService()
 const emailConfigService     = new EmailConfigService(emailConfigRepository, emailService)
-const tenantAuthPolicyService = new TenantAuthPolicyService(tenantAuthPolicyRepository, logRepository, userRepository)
+const radiusHistory = new RadiusHistoryService(redis)
+const radiusConfiguration = new RadiusAdminService(prisma, RadiusConfiguration.fromFile(env.AUTH_RADIUS_CONFIG_FILE),
+  new RadiusResilientClient(attempt => radiusHistory.record('test', attempt)), logRepository, { history: radiusHistory, redis })
+const tenantAuthPolicyService = new TenantAuthPolicyService(tenantAuthPolicyRepository, logRepository, userRepository, radiusConfiguration)
 
 // ---------------------------------------------------------------------------
 // Serviços / Gateways
@@ -350,6 +358,7 @@ const inventoryAclSessionRevocationService = new InventoryAclSessionRevocationSe
 const googleService      = new GoogleService(integrationRepository, userRepository)
 const localIdentityProvider = new LocalIdentityProvider(userRepository)
 const ldapIdentityProvider = new LdapIdentityProvider(integrationRepository, ldapIntegrationService, userRepository)
+const radiusIdentityProvider = new RadiusIdentityProvider(radiusConfiguration, userRepository, new RadiusResilientClient(attempt => radiusHistory.record('login', attempt)))
 const vaultEntropy = { token: (): string => randomBytes(32).toString('base64url'), digest: (value: string): string => createHash('sha256').update(value).digest('hex') }
 const vaultDatabase = new VaultDatabase(env.DATABASE_URL)
 const vaultStore = new SqlVaultStore(() => vaultDatabase.client())
@@ -365,7 +374,7 @@ const vaultSecurityService = new VaultService(vaultStore, vaultOrigin,
   }), vaultWebauthnVerifier)
 const vaultAdministrationService = new VaultAdministrationService(vaultSecurityService, vaultEntropy)
 const vaultWebauthnService = new VaultWebauthnService(vaultSecurityService, vaultEntropy, vaultWebauthnVerifier)
-const authService        = new AuthService(userRepository, totpService, redis, googleService, emailConfigService, emailService, localIdentityProvider, ldapIdentityProvider, tenantAuthPolicyService, appEventBus, loginSessionRegistry)
+const authService        = new AuthService(userRepository, totpService, redis, googleService, emailConfigService, emailService, localIdentityProvider, ldapIdentityProvider, tenantAuthPolicyService, appEventBus, loginSessionRegistry, radiusIdentityProvider)
 const authRateLimitService = new AuthRateLimitService(redis, {
   windowSeconds: env.AUTH_RATE_LIMIT_WINDOW_SECONDS,
   ip: env.AUTH_RATE_LIMIT_IP_MAX_REQUESTS,
@@ -713,6 +722,7 @@ export const container = {
   sessionAuditPolicyController,
   tenantAuthPolicyController,
   oidcConfigController,
+  radiusConfiguration,
   oidcAuthController,
   externalIdentityAdminController,
   oidcGroupMappingController,

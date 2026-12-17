@@ -1,5 +1,6 @@
 const { join } = require('node:path')
 const { writeFileSync } = require('node:fs')
+const { safeRoute, safeReadiness, moduleResponse, pageErrorCategory } = require('./frontend-diagnostics.cjs')
 async function bounded(operation, message) {
   let timer
   try { return await Promise.race([operation, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(message)), 8000) })]) }
@@ -16,7 +17,7 @@ const metadata = { id: 1, alias: 'database', tenantId: 7, description: 'Syntheti
   createdAt: '2026-11-16T12:00:00Z', updatedAt: '2026-11-16T12:00:00Z', rotatedAt: null, revokedAt: null }
 async function runVaultFrontendFlow(browser, base, fixture, output) {
   const scenarios = [], contexts = new Set()
-  async function setup({ clipboard = true, mobile = false } = {}) {
+  async function setup({ clipboard = true, mobile = false } = {}, diagnostic) {
     fixture.reset()
     const context = await browser.newContext({ ignoreHTTPSErrors: true, serviceWorkers: 'block', locale: 'pt-BR', viewport: mobile ? { width: 390, height: 844 } : { width: 1360, height: 900 } })
     contexts.add(context)
@@ -36,10 +37,27 @@ async function runVaultFrontendFlow(browser, base, fixture, output) {
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
     })
     const page = await context.newPage(); page.setDefaultTimeout(15000)
-    page.on('pageerror', () => errors.push('pageerror'))
+    diagnostic.page = page
+    page.on('pageerror', error => {
+      errors.push('pageerror'); diagnostic.pageErrors++
+      const category = pageErrorCategory(error)
+      diagnostic.errorCategories[category] = (diagnostic.errorCategories[category] || 0) + 1
+    })
+    page.on('requestfailed', () => { diagnostic.requestFailures++ })
+    page.on('response', response => {
+      const item = moduleResponse(response.url(), response.status())
+      if (item) {
+        const existing = diagnostic.modules.find(entry => entry.category === item.category && entry.status === item.status)
+        if (existing) existing.count++
+        else if (diagnostic.modules.length < 40) diagnostic.modules.push({ ...item, count: 1 })
+      }
+    })
     page.on('request', request => { requests.push(new URL(request.url()).pathname) })
+    diagnostic.stage = 'navigation'
     await page.goto(`${base}/vault`, { waitUntil: 'domcontentloaded' })
+    diagnostic.stage = 'panel-ready'
     await page.getByTestId('vault-delivery-panel').waitFor()
+    diagnostic.stage = 'action-ready'
     await page.getByRole('button', { name: 'Revelar senha: database', exact: true }).waitFor()
     check(await page.evaluate(() => isSecureContext && location.protocol === 'https:'), 'Browser is not in HTTPS secure context')
     const value = page.getByTestId('vault-revealed-value')
@@ -72,8 +90,30 @@ async function runVaultFrontendFlow(browser, base, fixture, output) {
   }
   async function scenario(name, run, options) {
     writeFileSync(join(output, 'flow-progress.json'), JSON.stringify({ running: name, passed: scenarios }), { mode: 0o600 })
-    const h = await setup(options)
-    try { await run(h); scenarios.push(name) } catch (error) { throw new Error(`${name}: ${error.message}`) } finally { await h.close() }
+    const diagnostic = { stage: 'setup', page: null, pageErrors: 0, errorCategories: {}, requestFailures: 0, modules: [] }
+    let h
+    try {
+      h = await setup(options, diagnostic)
+      diagnostic.stage = 'scenario'
+      await run(h); scenarios.push(name)
+    } catch (error) {
+      let readiness = safeReadiness(null)
+      if (diagnostic.page) {
+        try {
+          readiness = safeReadiness(await bounded(diagnostic.page.evaluate(() => {
+            const app = document.querySelector('#app'), panel = document.querySelector('[data-testid="vault-delivery-panel"]')
+            return { readyState: document.readyState, appMounted: !!app?.__vue_app__, panelPresent: !!panel,
+              panelVisible: !!panel && panel.getClientRects().length > 0 && getComputedStyle(panel).visibility !== 'hidden' }
+          }), 'Diagnostic readiness timed out'))
+        } catch {}
+      }
+      writeFileSync(join(output, 'setup-diagnostic.json'), JSON.stringify({ scenario: name, stage: diagnostic.stage,
+        route: diagnostic.page ? safeRoute(diagnostic.page.url()) : 'unavailable', ...readiness,
+        pageErrorCategories: diagnostic.errorCategories, pageErrorCount: diagnostic.pageErrors,
+        requestFailureCategory: diagnostic.requestFailures ? 'network-failure' : null,
+        requestFailureCount: diagnostic.requestFailures, modules: diagnostic.modules }), { mode: 0o600 })
+      throw new Error(`${name} [${diagnostic.stage}]: ${error.message}`)
+    } finally { if (h) await h.close() }
   }
   try {
     await scenario('HTTPS, real bcrypt/TOTP/JWE, failed password, explicit hide and memory-only capabilities', async h => {

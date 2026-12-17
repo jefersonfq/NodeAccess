@@ -70,6 +70,8 @@ export const envSchema = z.object({
   AUTH_RATE_LIMIT_IP_MAX_REQUESTS: z.coerce.number().int().positive().default(120),
   AUTH_RATE_LIMIT_TENANT_MAX_REQUESTS: z.coerce.number().int().positive().default(600),
   AUTH_RATE_LIMIT_IDENTITY_MAX_REQUESTS: z.coerce.number().int().positive().default(12),
+  // Operator-managed RADIUS pilot. Invalid/unreadable configuration must stop startup.
+  AUTH_RADIUS_CONFIG_FILE: z.string().min(1).optional(),
   FEATURE_METRICS:  booleanEnv(false),
   SLOW_REQUEST_THRESHOLD_MS: z.coerce.number().int().min(100).max(300_000).default(1000),
   API_PERFORMANCE_WINDOW_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),

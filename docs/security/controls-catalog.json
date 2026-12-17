@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": "2026-12-04-na0221",
-  "reviewedAt": "2026-12-04",
+  "revision": "2026-12-14-na0223",
+  "reviewedAt": "2026-12-14",
   "internalClassification": "Repositório interno: evidência de implementação, não atestado operacional.",
   "controls": [
     {
@@ -9,21 +9,21 @@
       "state": "verified",
       "category": "Login e verificação de identidade",
       "owner": "Revisão de conteúdo em PR",
-      "internalDescription": "Revalidação NA-0187: afirmações de login/MFA e validação corrente preservadas; sessão de login (sid) conferida em cada requisição; logout não oculta erro Redis. Não afirma métodos externos adicionais.",
+      "internalDescription": "Revalidação independente NA-0223: afirmações públicas genéricas de login local e MFA preservadas. Piloto RADIUS mantém etapas MFA e revalida política/sessionVersion; não afirma suporte RADIUS de produção nem homologação humana.",
       "restrictions": [
         "Os métodos disponíveis variam conforme a política da organização e o fluxo de acesso. Esta página não verifica a configuração atual da sua conta."
       ],
       "review": {
         "method": "source-review",
-        "reviewedAt": "2026-11-23",
-        "sourceRevision": "abdcc1b5e1eff9c11b0f39f6a238494cdb76d89e",
+        "reviewedAt": "2026-12-14",
+        "sourceRevision": "888474f73ca0e9010fd7697834d71caef47f6ff9",
         "sourceFiles": [
           "apps/backend/src/modules/auth/auth.service.ts",
           "apps/backend/src/modules/auth/auth-policy.ts",
           "apps/backend/src/modules/auth/current-session.ts",
           "apps/backend/src/shared/guards.ts"
         ],
-        "sourceHash": "cc5b62f67155e61e8d25f9e09b212c7e1f97f48d9d370ac4221d16e4deccbd99",
+        "sourceHash": "8f8b41fe9620e0ee487d085787a67d79d3d0ffc3f83645ebf1cad77c29382bfb",
         "testFiles": [
           "apps/backend/src/modules/auth/auth.service.temp-token.test.ts",
           "apps/backend/src/modules/auth/auth-policy.test.ts",
@@ -32,7 +32,7 @@
           "apps/backend/src/modules/auth/auth.service.login-sessions.test.ts"
         ],
         "testsExecuted": false,
-        "scope": "Revalidação editorial NA-0187: o access token passa a levar o identificador da sessão de login (sid) e cada requisição confere que a sessão continua ativa, o que permite ao administrador desconectar uma sessão específica; login/MFA, guards, estado atual, logout e logout-all preservados. Base em sourceRevision; hash identifica candidato. Revisão independente PASS_WITH_WARNINGS; testes e SHA final registrados separadamente."
+        "scope": "Revisão editorial independente NA-0223, LOCAL_WIP: sourceRevision identifica a base e sourceHash identifica o candidato local revisado. Diff de auth.service.ts e guards.ts examinado individualmente; login local continua encaminhando para MFA, emissão de tokens ocorre após verificação e guards de sessão corrente não foram alterados. Inclusão do método radius e revalidação de política/sessionVersion não ampliam as afirmações públicas. Sem alegação de RADIUS em produção, homologação humana ou testes executados por esta revisão editorial. Evidências funcionais e verificações do catálogo registradas separadamente em security-catalog-review.md."
       },
       "public": {
         "title": "Login e verificação de identidade",

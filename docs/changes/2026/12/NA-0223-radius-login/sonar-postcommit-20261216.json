@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-12-16T03:02:40-03:00",
+  "head": "be856a9384e1b53e141c7d6db3e909a9e72d0692",
+  "base": "888474f73ca0e9010fd7697834d71caef47f6ff9",
+  "passed": false,
+  "analysisId": "93465434-dbc1-4479-8a29-66bc9efc5916",
+  "failures": [
+    "SCANNER_OR_GATE_FAILED",
+    "REVIEWED_FINDINGS_NOT_VERIFIED",
+    "UNREVIEWED_FINDINGS",
+    "QUALITY_GATE_NOT_OK"
+  ],
+  "error": "REVIEW_DECISION_CONFLICT",
+  "gate": {
+    "status": "ERROR",
+    "conditions": [
+      {
+        "status": "OK",
+        "metricKey": "new_coverage",
+        "comparator": "LT",
+        "errorThreshold": "80",
+        "actualValue": "85.0"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_duplicated_lines_density",
+        "comparator": "GT",
+        "errorThreshold": "3",
+        "actualValue": "0.32081"
+      },
+      {
+        "status": "ERROR",
+        "metricKey": "new_violations",
+        "comparator": "GT",
+        "errorThreshold": "0",
+        "actualValue": "2"
+      }
+    ],
+    "ignoredConditions": false,
+    "period": {
+      "mode": "PREVIOUS_VERSION",
+      "date": "2026-11-03T16:48:47+0000"
+    },
+    "caycStatus": "compliant"
+  },
+  "comparison": {
+    "passed": false,
+    "reviewed": 1,
+    "unexpected": [
+      {
+        "key": "939ffd3f-99cc-477b-834c-e4f00613d3a7",
+        "rule": "javascript:S3403",
+        "file": "tools/radius/browser-cases.mjs",
+        "line": 182
+      }
+    ],
+    "absentReviewedOccurrences": 295
+  },
+  "hotspotsToReview": 0,
+  "coverage": {
+    "status": "passed",
+    "failures": [],
+    "diffPercent": 87.7741935483871,
+    "vitest": {
+      "exitCode": 0,
+      "passed": 5471,
+      "failed": 0,
+      "skipped": 206
+    },
+    "node": {
+      "exitCode": 0,
+      "passed": 1225,
+      "failed": 0,
+      "skipped": 12,
+      "cancelled": 0,
+      "tlsLaboratoryVerified": true,
+      "pythonCoverageVerified": true
+    },
+    "browser": {
+      "status": "passed",
+      "count": 18
+    }
+  },
+  "privateValidation": ".sonar-reports/validation-1797398538417-d29fac47-c0d5-42fb-8bb3-55fb28980daf/validation.json",
+  "validationSha256": "521ce1154f3459eccb2d13677be2b3c99da670227ff853ba7f88a54ecf4dcbd2",
+  "coverageSha256": "6dd980b5deae7a87ac73cf9403b3ada732c15bc12461438c4a5b1b2cdf2c646e",
+  "interpretation": "Tests and coverage passed; gate failed. New S3403 and insufficient permanent read-token transition capability. No server mutation performed."
+}

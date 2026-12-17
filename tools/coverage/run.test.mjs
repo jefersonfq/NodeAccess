@@ -23,6 +23,8 @@ function fixture(t, options = {}) {
   mkdirSync(join(root, 'apps/frontend/src'), { recursive: true }); writeFileSync(join(root, browserFile), browserSource)
   writeFileSync(join(root, source), 'export function fixture() { return 1 }\n')
   writeFileSync(join(root, 'tools/demo.test.mjs'), '// Test fixture only\n')
+  mkdirSync(join(root, 'tools/radius'))
+  writeFileSync(join(root, 'tools/radius/fullstack-lab.test.mjs'), '// RADIUS laboratory fixture only\n')
   mkdirSync(join(root, 'tools/network-access'))
   writeFileSync(join(root, 'tools/network-access/tls-lab.test.mjs'), '// Laboratory fixture only\n')
   writeFileSync(join(root, 'tools/network-access/tacacs-client.py'), 'print(1)\n')
@@ -62,6 +64,7 @@ function fixture(t, options = {}) {
       return options.browserFailure ? 1 : 0
     }
     assert.equal(env.NODEACCESS_TLS_COVERAGE, 'true')
+    assert.equal(env.NODEACCESS_RADIUS_COVERAGE, 'true')
     assert.equal(env.NODEACCESS_TLS_COVERAGE_OUTPUT, join(root, 'coverage/tls-lab.json'))
     const pythonXml = '<coverage><class filename="tools/network-access/tacacs-client.py"/></coverage>'
     if (!options.missingPython) writeFileSync(join(root, 'coverage/python.xml'), pythonXml)
@@ -122,6 +125,7 @@ test('base-aware run fails on uncovered additions and records a verified passing
 test('missing Node suites and corrupted artifacts fail closed', async t => {
   const f = fixture(t)
   rmSync(join(f.root, 'tools/demo.test.mjs'))
+  rmSync(join(f.root, 'tools/radius/fullstack-lab.test.mjs'))
   rmSync(join(f.root, 'tools/network-access/tls-lab.test.mjs'))
   let result = await runCoverage(f)
   assert.equal(result.status, 'failed'); assert.match(result.error, /No Node test/)
@@ -263,7 +267,7 @@ test('fresh structured Node failure reaches sanitized CI without changing child 
       assert.ok(args.includes('--test-reporter=' + join(root, 'tools/coverage/node-reporter.mjs')))
       assert.throws(() => readFileSync(join(root, 'coverage/node-tests.json')), { code: 'ENOENT' })
       const input = JSON.parse(readFileSync(join(root, 'coverage/node-test-input.json')))
-      assert.deepEqual(input.files, ['tools/demo.test.mjs', 'tools/network-access/tls-lab.test.mjs'])
+      assert.deepEqual(input.files, ['tools/demo.test.mjs', 'tools/network-access/tls-lab.test.mjs', 'tools/radius/fullstack-lab.test.mjs'])
       writeFileSync(join(root, 'coverage/node-tests.json'), JSON.stringify({
         runId: input.runId, complete: true, truncated: false, tests: 2, passed: 1, failed: 1, cancelled: 0, skipped: 0, todo: 0, suites: 0,
         failures: [{ file: input.files[0], line: 2, column: 3, category: 'TEST_CODE_FAILURE', name: 'private-secret', stack: 'private-secret' }],

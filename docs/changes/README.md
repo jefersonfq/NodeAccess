@@ -106,3 +106,5 @@ Planos e registros de frentes não integradas permanecem como histórico, sem co
 - [NA-0179 — Revelar/copiar no portal VaultNAccess](2026/11/NA-0179-vault-reveal/plan.md) — implementação e validação local; dependente da PR68.
 
 - [NA-0221 — Transferências SFTP](2026/12/NA-0221-sftp-transfers/plan.md) — implementação e validação funcional locais, gate integral pendente; [registro](2026/12/NA-0221-sftp-transfers/implementation.md) e [melhorias propostas](2026/12/NA-0221-sftp-transfers/improvements.md).
+
+- [NA-0223 — Login via RADIUS](2026/12/NA-0223-radius-login/plan.md) — TLS operacional obrigatório, UDP só laboratório; candidato validado localmente e commit local autorizado; gate Sonar final e homologação pendentes; META-049; [registro](2026/12/NA-0223-radius-login/implementation.md).
