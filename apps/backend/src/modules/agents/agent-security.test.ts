@@ -18,6 +18,18 @@ async function bridge(registry: AgentRegistry, owner: ActiveAgent) {
   return pending
 }
 describe('agent security boundaries', () => {
+  it('aborts an unconfirmed TCP request and ignores a late connected response', async () => {
+    const registry = new AgentRegistry(), owner = agent(), abort = new AbortController(), id = randomUUID()
+    const send = vi.spyOn(owner.ws, 'send')
+    registry.register(owner)
+    const pending = registry.createConnection(owner, id, '192.0.2.1', 22, abort.signal)
+    abort.abort()
+    await expect(pending).rejects.toThrow('cancelled')
+    owner.ws.emit('message', Buffer.from(JSON.stringify({ type: 'connected', connectionId: id })), false)
+    expect(registry.activeConnectionsForAgent(owner.agentId)).toBe(0)
+    expect(send).toHaveBeenCalledWith(JSON.stringify({ type: 'close', connectionId: id }))
+  })
+
   it.each([1, 2])('replacement closes old bridges and stale callbacks preserve replacement (id %s)', async id => {
     const registry = new AgentRegistry(), old = agent(), next = agent(id)
     registry.register(old)
@@ -47,7 +59,8 @@ describe('agent security boundaries', () => {
     expect(close).toHaveBeenCalledOnce()
     expect(slow.readableLength).toBeLessThanOrEqual(2 * 1024 * 1024)
     healthy.pushInbound(Buffer.from('healthy'))
-    expect(healthy.read()?.toString()).toBe('healthy')
+    const read = healthy.read() as Buffer | null
+    expect(read?.toString()).toBe('healthy')
     healthy.destroy()
   })
   it('closes a relay with oversized input frames', () => {
@@ -59,10 +72,9 @@ describe('agent security boundaries', () => {
   it('propagates revocation between independent registries and tolerates lost delivery', async () => {
     const events = new EventEmitter()
     const redis = { duplicate: () => {
-      const sub = new EventEmitter() as any
-      sub.connect = async () => {}; sub.subscribe = async () => { events.on('publication', (value: string) => sub.emit('message', 'channel', value)) }; sub.disconnect = () => {}
-      return sub
-    }, publish: vi.fn(async (_channel: string, value: string) => { events.emit('publication', value); return 1 }) }
+      const sub = new EventEmitter()
+      return Object.assign(sub, { connect: () => Promise.resolve(), subscribe: () => { events.on('publication', (value: string) => sub.emit('message', 'channel', value)); return Promise.resolve() }, disconnect: () => {} })
+    }, publish: vi.fn((_channel: string, value: string) => { events.emit('publication', value); return Promise.resolve(1) }) }
     const a = new AgentRegistry(), b = new AgentRegistry(), first = agent(), second = agent()
     a.register(first); b.register(second)
     const busA = new AgentRevocationBus(redis as never, a), busB = new AgentRevocationBus(redis as never, b)

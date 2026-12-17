@@ -55,6 +55,8 @@ import { hostLinkRoutes }       from './modules/host-links/host-link.routes.js'
 import { sharedSessionRoutes }  from './modules/shared-sessions/shared-session.routes.js'
 import { userDashboardRoutes }  from './modules/user-dashboard/user-dashboard.routes.js'
 import { sftpRoutes }           from './modules/sftp/sftp.routes.js'
+import { sftpTransferRoutes } from './modules/sftp/sftp-transfer.routes.js'
+import { sftpAuditRoutes } from './modules/sftp/sftp-audit.routes.js'
 import { snippetRoutes }        from './modules/snippets/snippet.routes.js'
 import { snippetGroupRoutes }   from './modules/snippets/snippet-group.routes.js'
 import { tunnelRoutes }         from './modules/tunnels/tunnel.routes.js'
@@ -501,6 +503,8 @@ async function buildApiApp(): Promise<FastifyInstance<RawServerDefault, Incoming
       await api.register(async (r) => sharedSessionRoutes(r, container.sharedSessionController), { prefix: '/shared-sessions' })
       await api.register(async (r) => userDashboardRoutes(r, container.userDashboardController), { prefix: '/user-dashboard' })
       await api.register(async (r) => sftpRoutes(r,          container.sftpController),          { prefix: '/sftp' })
+      await api.register(async (r) => sftpTransferRoutes(r, container.sftpTransferService), { prefix: '/sftp' })
+      await api.register(async (r) => sftpAuditRoutes(r, container.sftpAuditService), { prefix: '/sftp' })
       await api.register(async (r) => snippetRoutes(r,       container.snippetController),       { prefix: '/snippets' })
       await api.register(async (r) => snippetGroupRoutes(r,  container.snippetGroupController),  { prefix: '/snippet-groups' })
       await api.register(async (r) => tunnelRoutes(r,        container.tunnelController),        { prefix: '/tunnels' })
@@ -762,6 +766,11 @@ async function redisAvailable(redis: Redis): Promise<boolean> {
 async function bootstrap(): Promise<void> {
   const port = env.APP_MODE === 'api' ? env.APP_PORT_API : env.APP_PORT_GATEWAY
   const app  = env.APP_MODE === 'api' ? await buildApiApp() : await buildGatewayApp()
+  // Reconnection creates a new transport generation; old TCP streams are never reattached.
+  const sftpTransportMonitor = setInterval(() => {
+    void container.sftpAgentBus.start().catch(() => { /* Agent REST fails closed until transport recovers. */ })
+  }, 5000)
+  sftpTransportMonitor.unref()
 
   app.setErrorHandler((error, _request, reply) => {
     if (error instanceof AppError) {
@@ -777,6 +786,8 @@ async function bootstrap(): Promise<void> {
   const shutdown = async (): Promise<void> => {
     if (shuttingDown) return
     shuttingDown = true
+    clearInterval(sftpTransportMonitor)
+    container.sftpAgentBus.stop()
     const deadline = setTimeout(() => { logger.error('Deadline global de shutdown excedido; tarefas duráveis serão recuperadas'); process.exit(1) }, (env.APP_MODE === 'gateway' ? env.GATEWAY_DRAIN_TIMEOUT_SECONDS * 1000 : 0) + 60_000)
     try {
     logger.info('Encerrando servidor...')
@@ -819,6 +830,7 @@ async function bootstrap(): Promise<void> {
 
   try {
     await redis.connect()
+    await container.sftpAgentBus.start().catch((err) => logger.warn({ err }, 'Transporte SFTP por agente indisponível'))
     await container.tunnelRuntimeRegistry.start()
     await app.listen({ port, host: '0.0.0.0' })
     if (env.APP_MODE === 'gateway') {
