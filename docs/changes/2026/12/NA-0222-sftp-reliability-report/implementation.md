@@ -2,13 +2,17 @@
 
 ## Resumo atual — integração autorizada, gates pendentes
 
+Atualização 2026-12-17T09:22:28-03:00: candidato commitado `08e08585901d0741d2b80cb93cb3bdc70ae1c345`, sobre o merge RADIUS `fc86acad2bd53b14e87c86d16e85394525693909`, permanece reprovado: CI dependências detectou Vite CRITICAL (GHSA-p4f5-76q4-ffq7/CVE-2026-140097; produção zero, desenvolvimento um); PTY08 falhou no setup apk/htop antes dos testes, com cleanup confirmado, sem aprovação de PTY/terminal/SFTP web nesse ensaio. Falhas preservadas.
+
+Correção necessária autorizada e aplicada somente em `apps/frontend/package.json` e `package-lock.json`: Vite frontend7.3.7→7.3.8 e transitivo do Vitest8.3.4→8.3.7; Rolldown/bindings1.2.13→1.2.18, PostCSS8.5.29→8.5.32 e @oxc-project/types0.153.0→0.156.0, mínimos exigidos. Sem novos overrides/pacotes, sem force ou redução de gates. No snapshot exato de08: npm ci, build shared, typecheck+build frontend e98 testes/10 arquivos SFTP PASS; auditorias completa/produção zero. No WT corrigido: npm ci Node24.22.1/npm11.19.1 e ambas auditorias PASS, hashes dos dois arquivos preservados;13 fontes chunks e202 revisões Sonar válidas, manual:check-reviewed PASS5/5 e91 achados Gitleaks históricos ainda vinculados à baseline97. Evidências privadas `.tmp/NA0222-integration-evidence/ci-dependencies-08e/`. Novo commit/gates próprios, PTY real e release assinada permanecem pendentes; dependências alteradas invalidam o fingerprint anterior dos agentes. Agente2.1.2 mantido; nenhum artefato assinado novo foi produzido nesta correção.
+
 Usuário autorizou integrar SFTP após RADIUS, com ajustes e homologação funcional
 posteriores. Candidato consolidado para testes, em `.tmp/NA-0222-integration`,
 branch `feature/NA-0222-20261216-sftp-integration`, base de integração RADIUS
 `fc86acad2bd53b14e87c86d16e85394525693909` (RADIUS integrado em origin/master). Os testes abaixo pertencem às fontes locais
 identificadas por hashes, não ao conteúdo limpo desse commit. Base original
 `888474f73ca0e9010fd7697834d71caef47f6ff9` e worktree `.tmp/NA-0222` são históricos
-preservados. Base alinhada ao candidato RADIUS final; aguardar seu merge para registrar a base integrada e consolidar SFTP.
+preservados. Base RADIUS já integrada; os registros de preparação abaixo preservam a proveniência dos ensaios anteriores.
 
 Revisão independente do ensaio chunks de 16/12: **10/10 PASS**, resultado e 13 hashes
 de fontes conferidos com o candidato; snapshots before/after possuem o mesmo mapa de
@@ -30,7 +34,7 @@ implementador inclui 160 migrações e revisão editorial/capturas. Não se atri
 revisão uma nova inspeção visual ou homologação humana. Evidência em
 `.tmp/NA0222-integration-pty/`; detalhes e limites no diário de 16/12 abaixo.
 
-**Pendente:** consolidação sobre o merge RADIUS e revisão final de governança,
+**Pendente:** candidato corretivo sobre08 e revisão final de governança,
 confirmação SQ-0100 no export final, gate integral próprio com testes/cobertura/Sonar/CI aprovados.
 A falha integral anterior em TLS continua preservada; focal PASS e Sonar RADIUS não
 validam SFTP. Integração foi autorizada, mas não ocorreu nesta preparação. Nenhum
@@ -46,7 +50,7 @@ Preparação local em 2026-12-17T08:56:36-03:00: alinhamento a4def sem conflitos
 
 Pedido de17/12: integrar SFTP somente após seus gates, preparar release2.3.0 proposta (consulta remota do coordenador sem colisão encontrada) e realizar deploy VPS autorizado. Pré-upgrade exige backup e restauração isolada verificada; aplicar as duas migrações aditivas SFTP, conferir saúde/fluxos após deploy e preservar reversão da aplicação sem downgrade do banco. Homologação humana é distinta e permanece posterior; produção não foi validada nesta preparação. Agente2.1.2 é correção necessária para o updater reconhecer a nova entrega: somente dois campos version alterados,19 testes focais de artefatos/assinatura PASS e0SKIP reportados e log conferido; artefatos assinados antigos exigem rebuild na release, ainda não realizado.
 
-RADIUS PR115 já integrada pelo coordenador no merge `fc86acad2bd53b14e87c86d16e85394525693909`, árvore idêntica4def. Worktree SFTP ainda usa4def como base de preparação; alinhamento ao merge e commit aguardam sinal final.
+RADIUS PR115 já integrada pelo coordenador no merge `fc86acad2bd53b14e87c86d16e85394525693909`, árvore idêntica4def. O alinhamento ao merge e o commit08 já ocorreram; correção Vite e novos gates estão pendentes de consolidação.
 
 Estado documental ready-for-tests: validações focais concluídas nos hashes registrados; não substituem os gates do novo candidato. O SHA final do commit será anexado à PR/evidência, sem ser antecipado neste documento.
 
@@ -382,3 +386,11 @@ Ran: `npm run quality:context` exit0 no candidato4def+WIP; informa dirty=true, S
 ### 2026-12-17T09:07:44-03:00 — Consolidação de release e revisão independente do bump
 
 Pedido de17/12: integrar SFTP somente após seus gates, preparar release2.3.0 proposta (consulta remota do coordenador sem colisão encontrada) e realizar deploy VPS autorizado. Pré-upgrade exige backup e restauração isolada verificada; aplicar as duas migrações aditivas SFTP, conferir saúde/fluxos após deploy e preservar reversão da aplicação sem downgrade do banco. Homologação humana é distinta e permanece posterior; produção não foi validada nesta preparação. Agente2.1.2 é correção necessária para o updater reconhecer a nova entrega: somente dois campos version alterados,19 testes focais de artefatos/assinatura PASS e0SKIP reportados e log conferido; artefatos assinados antigos exigem rebuild na release, ainda não realizado. Revisão independente confirmou diferença JSON limitada a apps/agent/package.json.version e package-lock.json packages[apps/agent].version; evidência `.tmp/NA0222-integration-evidence/agent-version/independent-review.json`. Escopo preparado77 caminhos. Nenhuma escrita canônica, commit, assinatura ou gate integral nesta etapa; preflight Gitleaks final será registrado nas evidências privadas.
+
+### 2026-12-17T09:22:28-03:00 — Falhas do candidato08 e correção focal Vite
+
+Atualização 2026-12-17T09:22:28-03:00: candidato commitado `08e08585901d0741d2b80cb93cb3bdc70ae1c345`, sobre o merge RADIUS `fc86acad2bd53b14e87c86d16e85394525693909`, permanece reprovado: CI dependências detectou Vite CRITICAL (GHSA-p4f5-76q4-ffq7/CVE-2026-140097; produção zero, desenvolvimento um); PTY08 falhou no setup apk/htop antes dos testes, com cleanup confirmado, sem aprovação de PTY/terminal/SFTP web nesse ensaio. Falhas preservadas.
+
+Correção necessária autorizada e aplicada somente em `apps/frontend/package.json` e `package-lock.json`: Vite frontend7.3.7→7.3.8 e transitivo do Vitest8.3.4→8.3.7; Rolldown/bindings1.2.13→1.2.18, PostCSS8.5.29→8.5.32 e @oxc-project/types0.153.0→0.156.0, mínimos exigidos. Sem novos overrides/pacotes, sem force ou redução de gates. No snapshot exato de08: npm ci, build shared, typecheck+build frontend e98 testes/10 arquivos SFTP PASS; auditorias completa/produção zero. No WT corrigido: npm ci Node24.22.1/npm11.19.1 e ambas auditorias PASS, hashes dos dois arquivos preservados;13 fontes chunks e202 revisões Sonar válidas, manual:check-reviewed PASS5/5 e91 achados Gitleaks históricos ainda vinculados à baseline97. Evidências privadas `.tmp/NA0222-integration-evidence/ci-dependencies-08e/`. Novo commit/gates próprios, PTY real e release assinada permanecem pendentes; dependências alteradas invalidam o fingerprint anterior dos agentes. Agente2.1.2 mantido; nenhum artefato assinado novo foi produzido nesta correção.
+
+Ran: aplicação conferida pelos SHA256 revisados; reinstalação/auditorias no WT sem alterar fontes SFTP, migrações, baseline ou RADIUS. Build e98 testes pertencem ao snapshot corrigido, não a um gate integral no WT. Manual verificado sem recaptura. Planned: revisão/commit corretivo pelo coordenador, laboratório PTY com htop preparado isoladamente e novos gates próprios; nenhum commit/push/deploy nesta etapa.
