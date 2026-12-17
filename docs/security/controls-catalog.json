@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": "2026-12-14-na0223",
-  "reviewedAt": "2026-12-14",
+  "revision": "2026-12-16-na0222-na0223",
+  "reviewedAt": "2026-12-16",
   "internalClassification": "Repositório interno: evidência de implementação, não atestado operacional.",
   "controls": [
     {
@@ -127,28 +127,32 @@
       "state": "partial",
       "category": "Conexões e identidade dos hosts",
       "owner": "Revisão de conteúdo em PR",
-      "internalDescription": "Releitura NA-0174: verificação obrigatória da chave confiada no alvo e no bastion em SSH/SFTP/túneis examinados; bastion sem Host de origem confiável é bloqueado. Não generaliza para todos os protocolos, agentes ou versões futuras.",
+      "internalDescription": "Revalidação editorial independente NA-0222: SFTP preserva verificação da chave confiada do alvo, inclusive ao usar socket de agente, e do bastion na rota correspondente. Provedor confirma contexto e rota antes da abertura, sem fallback direto em descoberta AUTO inconclusiva. Mantém condições públicas por modalidade; não atesta a instalação nem generaliza para protocolos ou versões futuras.",
       "restrictions": [
         "As verificações e os recursos disponíveis variam conforme o protocolo e a modalidade de acesso. Esta Central não testa a conexão nem o equipamento de destino."
       ],
       "review": {
         "method": "source-review",
         "reviewedAt": "2026-12-04",
-        "sourceRevision": "311407961f2c67e0708e643b895e9fa091c5e696",
+        "sourceRevision": "888474f73ca0e9010fd7697834d71caef47f6ff9",
         "sourceFiles": [
           "apps/backend/src/modules/ssh/ssh.session.ts",
           "apps/backend/src/modules/hosts/host.service.ts",
           "apps/backend/src/shared/ssh-host-key.ts",
           "apps/backend/src/modules/sftp/sftp.service.ts",
-          "apps/backend/src/modules/tunnels/tunnel-ssh-connection.ts"
+          "apps/backend/src/modules/tunnels/tunnel-ssh-connection.ts",
+          "apps/backend/src/modules/sftp/sftp-agent-provider.ts"
         ],
-        "sourceHash": "20a9286e34f5277fd38a038bf0f3bf25c9caa3185b66c7c47df20313d945691a",
+        "sourceHash": "956d31c3f4f3600e09b7aa9ad6cbb8b62e06f0ba9553b7560a28f892c743bab6",
         "testFiles": [
           "apps/backend/src/modules/hosts/host.service.test.ts",
-          "apps/backend/src/modules/ssh/managed-ssh-session.service.test.ts"
+          "apps/backend/src/modules/ssh/managed-ssh-session.service.test.ts",
+          "apps/backend/src/shared/ssh-host-key.test.ts",
+          "apps/backend/src/modules/sftp/sftp-security-real.test.ts",
+          "apps/backend/src/modules/sftp/sftp-agent-provider.test.ts"
         ],
         "testsExecuted": false,
-        "scope": "Revisão incremental independente NA-0221: download com limite opcional e upload exclusivo preservam openSftp, ACL connect por tenant/usuário, revogação ativa e verificação obrigatória da chave confiada do alvo e bastion. Sem alteração dos demais arquivos de evidência nesta frente; mantém o escopo anterior SSH/SFTP/túneis e não generaliza a protocolos ou versões futuras. sourceRevision identifica a base; sourceHash identifica arquivos locais sem commit final. Revisão editorial; testes reais e limitações constam no registro da frente."
+        "scope": "Revisão editorial independente NA-0222 de buildConnectConfig/openSftpConnection/withTransferChannel e SftpAgentProvider: identidade SSH do alvo preservada com socket de agente; bastion conserva verificador próprio; ACL, sessão e rota continuam condicionando abertura. Conteúdo público conservador mantido sem ampliar garantias. Demais fontes anteriores sem mudança nesta frente. sourceRevision identifica a base, sourceHash o candidato local. Testes mapeados foram inspecionados, não executados nesta revisão; a checagem do catálogo é evidência separada."
       },
       "public": {
         "title": "Conexões e identidade dos hosts",

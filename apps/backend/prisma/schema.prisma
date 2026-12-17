@@ -7,6 +7,84 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// NA-0222: additive durable transfer control; historical tenant/actor never follows a user relation.
+model SftpTransfer {
+  id                  String   @id @db.Char(36)
+  tenantId            Int      @map("tenant_id")
+  actorId             Int      @map("actor_id")
+  hostId              Int      @map("host_id")
+  authBinding         String   @map("auth_binding") @db.Char(64)
+  idempotencyKeyHash   String   @map("idempotency_key_hash") @db.Char(64)
+  requestFingerprint  String   @map("request_fingerprint") @db.Char(64)
+  directory           String   @db.Text
+  requestedName       String   @map("requested_name") @db.VarChar(255)
+  finalPath           String?  @map("final_path") @db.Text
+  size                Int
+  state               String   @default("created") @db.VarChar(16)
+  revision            Int      @default(0)
+  cancelRequested     Boolean  @default(false) @map("cancel_requested")
+  tempDirectory       String?  @map("temp_directory") @db.Text
+  markerHash          String?  @map("marker_hash") @db.Char(64)
+  contentHash         String?  @map("content_hash") @db.Char(64)
+  confirmedBytes      Int      @default(0) @map("confirmed_bytes")
+  route               Json?
+  cleanup             String   @default("none") @db.VarChar(16)
+  writerState         String   @default("none") @map("writer_state") @db.VarChar(16)
+  claimOwner          String?  @map("claim_owner") @db.Char(36)
+  slotHeld            Boolean  @default(false) @map("slot_held")
+  reservationReleasedAt DateTime? @map("reservation_released_at") @db.DateTime(3)
+  errorCode           String?  @map("error_code") @db.VarChar(96)
+  expiresAt           DateTime @map("expires_at") @db.DateTime(3)
+  createdAt           DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt           DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+  events              SftpTransferEvent[]
+  chunks              SftpTransferChunk[]
+
+  @@unique([tenantId, actorId, idempotencyKeyHash])
+  @@index([tenantId, actorId, createdAt, id])
+  @@map("sftp_transfers")
+}
+
+model SftpTransferChunk {
+  transferId String @map("transfer_id") @db.Char(36)
+  transfer SftpTransfer @relation(fields: [transferId], references: [id], onDelete: Restrict)
+  index Int
+  offset Int
+  size Int
+  hash String @db.Char(64)
+  @@id([transferId, index])
+  @@map("sftp_transfer_chunks")
+}
+
+model SftpTransferEvent {
+  id          String   @id @db.Char(36)
+  transferId  String   @map("transfer_id") @db.Char(36)
+  transfer    SftpTransfer @relation(fields: [transferId], references: [id], onDelete: Restrict)
+  revision    Int
+  tenantId    Int      @map("tenant_id")
+  actorId     Int      @map("actor_id")
+  hostId      Int      @map("host_id")
+  state       String   @db.VarChar(16)
+  payload     Json
+  createdAt   DateTime @default(now()) @map("created_at") @db.DateTime(3)
+
+  @@unique([transferId, revision])
+  @@index([tenantId, createdAt, id])
+  @@index([tenantId, transferId])
+  @@map("sftp_transfer_events")
+}
+
+model SftpTransferQuota {
+  tenantId       Int    @map("tenant_id")
+  actorId        Int    @map("actor_id") // 0 is the tenant bucket; positive IDs are actors.
+  operations     Int    @default(0)
+  reservedBytes  BigInt @default(0) @map("reserved_bytes")
+  activeEffects  Int    @default(0) @map("active_effects")
+
+  @@id([tenantId, actorId])
+  @@map("sftp_transfer_quotas")
+}
+
 // ---------------------------------------------------------------------------
 // Multi-tenant
 // ---------------------------------------------------------------------------

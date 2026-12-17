@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({ list: vi.fn(), download: vi.fn(), upload: vi.fn() }))
 vi.mock('./sftp.service', () => ({ sftpService: mocks }))
+vi.mock('./sftp-durable-upload', () => ({ publishRelayTarget: mocks.upload }))
 import { checkTransfer, targetFilePath, transferRemoteFile, type RemoteFile } from './sftp-transfer'
 import { SFTP_TRANSFER_MAX_BYTES } from '@nodeaccess/shared'
 
@@ -10,23 +11,22 @@ beforeEach(() => {
   vi.resetAllMocks()
   mocks.list.mockResolvedValue({ data: { entries: [] } })
   mocks.download.mockResolvedValue({ data: new Blob([new Uint8Array([0, 255, 1, 128])]) })
-  mocks.upload.mockResolvedValue({})
+  mocks.upload.mockResolvedValue({ path: '/destino/ação.bin', cleanupPending: false })
 })
 describe('browser SFTP relay', () => {
-  it('preserves binary bytes and uses bounded read and exclusive write', async () => {
+  it('preserves binary bytes and uses bounded read and durable publication', async () => {
     const phase = vi.fn()
     expect(await transferRemoteFile(source, destination, () => true, phase, vi.fn())).toBe('/destino/ação.bin')
     expect(mocks.download.mock.calls[0][3]).toEqual({ sessionId: 9, bounded: true })
-    const uploaded = mocks.upload.mock.calls[0][2] as File
-    expect(uploaded.name).toBe('ação.bin')
+    const uploaded = mocks.upload.mock.calls[0][3] as Blob
+    expect(mocks.upload.mock.calls[0].slice(0, 3)).toEqual([2, '/destino', 'ação.bin'])
     expect([...new Uint8Array(await uploaded.arrayBuffer())]).toEqual([0, 255, 1, 128])
-    expect(mocks.upload.mock.calls[0][4]).toEqual({ sessionId: undefined, exclusive: true })
     expect(phase.mock.calls).toEqual([['download'], ['upload']])
   })
   it('copies an empty file', async () => {
     mocks.download.mockResolvedValue({ data: new Blob([]) })
     await transferRemoteFile({ ...source, size: 0 }, destination, () => true, vi.fn(), vi.fn())
-    expect((mocks.upload.mock.calls[0][2] as File).size).toBe(0)
+    expect((mocks.upload.mock.calls[0][3] as Blob).size).toBe(0)
   })
   it('blocks conflicts, same path and oversized source before downloading', async () => {
     await expect(checkTransfer(source, { hostId: 1, directory: '/a' })).rejects.toThrow('SFTP_TRANSFER_SAME')

@@ -314,7 +314,8 @@ export class AgentRegistry extends EventEmitter {
   private accessService: AgentAccessService | undefined
   setAccessService(service: AgentAccessService): void { this.accessService = service }
 
-  async createAuthorizedConnection(agent: ActiveAgent, id: string, host: string, port: number, request: AgentAccessRequest): Promise<AgentBridgeStream> {
+  async createAuthorizedConnection(agent: ActiveAgent, id: string, host: string, port: number, request: AgentAccessRequest, signal?: AbortSignal): Promise<AgentBridgeStream> {
+    signal?.throwIfAborted()
     const service = this.accessService
     if (!service) throw agentAccessDenied()
     const check = async (): Promise<boolean> => {
@@ -324,9 +325,10 @@ export class AgentRegistry extends EventEmitter {
       } catch { return false } finally { clearTimeout(timer) }
     }
     if (!await check()) throw agentAccessDenied()
-    const stream = await this.createConnection(agent, id, host, port)
+    signal?.throwIfAborted()
+    const stream = await this.createConnection(agent, id, host, port, signal)
     // Recheck after TCP establishment: ACLs can change while the agent connects.
-    if (!await check() || stream.destroyed) { stream.destroy(); throw agentAccessDenied() }
+    if (!await check() || stream.destroyed || signal?.aborted) { stream.destroy(); throw agentAccessDenied() }
     let checking = false
     const recheck = async (): Promise<void> => {
       if (checking || stream.destroyed) return
@@ -344,7 +346,8 @@ export class AgentRegistry extends EventEmitter {
     return stream
   }
 
-  createConnection(agent: ActiveAgent, connectionId: string, host: string, port: number): Promise<AgentBridgeStream> {
+  createConnection(agent: ActiveAgent, connectionId: string, host: string, port: number, signal?: AbortSignal): Promise<AgentBridgeStream> {
+    if (signal?.aborted) return Promise.reject(new Error('Agent connection cancelled'))
     if (!/^[a-f0-9-]{36}$/.test(connectionId) || this.sockets.has(connectionId) || this.pending.has(connectionId)) return Promise.reject(new Error('Invalid or duplicate connection ID'))
     if (!this.instances.has(agent) || this.activeConnectionsForAgent(agent.agentId) >= 128) return Promise.reject(new Error('Agente offline ou limite de conexões atingido'))
     return new Promise((resolve, reject) => {
@@ -378,6 +381,15 @@ export class AgentRegistry extends EventEmitter {
         local.remoteError(`Agent timeout conectando ${host}:${port}`)
         reject(new Error(`Agent timeout conectando ${host}:${port}`))
       }, 25_000)
+
+      const abort = (): void => {
+        clearTimeout(timeout)
+        this.pending.delete(connectionId)
+        local.destroy(new Error('Agent connection cancelled'))
+        reject(new Error('Agent connection cancelled'))
+      }
+      signal?.addEventListener('abort', abort, { once: true })
+      local.once('close', () => signal?.removeEventListener('abort', abort))
 
       // Registrar callback de resolve
       this.pending.set(connectionId, (err?: string) => {

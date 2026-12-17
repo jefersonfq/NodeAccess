@@ -107,4 +107,5 @@ Planos e registros de frentes não integradas permanecem como histórico, sem co
 
 - [NA-0221 — Transferências SFTP](2026/12/NA-0221-sftp-transfers/plan.md) — implementação e validação funcional locais, gate integral pendente; [registro](2026/12/NA-0221-sftp-transfers/implementation.md) e [melhorias propostas](2026/12/NA-0221-sftp-transfers/improvements.md).
 
-- [NA-0223 — Login via RADIUS](2026/12/NA-0223-radius-login/plan.md) — TLS operacional obrigatório, UDP só laboratório; candidato validado localmente e commit local autorizado; gate Sonar final e homologação pendentes; META-049; [registro](2026/12/NA-0223-radius-login/implementation.md).
+- [NA-0223 — Login via RADIUS](2026/12/NA-0223-radius-login/plan.md) — MERGED/MASTER_SYNCED, PR115 e merge fc86acad2; gates locais/CI aprovados e revisados; TLS operacional, UDP só laboratório; homologação PKI distinta; [registro](2026/12/NA-0223-radius-login/implementation.md).
+- [NA-0222 — Confiabilidade SFTP e relatório operacional](2026/12/NA-0222-sftp-reliability-report/plan.md) — candidato em consolidação sobre RADIUS integrado; merge, release e VPS autorizados após gates próprios; limite32MiB e homologação distintos; [registro](2026/12/NA-0222-sftp-reliability-report/implementation.md).

@@ -7,7 +7,7 @@ import {
   useMessage, useDialog,
 } from 'naive-ui'
 import type { TreeOption } from 'naive-ui'
-import { SFTP_TRANSFER_MAX_BYTES } from '@nodeaccess/shared'
+import SftpUploadQueue from '@/components/SftpUploadQueue.vue'
 import { useAuthStore } from '@/stores/auth'
 import SftpTransferModal from '@/components/SftpTransferModal.vue'
 import { copyRemoteFile, getRemoteFile, clearRemoteFile, remoteClipboard, REMOTE_FILE_MIME } from '@/services/sftp-clipboard'
@@ -60,10 +60,10 @@ function pasteRemote(token?: string, directory = currentPath.value): void {
 function editableTarget(target: EventTarget | null): boolean {
   return target instanceof Element && !!target.closest('input, textarea, [contenteditable="true"]')
 }
-async function pasteFiles(event: ClipboardEvent): Promise<void> {
+function pasteFiles(event: ClipboardEvent): void {
   if (editableTarget(event.target)) return
   const files = Array.from(event.clipboardData?.files ?? [])
-  if (files.length) { event.preventDefault(); await uploadFiles(files); return }
+  if (files.length) { event.preventDefault(); uploadFiles(files); return }
   const token = event.clipboardData?.getData(REMOTE_FILE_MIME)
   if (token) { event.preventDefault(); pasteRemote(token); return }
   message.info(t('sftpTransfer.pasteFallback'))
@@ -356,38 +356,19 @@ const uploadRef = ref<HTMLInputElement | null>(null)
 
 function triggerUpload(): void { uploadRef.value?.click() }
 
-async function uploadFile(file: File, context: { hostId: number; sessionId?: number | null; path: string; version: number; scope: string }): Promise<void> {
-  const targetPath = context.path.replace(/\/$/, '') + '/' + file.name
-  const id = addTransfer(file.name, 'upload')
-  try {
-    if (file.size > SFTP_TRANSFER_MAX_BYTES) throw new Error(t('sftpTransfer.errors.SFTP_TRANSFER_SIZE'))
-    await sftpService.upload(context.hostId, targetPath, file, (percent, loaded, total) => {
-      updateTransfer(id, { progress: percent, loaded, total })
-    }, { sessionId: context.sessionId, exclusive: true })
-    updateTransfer(id, { progress: 100, status: 'done' })
-    if (disposed || context.version !== connectionVersion || context.scope !== scope.value) { autoClear(id); return }
-    message.success(t('fileManager.messages.uploadSuccess'))
-    if (currentPath.value === context.path) void loadDir(currentPath.value)
-    autoClear(id)
-  } catch (err) {
-    updateTransfer(id, { status: 'error' })
-    message.error(await getSftpErrorMessage(err, err instanceof Error && file.size > SFTP_TRANSFER_MAX_BYTES ? err.message : t('sftpTransfer.uploadFailed')))
-  }
-}
-
-async function onFileSelected(e: Event): Promise<void> {
+const uploadQueue = ref<InstanceType<typeof SftpUploadQueue> | null>(null)
+function onFileSelected(e: Event): void {
   const files = Array.from((e.target as HTMLInputElement).files ?? [])
   ;(e.target as HTMLInputElement).value = ''
-  await uploadFiles(files)
+  uploadFiles(files)
 }
-
-async function uploadFiles(files: File[], path = currentPath.value): Promise<void> {
+function uploadFiles(files: File[], path = currentPath.value): void {
   if (status.value !== 'connected' || loading.value || directoryError.value) return
-  const context = { hostId: props.hostId, sessionId: props.sessionId, path, version: connectionVersion, scope: scope.value }
-  for (const file of files) {
-    if (disposed || context.version !== connectionVersion || context.scope !== scope.value) break
-    await uploadFile(file, context)
-  }
+  try { uploadQueue.value?.enqueue(files, path) }
+  catch (error) { message.error(error instanceof Error ? error.message : t('sftpTransfer.uploadFailed')) }
+}
+function uploadPublished(directory: string): void {
+  if (!disposed && directory === currentPath.value) void loadDir(directory)
 }
 
 // ── Drag & drop ───────────────────────────────────────────────────────────
@@ -406,7 +387,7 @@ function onDragLeave(): void {
   if (dragCounter <= 0) { dragCounter = 0; isDragOver.value = false }
 }
 
-async function onDrop(e: DragEvent, path = currentPath.value): Promise<void> {
+function onDrop(e: DragEvent, path = currentPath.value): void {
   dragCounter = 0
   isDragOver.value = false
   const token = e.dataTransfer?.getData(REMOTE_FILE_MIME)
@@ -414,7 +395,7 @@ async function onDrop(e: DragEvent, path = currentPath.value): Promise<void> {
   const items = Array.from(e.dataTransfer?.items ?? [])
   if (items.some(item => item.webkitGetAsEntry?.()?.isDirectory)) { message.warning(t('sftpTransfer.noFolders')); return }
   const files = Array.from(e.dataTransfer?.files ?? [])
-  await uploadFiles(files, path)
+  uploadFiles(files, path)
 }
 
 // ── Keyboard shortcuts ────────────────────────────────────────────────────
@@ -999,6 +980,13 @@ watch(() => [props.hostId, props.sessionId] as const, () => initConnection(), { 
         </div>
       </div>
     </div>
+
+    <SftpUploadQueue
+      ref="uploadQueue"
+      :host-id="props.hostId"
+      :scope="scope"
+      @published="uploadPublished"
+    />
 
     <!-- ── Transfer panel ──────────────────────────────────────────────── -->
     <transition name="panel-slide">

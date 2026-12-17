@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify'
 import { requireAuth } from '../../shared/guards.js'
 import type { SftpController } from './sftp.controller.js'
+import { authenticatedSftpHandler } from './sftp-principal.js'
 
 const tag      = ['SFTP']
 const hostParam = {
@@ -20,7 +21,7 @@ export function sftpRoutes(app: FastifyInstance, ctrl: SftpController): Promise<
       security: [{ bearerAuth: [] }],
       params: hostParam,
     },
-    handler: ctrl.ping.bind(ctrl),
+    handler: authenticatedSftpHandler(ctrl.ping.bind(ctrl)),
   })
 
   /** GET /api/v1/sftp/:hostId/list?path=... */
@@ -37,7 +38,7 @@ export function sftpRoutes(app: FastifyInstance, ctrl: SftpController): Promise<
         required: ['path'],
       },
     },
-    handler: ctrl.list.bind(ctrl),
+    handler: authenticatedSftpHandler(ctrl.list.bind(ctrl)),
   })
 
   /** GET /api/v1/sftp/:hostId/download?path=... */
@@ -58,7 +59,7 @@ export function sftpRoutes(app: FastifyInstance, ctrl: SftpController): Promise<
         required: ['path'],
       },
     },
-    handler: ctrl.download.bind(ctrl),
+    handler: authenticatedSftpHandler(ctrl.download.bind(ctrl)),
   })
 
   /** GET /api/v1/sftp/:hostId/download-backup?path=...&backupPath=... */
@@ -79,7 +80,7 @@ export function sftpRoutes(app: FastifyInstance, ctrl: SftpController): Promise<
         required: ['path', 'backupPath'],
       },
     },
-    handler: ctrl.downloadBackup.bind(ctrl),
+    handler: authenticatedSftpHandler(ctrl.downloadBackup.bind(ctrl)),
   })
 
   /** GET /api/v1/sftp/:hostId/backup-diff?path=...&backupPath=... */
@@ -100,7 +101,7 @@ export function sftpRoutes(app: FastifyInstance, ctrl: SftpController): Promise<
         required: ['path', 'backupPath'],
       },
     },
-    handler: ctrl.backupDiff.bind(ctrl),
+    handler: authenticatedSftpHandler(ctrl.backupDiff.bind(ctrl)),
   })
 
   /** POST /api/v1/sftp/:hostId/upload?path=... (multipart) */
@@ -121,7 +122,7 @@ export function sftpRoutes(app: FastifyInstance, ctrl: SftpController): Promise<
         required: ['path'],
       },
     },
-    handler: ctrl.upload.bind(ctrl),
+    handler: authenticatedSftpHandler(ctrl.upload.bind(ctrl)),
   })
 
   /** POST /api/v1/sftp/:hostId/mkdir — body: { path } */
@@ -141,7 +142,7 @@ export function sftpRoutes(app: FastifyInstance, ctrl: SftpController): Promise<
         required: ['path'],
       },
     },
-    handler: ctrl.mkdir.bind(ctrl),
+    handler: authenticatedSftpHandler(ctrl.mkdir.bind(ctrl)),
   })
 
   /** POST /api/v1/sftp/:hostId/rename — body: { oldPath, newPath } */
@@ -162,7 +163,7 @@ export function sftpRoutes(app: FastifyInstance, ctrl: SftpController): Promise<
         required: ['oldPath', 'newPath'],
       },
     },
-    handler: ctrl.rename.bind(ctrl),
+    handler: authenticatedSftpHandler(ctrl.rename.bind(ctrl)),
   })
 
   /** DELETE /api/v1/sftp/:hostId/file?path=... */
@@ -182,7 +183,7 @@ export function sftpRoutes(app: FastifyInstance, ctrl: SftpController): Promise<
         required: ['path'],
       },
     },
-    handler: ctrl.delete.bind(ctrl),
+    handler: authenticatedSftpHandler(ctrl.delete.bind(ctrl)),
   })
 
   /** POST /api/v1/sftp/:hostId/touch — body: { path } */
@@ -202,7 +203,7 @@ export function sftpRoutes(app: FastifyInstance, ctrl: SftpController): Promise<
         required: ['path'],
       },
     },
-    handler: ctrl.createFile.bind(ctrl),
+    handler: authenticatedSftpHandler(ctrl.createFile.bind(ctrl)),
   })
 
   /** GET /api/v1/sftp/:hostId/read?path=... */
@@ -222,7 +223,7 @@ export function sftpRoutes(app: FastifyInstance, ctrl: SftpController): Promise<
         required: ['path'],
       },
     },
-    handler: ctrl.readFile.bind(ctrl),
+    handler: authenticatedSftpHandler(ctrl.readFile.bind(ctrl)),
   })
 
   /** PUT /api/v1/sftp/:hostId/write — body: { path, content } */
@@ -246,7 +247,7 @@ export function sftpRoutes(app: FastifyInstance, ctrl: SftpController): Promise<
         required: ['path', 'content'],
       },
     },
-    handler: ctrl.writeFile.bind(ctrl),
+    handler: authenticatedSftpHandler(ctrl.writeFile.bind(ctrl)),
   })
 
   /** POST /api/v1/sftp/:hostId/restore-backup — body: { path, backupPath } */
@@ -267,7 +268,7 @@ export function sftpRoutes(app: FastifyInstance, ctrl: SftpController): Promise<
         required: ['path', 'backupPath'],
       },
     },
-    handler: ctrl.restoreBackup.bind(ctrl),
+    handler: authenticatedSftpHandler(ctrl.restoreBackup.bind(ctrl)),
   })
   return Promise.resolve()
 }
