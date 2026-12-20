@@ -179,6 +179,11 @@ A registrar antes da primeira alteração de código: testes de `auth/`, `users/
 - 2026-12-20 (revisão de segurança, PASS): o hash do cookie fica em SHA-256 sem segredo do servidor. O valor tem 256 bits aleatórios, então o segredo não acrescenta proteção prática, e um HMAC com `JWT_SECRET` faria a troca desse segredo marcar todos os navegadores como novos (aviso em massa). Cookie apresentado e desconhecido para o usuário agora é trocado por um valor novo (não é adotado), conforme o item 6.
 - Limitações registradas (revisão de segurança): desconectar uma sessão fecha terminais e acessos gráficos, mas não os túneis (port forwarding) abertos por ela (revogar tudo fecha); janela de milissegundos entre abrir um WebSocket e a revogação; `lastSeenAt` só muda no login, não no refresh; `Secure` do cookie depende de HTTPS na requisição ou de `APP_URL` em `https`.
 
+- 2026-12-20: o usuário autorizou corrigir neste PR o alerta crítico do Vite (servidor de desenvolvimento exposto): `vite` 7.3.8 no frontend e o Vite transitivo do Vitest em 8.4.4, sem override novo.
+- 2026-12-20: o usuário decidiu tratar nesta frente, antes do merge, as limitações A (túneis da sessão desconectada), B (último uso no refresh) e C (revogação de extensão com a extensão instalada).
+
 ## Aprovação
 
 - Aprovado pelo usuário em 2026-12-20 ("pode implementar fim a fim", com os dois extras).
+
+Decisão: GO_WITH_RISKS. Validação local completa e revisão de segurança PASS; riscos residuais (limitações A–C, Sonar adiado e homologação humana pendente) registrados acima.

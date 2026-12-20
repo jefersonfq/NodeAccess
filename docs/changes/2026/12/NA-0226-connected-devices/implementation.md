@@ -43,14 +43,40 @@ Reverter o commit da frente. Banco: `docs/changes/2026/12/NA-0226-connected-devi
 
 ## Diário de interações
 
-### 2026-12-20T10:15-03:00 — Avaliação e abertura
+### 2026-12-20T10:15:00-03:00 — Avaliação e abertura
 
 Usuário pediu dispositivos conectados no perfil e como relatório para admin e superadmin. Levantada a base da NA-0187 (sessões de login no Redis, visão só do admin), proposta em três partes, aprovada com decisões: superadmin só agregado (detalhe por impersonação), retenção de 90 dias parametrizada por tenant, aviso de dispositivo novo nesta frente. NA-0225 commitada localmente antes (`dd5033804`). Branch criada a partir de `master` local (`fc86acad2`, igual a `origin/master` na última sincronização; sem `fetch` nesta sessão).
 
-### 2026-12-20 (manhã) — Implementação
+### 2026-12-20T11:50:00-03:00 — Implementação
 
 Implementadas as fases A e B, o aviso, os relatórios e os extras aprovados (aplicativos conectados e encerramento dos terminais do dispositivo). Este registro não foi atualizado na ocasião; consolidado na entrada seguinte.
 
-### 2026-12-20T17:54-03:00 — Validação fim a fim
+### 2026-12-20T17:54:00-03:00 — Validação fim a fim
 
 Usuário pediu para rodar o plano fim a fim. Executadas as validações acima, corrigidos o lint, o filtro e a coluna de ações do relatório, criado o teste de navegador e montado o ambiente real descartável (sem ler o `.env` do projeto). Revisão de segurança PASS; achado de cookie desconhecido corrigido e validado de novo; manual revalidado; planilha com META-060 (escrita única; a planilha e o índice `docs/changes/README.md` também têm alterações de outras frentes e ficam fora do commit da NA-0226). Próximo passo: commit, push e PR; depois homologação humana e Sonar no fechamento da versão.
+
+### 2026-12-20T20:35:00-03:00 — CI do PR #117 e plano das limitações
+
+Usuário pediu acompanhar a CI e planejar as limitações; decidiu tratar as limitações nesta frente e corrigir o Vite neste PR. Causas da CI:
+- revisões desatualizadas da Central de Segurança (`identity` e `permissions`) e da varredura de segredos (linhas dos exemplos PEM nos locales);
+- governança (decisão GO, títulos do diário sem segundos, SHA completo no PR);
+- alerta crítico novo do Vite;
+- falhas de download do Docker Hub em dois jobs.
+
+Correções:
+- revisão editorial dos dois controles com novo hash e `sourceRevision` da base;
+- exceções Gitleaks renovadas com linha e hash integral;
+- Vite 7.3.8 no frontend e Vite transitivo do Vitest atualizado para 8.4.4.
+
+Validações:
+- `build.test.cjs` 9/9 e catálogo carregado;
+- Gitleaks local sem pendências da frente (a única é de um documento não commitado da NA-0223, fora do PR);
+- `npm audit` sem vulnerabilidades;
+- build do frontend PASS;
+- Vitest focal 1517 PASS.
+
+Limitações:
+- `npm sbom` local falha pelo override intencional de `glob` (a CI passou desse passo antes);
+- o resultado da CI fica para o próximo push.
+
+Próximo passo: commit `fix(ci)`, push e limitações A, B e C.
