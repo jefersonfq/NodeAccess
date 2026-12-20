@@ -84,6 +84,7 @@
     "test:host-import-duplicates:web": "node tools/frontend/host-import-duplicates-playwright.cjs",
     "test:theme-light:web": "UI_THEME=light node tools/frontend/mobaxterm-import-playwright.cjs",
     "test:sessions-filters:web": "node tools/frontend/sessions-filters-playwright.cjs",
+    "test:connected-devices:web": "node tools/frontend/connected-devices-playwright.cjs",
     "test:sftp:web": "node tools/frontend/sftp-file-manager-harness.cjs",
     "test:session-playback:web": "node tools/frontend/session-playback-playwright.cjs",
     "test:session-playback:visual": "PLAYBACK_VISUAL_ARTIFACTS=1 node tools/frontend/session-playback-playwright.cjs",

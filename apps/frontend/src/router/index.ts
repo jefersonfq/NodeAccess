@@ -91,6 +91,7 @@ const router = createRouter({
         { path: 'platform/trials', name: 'platform-trials', component: (): Promise<typeof import('@/views/admin/TrialAdminView.vue')> => import('@/views/admin/TrialAdminView.vue'), meta: { requiresPlatformAdmin: true } },
         { path: 'platform/tenants',  name: 'platform-tenants', component: (): Promise<typeof import('@/views/admin/TenantsView.vue')> => import('@/views/admin/TenantsView.vue'), meta: { requiresPlatformAdmin: true } },
         { path: 'platform/superadmins', name: 'platform-superadmins', component: (): Promise<typeof import('@/views/admin/SuperadminsView.vue')> => import('@/views/admin/SuperadminsView.vue'), meta: { requiresPlatformAdmin: true } },
+        { path: 'platform/devices', name: 'platform-devices', component: (): Promise<typeof import('@/views/admin/PlatformDevicesView.vue')> => import('@/views/admin/PlatformDevicesView.vue'), meta: { requiresPlatformAdmin: true } },
         { path: 'platform/high-availability', name: 'platform-high-availability', component: (): Promise<typeof import('@/views/admin/HighAvailabilityView.vue')> => import('@/views/admin/HighAvailabilityView.vue'), meta: { requiresPlatformAdmin: true } },
         { path: 'platform/settings', name: 'platform-settings', component: (): Promise<typeof import('@/views/admin/SettingsView.vue')> => import('@/views/admin/SettingsView.vue'), meta: { requiresPlatformAdmin: true } },
 
@@ -112,6 +113,7 @@ const router = createRouter({
             { path: 'reports/ssh-tunnels', name: 'admin-reports-ssh-tunnels', component: (): Promise<typeof import('@/views/admin/reports/SshTunnelReportView.vue')> => import('@/views/admin/reports/SshTunnelReportView.vue') },
             { path: 'reports/adoption', name: 'admin-reports-adoption', component: (): Promise<typeof import('@/views/admin/reports/UserAdoptionReportView.vue')> => import('@/views/admin/reports/UserAdoptionReportView.vue') },
             { path: 'reports/client-ux', name: 'admin-reports-client-ux', component: (): Promise<typeof import('@/views/admin/reports/ClientUxReportView.vue')> => import('@/views/admin/reports/ClientUxReportView.vue') },
+            { path: 'reports/devices', name: 'admin-reports-devices', component: (): Promise<typeof import('@/views/admin/reports/DeviceReportView.vue')> => import('@/views/admin/reports/DeviceReportView.vue') },
             { path: 'reports/host-keys', name: 'admin-reports-host-keys', component: (): Promise<typeof import('@/views/admin/reports/HostKeyReportView.vue')> => import('@/views/admin/reports/HostKeyReportView.vue') },
             { path: 'session-audit', name: 'admin-session-audit', component: (): Promise<typeof import('@/views/admin/SessionAuditView.vue')> => import('@/views/admin/SessionAuditView.vue') },
             { path: 'session-audit/:sessionId', name: 'admin-session-audit-detail', component: (): Promise<typeof import('@/views/admin/SessionAuditDetailView.vue')> => import('@/views/admin/SessionAuditDetailView.vue') },

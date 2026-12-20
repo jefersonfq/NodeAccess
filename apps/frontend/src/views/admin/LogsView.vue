@@ -43,6 +43,7 @@ const eventLabels = computed<Record<string, string>>(() => ({
   SSO_LOGIN:        t('admin.logs.events.SSO_LOGIN'),
   PASSWORD_RESET:   t('admin.logs.events.PASSWORD_RESET'),
   PASSWORD_CHANGED: t('admin.logs.events.PASSWORD_CHANGED'),
+  NEW_DEVICE_LOGIN: t('admin.logs.events.NEW_DEVICE_LOGIN'),
 }))
 
 const eventTagType: Record<string, 'default' | 'success' | 'warning' | 'error' | 'info'> = {
@@ -55,6 +56,7 @@ const eventTagType: Record<string, 'default' | 'success' | 'warning' | 'error' |
   SSO_LOGIN:        'info',
   PASSWORD_RESET:   'warning',
   PASSWORD_CHANGED: 'info',
+  NEW_DEVICE_LOGIN: 'warning',
 }
 
 const adminActionLabels = computed<Record<string, string>>(() => ({
@@ -762,7 +764,7 @@ const adminHelpCategories = [
 ]
 
 const authEventGroups = [
-  { key: 'access',     type: 'success' as const, events: ['LOGIN', 'SSO_LOGIN', 'MFA_VERIFIED', 'LOGOUT'] },
+  { key: 'access',     type: 'success' as const, events: ['LOGIN', 'SSO_LOGIN', 'MFA_VERIFIED', 'LOGOUT', 'NEW_DEVICE_LOGIN'] },
   { key: 'failure',    type: 'error'   as const, events: ['LOGIN_FAILED', 'LOGIN_BLOCKED', 'MFA_FAILED'] },
   { key: 'credential', type: 'warning' as const, events: ['PASSWORD_RESET', 'PASSWORD_CHANGED'] },
 ]
@@ -795,6 +797,7 @@ const eventTypeOptions = computed(() => [
   { label: t('admin.logs.events.SSO_LOGIN'),         value: 'SSO_LOGIN' },
   { label: t('admin.logs.events.PASSWORD_RESET'),    value: 'PASSWORD_RESET' },
   { label: t('admin.logs.events.PASSWORD_CHANGED'),  value: 'PASSWORD_CHANGED' },
+  { label: t('admin.logs.events.NEW_DEVICE_LOGIN'),  value: 'NEW_DEVICE_LOGIN' },
 ])
 
 const successOptions = computed(() => [

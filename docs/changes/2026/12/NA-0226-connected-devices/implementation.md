@@ -1,0 +1,56 @@
+# NA-0226 — Registro da implementação assistida
+
+- Change ID: NA-0226 · Branch: `feature/NA-0226-20261220-connected-devices` · Base: `master` @ `fc86acad2`
+- Estado: `tests-passed` (local) · Entrega: commit da frente autorizado no pedido "rodar o plano fim a fim"; SHA e checks no PR
+
+## Pedido e objetivo
+
+Dispositivos conectados no perfil (sessões por navegador, desconectar, renomear, esquecer), dispositivo reconhecido por cookie `HttpOnly`, histórico em `user_devices` com retenção por tenant (padrão 90 dias, 7–730), relatório do admin com CSV, visão agregada do superadmin, aviso de login em dispositivo novo (portal + e-mail) e encerramento dos terminais e acessos gráficos da sessão desconectada. Detalhes e critérios em `plan.md`.
+
+## Implementação
+
+- Banco: migração `20261220120000_user_devices` (tabelas `user_devices` e `tenant_device_policies`, coluna `sessions.login_session_ref`, evento `NEW_DEVICE_LOGIN`). Decisão: a política ficou em uma tabela própria (`tenant_device_policies`), e não em duas colunas de `tenant_auth_policies` como o plano previa, para não misturar com a política de autenticação.
+- Backend: módulo `apps/backend/src/modules/user-devices/` (cookie, resumo de navegador, repositório, serviço, rotas e job de retenção); login local/LDAP/OIDC/Google/RADIUS registram o dispositivo sem bloquear o login; `user-session-revocation.service.closeLoginSessions` fecha os terminais da sessão; `ssh.gateway`/`graphical.gateway` gravam a referência da sessão de login.
+- Frontend: `ConnectedDevices.vue` e extensões no Perfil, `NewDeviceAlert.vue` (flutuante, oculto nas rotas de terminal/gráfico), `DeviceReportView.vue`, `DevicePolicyCard.vue`, `PlatformDevicesView.vue`, textos pt-BR/en.
+- Ajustes desta interação: lint dos testes novos; filtro de método do relatório passou a usar o placeholder "Todos os métodos" (o `NSelect` não mostra opção com valor `null`); coluna de ações fixa à direita e `scroll-x` 1300 (os botões ficavam cortados); `tools/frontend/connected-devices-playwright.cjs` + script `test:connected-devices:web`; SQL de reversão `rollback-user-devices.sql`.
+- Após a revisão de segurança: cookie apresentado e desconhecido para o usuário passa a ser trocado por um valor novo no login (`user-device.service.recognize` + `newDeviceHash` no `touch`), com teste unitário e verificação real.
+
+## Validação
+
+- Ran — `vitest` focal dos 12 arquivos de teste da frente: 96/96. `vitest related` dos fontes alterados: 2325 passaram; a única falha (`graphical-session-display-size`, `navigator` ausente) é do Node 20 do root e passa no Node 24.
+- Ran — `LINT_INCLUDE_WORKTREE=true npm run lint:changed` e `npm run typecheck` (Node 24): PASS.
+- Ran — `RUN_DEVICE_MYSQL=true` `user-device.mysql.test.ts` em MySQL 8.4 descartável com toda a cadeia de migrações: 5/5. Migração revertida com dados (`rollback-user-devices.sql`, evento preservado como `LOGIN`) e reaplicada; nenhuma diferença do schema envolve objetos da NA-0226 (a diferença restante, de nomes de FKs, é anterior).
+- Ran — `test:connected-devices:web` (API simulada, Vite local): perfil (aviso "Fui eu", desconectar, renomear, esquecer, desconectar os outros, 390 px sem estouro), "Não fui eu", relatório (cartões, CSV sem hash e com fórmula neutralizada, filtro "só novos", desconectar), operador redirecionado, superadmin sem IP/navegador/usuário. 3 execuções seguidas PASS.
+- Ran — `test:terminal-experience:web`: PASS (Vite local e, de novo, no ambiente real descartável).
+- Ran — `test:terminal-pty:real` (top e htop) em ambiente descartável (`.tmp/na0226-pty/run.py`: MySQL, Redis e OpenSSH em containers, API e gateway do worktree, segredos gerados): PASS; containers e processos removidos.
+- Ran — verificação real NA-0226 no mesmo ambiente (`.tmp/na0226-pty/revoke.cjs`): login por senha + TOTP em dois navegadores; cookie `na_device` `HttpOnly` + `SameSite=Strict` e distinto por navegador, valor nunca em resposta; 2 dispositivos; aviso no primeiro; `revoke-others` fechou só o terminal da outra sessão (`SESSION_REVOKED`) e manteve o atual; sessão revogada recebe 401 na API e no refresh.
+- Ran — revisão independente de segurança (subagente, leitura do diff): PASS, sem achado crítico/alto/médio. Baixos: cookie desconhecido adotado (corrigido), hash sem segredo do servidor (decisão registrada no plano), túneis não fechados ao desconectar uma sessão e janela de corrida na abertura do WebSocket (limitações registradas no plano). Informativos registrados no plano.
+- Ran — após as correções: `vitest` de `user-devices` e `auth` 514 PASS; lint e typecheck PASS; MySQL 5/5 em base nova; `test:connected-devices:web` PASS (com o cartão de aplicativos conectados); ensaio real repetido (PTY, revogação, cookie forjado trocado, `terminal-experience`) PASS, containers removidos.
+- Ran — manual: capítulo Hosts revalidado sem mudança de procedimento (`reviewedAt`/`reviewedSourceHash` atualizados, registro em `docs/OPERATIONS-manual-pilot.md`); `test:manual` 18/18 e `manual:check-reviewed` PASS.
+- Planned — `npm run validate:sonar` no fechamento da versão (cadência de 2026-12-14). Pendente, não aprovado.
+- Skipped — baseline antes da primeira alteração de código: não foi registrada antes da implementação; os testes anteriores de `auth/` e `users/` rodaram junto com os relacionados.
+- Manual — homologação funcional humana pendente.
+
+## Recuperação
+
+Reverter o commit da frente. Banco: `docs/changes/2026/12/NA-0226-connected-devices/rollback-user-devices.sql` (testado com dados). Cookies existentes passam a ser ignorados; tokens sem `deviceId` continuam válidos.
+
+## Pendências
+
+- Sonar no fechamento da versão; homologação humana; push e PR.
+- Limitações: túneis da sessão desconectada não são fechados; `lastSeenAt` só no login; revogação de extensão não testada com extensão instalada.
+- `docs/changes/README.md` e a planilha têm alterações não commitadas de outras frentes: a linha da NA-0226 não entra no commit da frente sem separar essas alterações.
+
+## Diário de interações
+
+### 2026-12-20T10:15-03:00 — Avaliação e abertura
+
+Usuário pediu dispositivos conectados no perfil e como relatório para admin e superadmin. Levantada a base da NA-0187 (sessões de login no Redis, visão só do admin), proposta em três partes, aprovada com decisões: superadmin só agregado (detalhe por impersonação), retenção de 90 dias parametrizada por tenant, aviso de dispositivo novo nesta frente. NA-0225 commitada localmente antes (`dd5033804`). Branch criada a partir de `master` local (`fc86acad2`, igual a `origin/master` na última sincronização; sem `fetch` nesta sessão).
+
+### 2026-12-20 (manhã) — Implementação
+
+Implementadas as fases A e B, o aviso, os relatórios e os extras aprovados (aplicativos conectados e encerramento dos terminais do dispositivo). Este registro não foi atualizado na ocasião; consolidado na entrada seguinte.
+
+### 2026-12-20T17:54-03:00 — Validação fim a fim
+
+Usuário pediu para rodar o plano fim a fim. Executadas as validações acima, corrigidos o lint, o filtro e a coluna de ações do relatório, criado o teste de navegador e montado o ambiente real descartável (sem ler o `.env` do projeto). Revisão de segurança PASS; achado de cookie desconhecido corrigido e validado de novo; manual revalidado; planilha com META-060 (escrita única; a planilha e o índice `docs/changes/README.md` também têm alterações de outras frentes e ficam fora do commit da NA-0226). Próximo passo: commit, push e PR; depois homologação humana e Sonar no fechamento da versão.

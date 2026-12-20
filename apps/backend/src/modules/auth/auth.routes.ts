@@ -10,6 +10,8 @@ import {
 import { zodToJsonSchema } from '../../shared/zod-json-schema.js'
 import type { AuthController } from './auth.controller.js'
 import { requireAuth, requirePlatformAdmin } from '../../shared/guards.js'
+import { deviceCookieHook } from '../user-devices/device-cookie.js'
+import { env } from '../../config/env.js'
 
 const tag            = ['Auth']
 const loginBodySchema = zodToJsonSchema(LoginSchema)
@@ -30,6 +32,8 @@ const refreshResponse = {
 const pendingResponse = zodToJsonSchema(LoginPendingSchema)
 
 export function authRoutes(app: FastifyInstance, controller: AuthController): Promise<void> {
+  // NA-0226: (re)issue the opaque device cookie after a login that recognised the browser.
+  app.addHook('onSend', deviceCookieHook(env.APP_URL))
   /** POST /api/v1/auth/lookup-tenant — descobre tenants pelo e-mail (pré-login) */
   app.post('/lookup-tenant', {
     schema: {

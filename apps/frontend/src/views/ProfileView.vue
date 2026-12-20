@@ -4,6 +4,8 @@ import { useRouter } from 'vue-router'
 import { NCard, NForm, NFormItem, NInput, NButton, NAlert, NText, NSelect, NInputNumber, NSwitch, NCollapse, NCollapseItem, useDialog, useMessage } from 'naive-ui'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
+import ConnectedDevices from '@/components/profile/ConnectedDevices.vue'
+import ExtensionDevices from '@/components/vault/ExtensionDevices.vue'
 import { useUiStore } from '@/stores/ui'
 import { termSettings, setAutoFullscreenOnConnect, setGraphicalOpenMode, setShowTerminalToolbar, setFontSize, setMultilinePasteMode, setMiddleClickPasteEnabled, setTheme, setRightClickMode, setTerminalSidebarRailPosition, setTerminalAutocompleteEnabled, setTerminalAiAssistantEnabled, applyTerminalPreset, resetTerminalPreferences, presetOptions, themeOptions, rightClickModeOptions, multilinePasteModeOptions } from '@/composables/useTerminal'
 import { usePlatform, setSnippetShortcutMode, resetSnippetShortcutMode, snippetShortcutModeOptions, setHostSwitcherShortcutMode, resetHostSwitcherShortcutMode, hostSwitcherShortcutModeOptions } from '@/composables/usePlatform'
@@ -224,6 +226,9 @@ async function changePassword(): Promise<void> {
     loading.value = false
   }
 }
+
+// NA-0226: browser extension shown as a connected app (hidden button when unavailable).
+const extensionDevices = ref<{ available: boolean } | null>(null)
 
 function confirmLogoutAll(): void {
   dialog.warning({
@@ -762,9 +767,14 @@ function confirmLogoutAll(): void {
       :bordered="false"
       style="background: var(--na-surface-raised);"
       class="mt-4"
-      :title="$t('profile.sessions.title')"
+      :title="$t('profile.devices.title')"
+      data-testid="profile-connected-devices"
     >
-      <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <ConnectedDevices />
+      <div
+        class="mt-4 flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between"
+        style="border-color: var(--na-border-strong);"
+      >
         <div class="max-w-xl text-sm text-gray-400">
           {{ $t('profile.sessions.description') }}
         </div>
@@ -776,6 +786,28 @@ function confirmLogoutAll(): void {
         >
           {{ $t('profile.sessions.action') }}
         </NButton>
+      </div>
+    </NCard>
+
+    <NCard
+      :bordered="false"
+      style="background: var(--na-surface-raised);"
+      class="mt-4"
+      :title="$t('profile.connectedApps.title')"
+      data-testid="profile-connected-apps"
+    >
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div class="max-w-xl text-sm text-gray-400">
+          {{ $t('profile.connectedApps.description') }}
+          <div
+            v-if="!extensionDevices?.available"
+            class="mt-1 text-xs text-gray-500"
+            data-testid="profile-connected-apps-unavailable"
+          >
+            {{ $t('profile.connectedApps.unavailable') }}
+          </div>
+        </div>
+        <ExtensionDevices ref="extensionDevices" />
       </div>
     </NCard>
   </div>

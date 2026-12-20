@@ -32,4 +32,17 @@ export class UserSessionRevocationService {
     }
     logger.info({ tenantId: event.tenantId, userId: event.userId, confirmed, resources: resources ?? 0, reason: event.reason }, 'Sessões do usuário revogadas')
   }
+
+  /**
+   * NA-0226 — closes the terminals and graphical sessions opened by specific login sessions (one device),
+   * leaving the user's other sessions running. Uses the same runtime control as the revoke-all path.
+   */
+  async closeLoginSessions(authTenantId: number, userId: number, refs: string[]): Promise<number> {
+    const sessions = await this.sessionsRepo.findActiveByLoginSessionRefs(authTenantId, userId, refs)
+    if (!sessions.length) return 0
+    const results = await Promise.allSettled(sessions.map(session => this.runtimeControl.closeSession(Number(session.id), undefined, 'session_revoked')))
+    const confirmed = results.filter(result => result.status === 'fulfilled' && result.value.closed).length
+    if (confirmed !== sessions.length) logger.warn({ tenantId: authTenantId, userId, requested: sessions.length, confirmed }, 'Encerramento de terminais da sessão de login não confirmado')
+    return confirmed
+  }
 }
