@@ -19,7 +19,7 @@ const flush = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 0)
 function setup(over: { touch?: { id: number; isNew: boolean; firstForUser: boolean }; alert?: boolean; transport?: boolean } = {}) {
   const repo = {
     touch: vi.fn().mockResolvedValue(over.touch ?? { id: 5, isNew: false, firstForUser: false }),
-    markAlerted: vi.fn().mockResolvedValue(undefined),
+    markAlerted: vi.fn().mockResolvedValue(undefined), markSeen: vi.fn().mockResolvedValue(true),
     policy: vi.fn().mockResolvedValue({ retentionDays: 90, newDeviceAlertEnabled: over.alert ?? true }),
     savePolicy: vi.fn((_t: number, p: unknown) => Promise.resolve(p)),
     listForUser: vi.fn().mockResolvedValue([device(5), device(6, { label: 'Notebook' })]),
@@ -81,6 +81,15 @@ describe('NA-0226 device recognition at login', () => {
     const again = login({ token: presented, fresh: false })
     await known.service.recognize(again)
     expect(again.device.token).toBe(presented)
+  })
+  it('records the last use on refresh with an hourly limit, and skips sessions without a device', async () => {
+    const { service, repo, registry } = setup()
+    await service.seen({ tenantId: 7, userId: 41, jti: 'j1', ip: '198.51.100.7' })
+    expect(registry.deviceOf).toHaveBeenCalledWith('j1')
+    expect(repo.markSeen).toHaveBeenCalledWith(7, 41, 5, '198.51.100.7', new Date(NOW), 60 * 60 * 1000)
+    registry.deviceOf.mockResolvedValueOnce(null)
+    await service.seen({ tenantId: 7, userId: 41, jti: 'j2' })
+    expect(repo.markSeen).toHaveBeenCalledTimes(1)
   })
   it('does not alert on the first device of a user', async () => {
     const { service, users, mailer } = setup({ touch: { id: 5, isNew: true, firstForUser: true } })

@@ -13,6 +13,7 @@ Dispositivos conectados no perfil (sessões por navegador, desconectar, renomear
 - Backend: módulo `apps/backend/src/modules/user-devices/` (cookie, resumo de navegador, repositório, serviço, rotas e job de retenção); login local/LDAP/OIDC/Google/RADIUS registram o dispositivo sem bloquear o login; `user-session-revocation.service.closeLoginSessions` fecha os terminais da sessão; `ssh.gateway`/`graphical.gateway` gravam a referência da sessão de login.
 - Frontend: `ConnectedDevices.vue` e extensões no Perfil, `NewDeviceAlert.vue` (flutuante, oculto nas rotas de terminal/gráfico), `DeviceReportView.vue`, `DevicePolicyCard.vue`, `PlatformDevicesView.vue`, textos pt-BR/en.
 - Ajustes desta interação: lint dos testes novos; filtro de método do relatório passou a usar o placeholder "Todos os métodos" (o `NSelect` não mostra opção com valor `null`); coluna de ações fixa à direita e `scroll-x` 1300 (os botões ficavam cortados); `tools/frontend/connected-devices-playwright.cjs` + script `test:connected-devices:web`; SQL de reversão `rollback-user-devices.sql`.
+- Limitações A–C (PR #117): túneis guardam a referência da sessão de login e fecham com ela via evento interno `login_sessions_revoked` (`app-event.bus`, `user-session-revocation.service`, `tunnel.service`/`tunnel.controller`); `lastSeenAt`/`lastIp` atualizados no refresh no máximo uma vez por hora (`user-device.service.seen`, `repository.markSeen`, `auth.service.refresh`); `tools/vault-extension/site-terminal-real.mjs` ganhou a revogação da extensão pelo Perfil, a migração da NA-0226 na lista de migrações executadas e `STACK_BACKEND_IMAGE` opcional.
 - Após a revisão de segurança: cookie apresentado e desconhecido para o usuário passa a ser trocado por um valor novo no login (`user-device.service.recognize` + `newDeviceHash` no `touch`), com teste unitário e verificação real.
 
 ## Validação
@@ -27,6 +28,10 @@ Dispositivos conectados no perfil (sessões por navegador, desconectar, renomear
 - Ran — revisão independente de segurança (subagente, leitura do diff): PASS, sem achado crítico/alto/médio. Baixos: cookie desconhecido adotado (corrigido), hash sem segredo do servidor (decisão registrada no plano), túneis não fechados ao desconectar uma sessão e janela de corrida na abertura do WebSocket (limitações registradas no plano). Informativos registrados no plano.
 - Ran — após as correções: `vitest` de `user-devices` e `auth` 514 PASS; lint e typecheck PASS; MySQL 5/5 em base nova; `test:connected-devices:web` PASS (com o cartão de aplicativos conectados); ensaio real repetido (PTY, revogação, cookie forjado trocado, `terminal-experience`) PASS, containers removidos.
 - Ran — manual: capítulo Hosts revalidado sem mudança de procedimento (`reviewedAt`/`reviewedSourceHash` atualizados, registro em `docs/OPERATIONS-manual-pilot.md`); `test:manual` 18/18 e `manual:check-reviewed` PASS.
+- Ran — limitações A–C: `vitest` de `user-devices`, `auth`, `tunnels`, `app-events` e frontend 2051 PASS (12 ignorados); `lint:changed` e `typecheck` PASS; MySQL 6/6 (inclui `markSeen`: só o dono, no máximo uma vez por hora); `test:forwardings:core` 67 PASS; `build.test.cjs` da Central 9/9 (controle `identity` revisado de novo).
+- Ran — ensaio real repetido com túneis: um túnel por sessão de login; desconectar a outra sessão fechou o túnel dela e manteve o da sessão atual; PTY top/htop, revogação, cookie forjado e `terminal-experience` PASS; containers removidos.
+- Ran — `RUN_SITE_TERMINAL_REAL=true` `site-terminal-real.mjs` com imagem do backend construída deste worktree (`--target runtime`, sem artefatos assinados): 16 verificações PASS, incluindo a extensão real oferecendo o host, revogação pelo Perfil e a extensão pedindo nova conexão sem oferecer hosts; limpeza OK.
+- Ran — CSP da CI (`editor-load`) reproduzido localmente com Nginx de produção e o build atual: PASS; a falha da CI é tratada como instabilidade e o job será repetido.
 - Planned — `npm run validate:sonar` no fechamento da versão (cadência de 2026-12-14). Pendente, não aprovado.
 - Skipped — baseline antes da primeira alteração de código: não foi registrada antes da implementação; os testes anteriores de `auth/` e `users/` rodaram junto com os relacionados.
 - Manual — homologação funcional humana pendente.
@@ -37,8 +42,7 @@ Reverter o commit da frente. Banco: `docs/changes/2026/12/NA-0226-connected-devi
 
 ## Pendências
 
-- Sonar no fechamento da versão; homologação humana; push e PR.
-- Limitações: túneis da sessão desconectada não são fechados; `lastSeenAt` só no login; revogação de extensão não testada com extensão instalada.
+- Sonar no fechamento da versão; homologação humana; CI do PR #117 verde.
 - `docs/changes/README.md` e a planilha têm alterações não commitadas de outras frentes: a linha da NA-0226 não entra no commit da frente sem separar essas alterações.
 
 ## Diário de interações
@@ -80,3 +84,16 @@ Limitações:
 - o resultado da CI fica para o próximo push.
 
 Próximo passo: commit `fix(ci)`, push e limitações A, B e C.
+
+### 2026-12-20T21:20:00-03:00 — Limitações A, B e C
+
+Com autorização do usuário, foram implementadas e validadas as três limitações no PR #117 (detalhes em Implementação e Validação). CI do commit anterior: governança passou na reexecução após editar o PR; `upgrade-restore` falhou por erro de digest no download do Docker Hub (rede) e `csp-browser` falhou no `editor-load`, mas passou localmente com o mesmo Nginx e o mesmo build. Próximo passo: commit, push, atualizar o Tested SHA, acompanhar a CI e repetir os jobs com falha de rede.
+
+### 2026-12-20T21:45:00-03:00 — Revisão de segurança das limitações
+
+Revisão independente (subagente, leitura do diff `ec28becfe..8421a5799`): PASS. Achado baixo tratado: falha ao publicar o evento agora fecha localmente os túneis da réplica (teste atualizado; `vitest` auth/túneis/app-events 574 PASS, eslint e typecheck do backend PASS). Achado baixo preexistente (access token revogado abre túnel até expirar) registrado no plano como risco residual. Próximo passo: commit, push, Tested SHA e CI.
+
+### 2026-12-20T22:05:00-03:00 — Exceção do Gitleaks do harness da extensão
+
+CI do `8421a5799`: `static-and-secrets` falhou porque a exceção revisada de `site-terminal-real.mjs:241` (lista de nomes de migrações, sem segredo) é presa ao hash do arquivo, que mudou com a migração da NA-0226. Hash atualizado em `security/gitleaks-fixtures.json` após conferir a linha; scan local sem pendência da frente (resta só `NA-0223-radius-login/test-results.md:120`, não commitado e fora do PR).
+

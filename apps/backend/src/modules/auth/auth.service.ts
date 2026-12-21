@@ -30,7 +30,11 @@ import { logger } from '../../config/logger.js'
 /** NA-0226 — request metadata of a login; `device` is the browser's opaque device context (cookie). */
 export interface LoginMeta { ip?: string; userAgent?: string; device?: LoginDeviceContext }
 /** NA-0226 — device recognition at login; failures never block the login. */
-export interface LoginDeviceRecognizer { recognize(input: RecognizeInput): Promise<number | null> }
+export interface LoginDeviceRecognizer {
+  recognize(input: RecognizeInput): Promise<number | null>
+  /** Last use of the session's device on refresh (throttled by the implementation). */
+  seen?(input: { tenantId: number; userId: number; jti: string; ip?: string | undefined }): Promise<void>
+}
 import { RadiusUnavailableError } from './radius-client.js'
 
 const MAX_FAILED_ATTEMPTS = 5
@@ -427,6 +431,9 @@ export class AuthService {
       signOptionsWithExpiry(tokenLifetime.accessTokenExpiresIn),
     )
     await this.loginSessions?.touch(payload.jti, { userId, tenantId, authMethod: payload.authMethod ?? 'local' }, meta).catch(() => {})
+    // NA-0226: device last use; a failure never blocks the refresh.
+    await this.devices?.seen?.({ tenantId, userId, jti: payload.jti, ip: meta.ip })
+      .catch((error: unknown) => logger.warn({ err: error, tenantId }, 'Falha ao registrar uso do dispositivo no refresh'))
     return { accessToken }
   }
 

@@ -64,6 +64,8 @@ export function deviceName(device: Pick<UserDeviceRow, 'label' | 'browser' | 'os
   return device.label || [device.browser, device.os].filter(Boolean).join(' · ') || 'Navegador desconhecido'
 }
 
+const SEEN_INTERVAL_MS = 60 * 60 * 1000
+
 export class UserDeviceService {
   private retentionTimer: NodeJS.Timeout | null = null
 
@@ -95,6 +97,16 @@ export class UserDeviceService {
       void this.alert(input, touched.id, { browser, os }).catch(error => logger.warn({ err: error, tenantId: input.tenantId }, 'Falha no aviso de dispositivo novo'))
     }
     return touched.id
+  }
+
+  /**
+   * NA-0226 — keeps the device's last use current while its session is refreshed (not only at login), so
+   * retention counts real use. At most one write per hour per device; never blocks the refresh.
+   */
+  async seen(input: { tenantId: number; userId: number; jti: string; ip?: string | undefined }): Promise<void> {
+    const deviceId = await this.registry.deviceOf(input.jti)
+    if (!deviceId) return
+    await this.repo.markSeen(input.tenantId, input.userId, deviceId, input.ip?.slice(0, 64) ?? null, new Date(this.now()), SEEN_INTERVAL_MS)
   }
 
   private async alert(input: RecognizeInput, deviceId: number, family: { browser: string | null; os: string | null }): Promise<void> {

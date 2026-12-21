@@ -113,7 +113,7 @@ Decisões do usuário (2026-12-20):
 - [x] Relatório do superadmin: só agregados, sem IP, navegador ou nome. Admin de tenant recebe 403.
 - [x] Renomear ou esquecer dispositivo de outro usuário é negado, e esquecer desconecta as sessões do dispositivo.
 - [x] Desconectar uma sessão ou esquecer dispositivo fecha os terminais e acessos gráficos abertos por ela; os terminais de outras sessões do mesmo usuário continuam.
-- [x] (Parcial: cartão e aviso de indisponível validados no navegador; revogação usa o `ExtensionDevices` existente, sem extensão instalada no teste) Perfil mostra as extensões do usuário (quando habilitadas) e a revogação funciona; o relatório do admin conta extensões ativas.
+- [x] (Revogação validada com a extensão real instalada e pareada: `site-terminal-real.mjs`) Perfil mostra as extensões do usuário (quando habilitadas) e a revogação funciona; o relatório do admin conta extensões ativas.
 - [x] Migração aplica e reverte em base com dados; tokens antigos (sem `deviceId`) continuam válidos.
 - [x] Testes unitários e de integração, lint, typecheck, Playwright do perfil e do relatório, manual, revisão independente de segurança PASS.
 - [ ] Sonar no fechamento da versão (pendente) e homologação humana.
@@ -181,9 +181,14 @@ A registrar antes da primeira alteração de código: testes de `auth/`, `users/
 
 - 2026-12-20: o usuário autorizou corrigir neste PR o alerta crítico do Vite (servidor de desenvolvimento exposto): `vite` 7.3.8 no frontend e o Vite transitivo do Vitest em 8.4.4, sem override novo.
 - 2026-12-20: o usuário decidiu tratar nesta frente, antes do merge, as limitações A (túneis da sessão desconectada), B (último uso no refresh) e C (revogação de extensão com a extensão instalada).
+- 2026-12-20, resolvidas:
+  - A: o túnel guarda a referência da sessão de login que o criou; `closeLoginSessions` publica o evento interno `login_sessions_revoked` (nunca enviado a clientes; referências validadas) e cada réplica fecha os túneis e recusa os pendentes dessa referência. A falha na publicação não impede o fechamento dos terminais. Túneis criados sem sessão de login (por exemplo, por token de API) continuam fechando só no "revogar tudo".
+  - B: no refresh, depois da verificação e da rotação, `lastSeenAt` e `lastIp` do dispositivo são atualizados no máximo uma vez por hora (`updateMany` condicional); falha só gera log.
+  - Revisão de segurança do commit `8421a5799`: PASS. Baixo tratado: se a publicação no Redis falhar, a réplica que revoga fecha localmente os túneis que mantém. Baixo preexistente registrado: o access token da sessão revogada vale até expirar e pode abrir um túnel novo nessa janela (o mesmo vale para terminais); mitigação futura: conferir no `create` se a sessão de login ainda existe.
+  - C: o harness real da extensão ganhou a etapa de revogar pelo Perfil (Aplicativos conectados) e conferir que a extensão deixa de oferecer hosts.
 
 ## Aprovação
 
 - Aprovado pelo usuário em 2026-12-20 ("pode implementar fim a fim", com os dois extras).
 
-Decisão: GO_WITH_RISKS. Validação local completa e revisão de segurança PASS; riscos residuais (limitações A–C, Sonar adiado e homologação humana pendente) registrados acima.
+Decisão: GO_WITH_RISKS. Validação local completa, limitações A–C resolvidas e revisão de segurança PASS; riscos residuais (janela de corrida na abertura do WebSocket, Sonar adiado e homologação humana pendente) registrados acima.

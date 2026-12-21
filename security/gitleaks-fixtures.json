@@ -678,8 +678,8 @@
       "path": "tools/vault-extension/site-terminal-real.mjs",
       "rule": "generic-api-key",
       "line": 241,
-      "fileSha256": "7e6a82d601d0b4169f83992aaf1d02d5eb49668544807c6590353af6869c79e8",
-      "reason": "NA-0223: Lista literal de nomes de migrações Prisma auditáveis no repositório, usada para validar histórico do banco descartável; nenhum material de autenticação."
+      "fileSha256": "331c5f72c09458fec9722c5c89e2fe776d39cb4154dcf4ed3a3c46b83c247644",
+      "reason": "NA-0226 revisado (inclui 20261220120000_user_devices); NA-0223: Lista literal de nomes de migrações Prisma auditáveis no repositório, usada para validar histórico do banco descartável; nenhum material de autenticação."
     }
   ]
 }

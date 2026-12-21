@@ -39,6 +39,15 @@ export interface UserSessionsRevokedEvent {
   changedAt: string
 }
 
+/** NA-0226 — internal only (never sent to browsers): close runtime resources opened by these login sessions. */
+export interface LoginSessionsRevokedEvent {
+  type: 'login_sessions_revoked'
+  tenantId: number
+  userId: number
+  refs: string[]
+  changedAt: string
+}
+
 export interface SessionPresenceChangedEvent {
   type: 'session_presence_changed'
   tenantId: number
@@ -57,7 +66,7 @@ export interface TerminalHighlightsChangedEvent {
   changedAt: string
 }
 
-export type AppEvent = UserSessionsRevokedEvent | InventoryAclChangedEvent | UserAclMembershipChangedEvent | SessionPresenceChangedEvent | TerminalHighlightsChangedEvent
+export type AppEvent = UserSessionsRevokedEvent | LoginSessionsRevokedEvent | InventoryAclChangedEvent | UserAclMembershipChangedEvent | SessionPresenceChangedEvent | TerminalHighlightsChangedEvent
 type AppEventHandler = (event: AppEvent) => void | Promise<void>
 
 interface Client {
@@ -92,6 +101,7 @@ async function parseAuthenticatedToken(token: string | undefined): Promise<JwtPa
 }
 
 function shouldSendToClient(client: Client, event: AppEvent): boolean {
+  if (event.type === 'login_sessions_revoked') return false
   if (event.type === 'user_sessions_revoked') return client.authTenantId === event.tenantId && client.userId === event.userId && client.sessionVersion < event.sessionVersion
   if (client.tenantId !== event.tenantId) return false
   if (event.type === 'user_acl_membership_changed') return client.userId === event.userId
@@ -112,6 +122,12 @@ function isValidAppEvent(event: Partial<AppEvent>): event is AppEvent {
     return Number.isSafeInteger(event.userId) && event.userId! > 0
       && Number.isSafeInteger(event.sessionVersion) && event.sessionVersion! >= 0
       && ['logout_all', 'user_deactivated', 'permissions_changed'].includes(String(event.reason))
+  }
+
+  if (event.type === 'login_sessions_revoked') {
+    return Number.isSafeInteger(event.userId) && event.userId! > 0
+      && Array.isArray(event.refs) && event.refs.length > 0 && event.refs.length <= 100
+      && event.refs.every(ref => typeof ref === 'string' && /^[0-9a-f]{32}$/.test(ref))
   }
 
   if (event.type === 'inventory_acl_changed') {

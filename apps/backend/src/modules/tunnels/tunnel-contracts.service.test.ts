@@ -299,6 +299,31 @@ describe('global principal tunnel revocation', () => {
     expect(f.logs.logAdminEvent.mock.calls.some(([event]) => event.action === 'USER_TUNNEL_CLOSED' && event.details?.includes('session_revoked'))).toBe(true)
     expect(first.id).not.toBe(delegated.id)
   })
+  it('NA-0226 closes only the tunnels opened by the disconnected login session and hides the ref', async () => {
+    const f = fixture()
+    const a = 'a'.repeat(32), b = 'b'.repeat(32)
+    const fromA = await f.create({ loginSessionRef: a })
+    io.connect.mockResolvedValue(new Ssh())
+    const fromB = await f.create({ loginSessionRef: b })
+    io.connect.mockResolvedValue(new Ssh())
+    const legacy = await f.create()
+    expect(JSON.stringify(fromA)).not.toContain(a)
+    expect(f.service.listForUser(7).some(item => 'loginSessionRef' in item)).toBe(false)
+    expect(await f.service.closeByLoginSessions(1, 9, [a])).toBe(0) // another user never matches
+    expect(await f.service.closeByLoginSessions(1, 7, [a])).toBe(1)
+    expect(f.service.listForUser(7).map(item => item.id).sort()).toEqual([fromB.id, legacy.id].sort())
+  })
+  it('NA-0226 refuses a tunnel whose login session is disconnected while SSH is connecting', async () => {
+    const f = fixture()
+    let release!: () => void
+    io.connect.mockImplementationOnce(() => new Promise(resolve => { release = () => resolve(f.ssh) }))
+    const outcome = f.create({ loginSessionRef: 'c'.repeat(32) }).then(() => null, (error: unknown) => error)
+    await vi.waitFor(() => expect(io.connect).toHaveBeenCalled())
+    await f.service.closeByLoginSessions(1, 7, ['c'.repeat(32)])
+    release()
+    expect(await outcome).toMatchObject({ code: 'SESSION_REVOKED' })
+    expect(f.service.listForUser(7)).toEqual([])
+  })
   it('does not publish a tunnel revoked while SSH is connecting', async () => {
     const f = fixture()
     let release!: () => void

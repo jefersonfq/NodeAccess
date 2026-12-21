@@ -27,9 +27,10 @@ function harness(recordFails = false) {
     record: vi.fn(() => (recordFails ? Promise.reject(new Error('redis down')) : Promise.resolve())),
     touch: vi.fn().mockResolvedValue(undefined), forget: vi.fn().mockResolvedValue(undefined),
   }
+  const devices = { recognize: vi.fn().mockResolvedValue(null), seen: vi.fn().mockResolvedValue(undefined) }
   const service = new AuthService(userRepo as never, {} as never, redis as never, undefined, undefined, undefined, undefined, undefined, undefined, undefined,
-    registry as unknown as LoginSessionRegistry)
-  return { service, redis, registry }
+    registry as unknown as LoginSessionRegistry, undefined, devices)
+  return { service, redis, registry, devices }
 }
 const meta = { ip: '203.0.113.10', userAgent: 'synthetic-browser' }
 
@@ -87,5 +88,14 @@ describe('NA-0226 device recognition in AuthService', () => {
     const none = withDevices(() => Promise.resolve(5))
     await none.service.issueTokensForUser(user, 7, 'local', meta)
     expect(none.devices.recognize).not.toHaveBeenCalled()
+  })
+  it('NA-0226 refresh records the device last use, and a failure there never blocks the refresh', async () => {
+    const { service, devices } = harness()
+    const jti = '00000000-0000-4000-8000-000000000002'
+    const refreshToken = jwt.sign({ sub: '42', jti, authMethod: 'local', sessionVersion: 0, stage: 'refresh' }, env.JWT_SECRET, { expiresIn: '5m' })
+    await service.refresh(refreshToken, meta)
+    expect(devices.seen).toHaveBeenCalledWith({ tenantId: 7, userId: 42, jti, ip: meta.ip })
+    devices.seen.mockRejectedValueOnce(new Error('db down'))
+    await expect(service.refresh(refreshToken, meta)).resolves.toHaveProperty('accessToken')
   })
 })

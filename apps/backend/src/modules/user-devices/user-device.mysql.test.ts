@@ -88,6 +88,17 @@ describe.skipIf(!enabled)('NA-0226 user devices on MySQL', () => {
     expect((await repo.extensionCounts(ids.tenantA, [ids.ana])).get(ids.ana) ?? 0).toBe(0)
   })
 
+  it('marks the last use on refresh at most once per interval and only for the owner', async () => {
+    const [device] = await repo.listForUser(ids.tenantA, ids.ana)
+    const later = new Date(device!.lastSeenAt.getTime() + 2 * 3_600_000)
+    expect(await repo.markSeen(ids.tenantA, ids.bia, device!.id, '192.0.2.77', later, 3_600_000)).toBe(false)
+    expect(await repo.markSeen(ids.tenantB, ids.ana, device!.id, '192.0.2.77', later, 3_600_000)).toBe(false)
+    expect(await repo.markSeen(ids.tenantA, ids.ana, device!.id, '192.0.2.77', later, 3_600_000)).toBe(true)
+    expect(await repo.markSeen(ids.tenantA, ids.ana, device!.id, '192.0.2.78', new Date(later.getTime() + 60_000), 3_600_000)).toBe(false)
+    const [after] = await repo.listForUser(ids.tenantA, ids.ana)
+    expect(after!.lastSeenAt.getTime()).toBe(later.getTime())
+    expect(after!.lastIp).toBe('192.0.2.77')
+  })
   it('alert flags, acknowledgement, rename and removal are scoped to the owner', async () => {
     const [device] = await repo.listForUser(ids.tenantA, ids.ana)
     await repo.markAlerted(device!.id)

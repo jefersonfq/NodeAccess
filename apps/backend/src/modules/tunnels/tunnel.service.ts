@@ -77,6 +77,8 @@ interface LiveTunnel extends TunnelInfo {
   userRole: 'ADMIN' | 'USER'
   sessionIds: Set<string>
   agentSock?: Duplex
+  /** NA-0226 — opaque ref of the login session that opened a manual tunnel (closed with that session). */
+  loginSessionRef?: string
 }
 
 // In-memory store: tunnelId → LiveTunnel
@@ -91,12 +93,12 @@ function autoTunnelKey(tenantId: number, userId: number, hostId: number, portFor
 
 function toTunnelInfo(tunnel: LiveTunnel): TunnelInfo {
   const info = { ...tunnel }
-  for (const key of ['stopTrial', 'trialSessionId', 'localListener', 'publishingLocal', 'server', 'ssh', 'userRole', 'sessionIds', 'agentSock']) Reflect.deleteProperty(info, key)
+  for (const key of ['stopTrial', 'trialSessionId', 'localListener', 'publishingLocal', 'server', 'ssh', 'userRole', 'sessionIds', 'agentSock', 'loginSessionRef']) Reflect.deleteProperty(info, key)
   return info
 }
 
 export class TunnelService {
-  private readonly pendingUsers = new Map<number, Set<{ revoked: boolean; close?: () => void }>>()
+  private readonly pendingUsers = new Map<number, Set<{ revoked: boolean; close?: () => void; loginSessionRef?: string }>>()
   runtimeRegistry?: TunnelRuntimeRegistry
   runtimeSnapshot(): TunnelInfo[] { return [...tunnels.values()].map(toTunnelInfo) }
   async listAcrossRuntimes(userId: number, tenantId: number): Promise<TunnelInfo[]> {
@@ -163,9 +165,9 @@ export class TunnelService {
     localPort: number,
     remoteHost: string,
     remotePort: number,
-    opts?: { sessionId?: string; portForwardingId?: number; description?: string; bindAddress?: string; recordSshTunnel?: boolean },
+    opts?: { sessionId?: string; portForwardingId?: number; description?: string; bindAddress?: string; recordSshTunnel?: boolean; loginSessionRef?: string },
   ): Promise<TunnelInfo> {
-    const pending = { revoked: false } as { revoked: boolean; close?: () => void }
+    const pending = { revoked: false, ...(opts?.loginSessionRef && { loginSessionRef: opts.loginSessionRef }) } as { revoked: boolean; close?: () => void; loginSessionRef?: string }
     const starts = this.pendingUsers.get(userId) ?? new Set<typeof pending>()
     starts.add(pending)
     this.pendingUsers.set(userId, starts)
@@ -184,6 +186,17 @@ export class TunnelService {
     return active.length
   }
 
+  /** NA-0226 — closes only the tunnels (and pending starts) opened by these login sessions of the user. */
+  async closeByLoginSessions(_authTenantId: number, userId: number, refs: string[]): Promise<number> {
+    const wanted = new Set(refs)
+    for (const pending of this.pendingUsers.get(userId) ?? []) {
+      if (pending.loginSessionRef && wanted.has(pending.loginSessionRef)) { pending.revoked = true; pending.close?.() }
+    }
+    const active = [...tunnels.values()].filter(tunnel => tunnel.userId === userId && tunnel.loginSessionRef !== undefined && wanted.has(tunnel.loginSessionRef))
+    await Promise.all(active.map(tunnel => this.close(tunnel.id, 'session_revoked')))
+    return active.length
+  }
+
   private async createAuthorized(
     userId: number,
     tenantId: number,
@@ -193,7 +206,7 @@ export class TunnelService {
     remoteHost: string,
     remotePort: number,
     revocation: { revoked: boolean; close?: () => void },
-    opts?: { sessionId?: string; portForwardingId?: number; description?: string; bindAddress?: string; recordSshTunnel?: boolean },
+    opts?: { sessionId?: string; portForwardingId?: number; description?: string; bindAddress?: string; recordSshTunnel?: boolean; loginSessionRef?: string },
   ): Promise<TunnelInfo> {
     const trial = await assertTrialCapability(tenantId, 'portForwarding')
     await assertTrialUserAccess(tenantId, userId)
@@ -404,6 +417,7 @@ export class TunnelService {
       userRole: role === 'admin' ? 'ADMIN' : 'USER',
       sessionIds: new Set(opts?.sessionId ? [opts.sessionId] : []),
       ...(agentSock !== undefined && { agentSock }),
+      ...(opts?.loginSessionRef !== undefined && { loginSessionRef: opts.loginSessionRef }),
     })
     if (opts?.sessionId !== undefined && opts.portForwardingId !== undefined) {
       autoTunnelIndex.set(autoTunnelKey(tenantId, userId, hostId, opts.portForwardingId), tunnelId)

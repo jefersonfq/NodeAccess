@@ -90,6 +90,15 @@ export class UserDeviceRepository {
     return this.db.userDevice.findFirst({ where: { id, tenantId }, select: SELECT })
   }
 
+  /** NA-0226 — last use from a session refresh: one conditional write at most per `minIntervalMs`. */
+  async markSeen(tenantId: number, userId: number, id: number, ip: string | null, now: Date, minIntervalMs: number): Promise<boolean> {
+    const result = await this.db.userDevice.updateMany({
+      where: { id, tenantId, userId, lastSeenAt: { lt: new Date(now.getTime() - minIntervalMs) } },
+      data: { lastSeenAt: now, ...(ip && { lastIp: ip }) },
+    })
+    return result.count === 1
+  }
+
   async rename(tenantId: number, userId: number, id: number, label: string | null): Promise<boolean> {
     return (await this.db.userDevice.updateMany({ where: { id, tenantId, userId }, data: { label } })).count === 1
   }
