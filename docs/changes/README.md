@@ -4,6 +4,7 @@ Planos e registros versionados por implementação. PRs e checkpoints identifica
 
 | Mudança | Plano | Registro IA |
 |---|---|---|
+| NA-0228 — SQLite no guacd e no agente TLS | [plano](2026/12/NA-0228-sqlite-apk/plan.md) | [registro](2026/12/NA-0228-sqlite-apk/implementation.md) |
 | NA-0207-extension-manifest-description (MERGED/MASTER_SYNCED via #95 (`29b930462`, 2026-11-30); extensão 0.1.1 publicada; homologação pendente) | [plano](2026/11/NA-0207-extension-manifest-description/plan.md) | [registro](2026/11/NA-0207-extension-manifest-description/implementation.md) |
 | NA-0206-extension-distribution-guide (MERGED/MASTER_SYNCED via #95 (`29b930462`, 2026-11-30); homologação pendente) | [plano](2026/11/NA-0206-extension-distribution-guide/plan.md) | [registro](2026/11/NA-0206-extension-distribution-guide/implementation.md) |
 | NA-0205-extension-popup-ux (MERGED/MASTER_SYNCED via #95 (`29b930462`, 2026-11-30)) | [plano](2026/11/NA-0205-extension-popup-ux/plan.md) | [registro](2026/11/NA-0205-extension-popup-ux/implementation.md) |
