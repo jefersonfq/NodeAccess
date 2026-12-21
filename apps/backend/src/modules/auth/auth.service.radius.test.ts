@@ -110,7 +110,7 @@ describe('RADIUS authentication orchestration with synthetic provider and persis
     const refresh = jwt.verify(tokens.refreshToken, env.JWT_SECRET) as RefreshTokenPayload
     expect(refresh).toMatchObject({ sub: '42', authMethod: 'radius', stage: 'refresh' })
     expect(jwt.verify(tokens.accessToken, env.JWT_SECRET)).toMatchObject({ tenantId, stage: 'authenticated', sid: refresh.jti })
-    expect(h.sessions.record).toHaveBeenCalledWith(refresh.jti, { userId: 42, tenantId, authMethod: 'radius' }, {}, expect.any(Number))
+    expect(h.sessions.record).toHaveBeenCalledWith(refresh.jti, { userId: 42, tenantId, authMethod: 'radius', deviceId: null }, {}, expect.any(Number))
     const renewed = await h.service.refresh(tokens.refreshToken)
     expect(jwt.verify(renewed.accessToken, env.JWT_SECRET)).toMatchObject({ tenantId, sid: refresh.jti, stage: 'authenticated' })
     expect(h.policy.canRefreshSession).toHaveBeenCalledWith(tenantId, h.user.email, 'radius')

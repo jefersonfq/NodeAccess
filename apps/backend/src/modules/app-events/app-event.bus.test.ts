@@ -164,6 +164,27 @@ describe('AppEventBus websocket delivery', () => {
     expect(other.close).not.toHaveBeenCalled()
   })
 
+  it('NA-0226 delivers login_sessions_revoked to internal handlers only, and validates the refs', async () => {
+    const { AppEventBus } = await import('./app-event.bus.js')
+    const { configureCurrentSessionReader } = await import('../auth/current-session.js')
+    configureCurrentSessionReader(() => Promise.resolve({ tenantId: 1, active: true, deletedAt: null, tenantActive: true, targetTenantActive: true,
+      sessionVersion: 0, role: 'USER', isPlatformAdmin: false, canManageHosts: false, canViewLiveSessions: false }))
+    const bus = new AppEventBus(makeRedis() as never), ws = makeWs(), handler = vi.fn()
+    bus.onEvent(handler)
+    await bus.subscribe(ws as never, tokenFor(10, 1))
+    const sent = ws.send.mock.calls.length
+    const deliver = (event: object) => (bus as unknown as { handleMessage(raw: string): void }).handleMessage(JSON.stringify(event))
+    const base = { type: 'login_sessions_revoked', tenantId: 1, userId: 10, changedAt: '2026-01-01T00:00:00.000Z' }
+    deliver({ ...base, refs: ['a'.repeat(32)] })
+    deliver({ ...base, refs: [] })
+    deliver({ ...base, refs: ['not-a-ref'] })
+    deliver({ ...base, userId: 0, refs: ['a'.repeat(32)] })
+    await vi.waitFor(() => expect(handler).toHaveBeenCalledTimes(1))
+    expect(handler).toHaveBeenCalledWith(expect.objectContaining({ refs: ['a'.repeat(32)] }))
+    expect(ws.send).toHaveBeenCalledTimes(sent)
+    expect(ws.close).not.toHaveBeenCalled()
+  })
+
   it('envia mudanca de presenca de sessao para clientes do tenant', async () => {
     const { AppEventBus } = await import('./app-event.bus.js')
     const bus = new AppEventBus(makeRedis() as never)

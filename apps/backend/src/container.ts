@@ -19,6 +19,8 @@ import { UserSessionRevocationService } from './modules/auth/user-session-revoca
 import { configureCurrentSessionReader, configureLoginSessionChecker } from './modules/auth/current-session.js'
 import { LoginSessionRegistry } from './modules/auth/login-session.registry.js'
 import { UserLoginSessionsService } from './modules/users/user-login-sessions.service.js'
+import { UserDeviceService } from './modules/user-devices/user-device.service.js'
+import { UserDeviceRepository } from './modules/user-devices/user-device.repository.js'
 import { SessionAuditReconstructionRepository } from './modules/session-audit/session-audit-reconstruction.repository.js'
 import { TacacsHealthStore } from './modules/network-access/tacacs-health.js'
 import { NetworkAccessService } from './modules/network-access/network-access.service.js'
@@ -336,7 +338,6 @@ const tenantAuthPolicyService = new TenantAuthPolicyService(tenantAuthPolicyRepo
 // ---------------------------------------------------------------------------
 const totpService        = new TotpService()
 const userService        = new UserService(userRepository, webhookService, appEventBus)
-const userLoginSessionsService = new UserLoginSessionsService(userRepository, loginSessionRegistry, appEventBus)
 const onePasswordService = new OnePasswordService(integrationRepository, secretRepository)
 const openAiIntegrationService = new OpenAiIntegrationService()
 const localAiIntegrationService = new LocalAiIntegrationService()
@@ -354,6 +355,12 @@ const tunnelService          = new TunnelService(sshRepository, onePasswordServi
 const tunnelRuntimeRegistry = new TunnelRuntimeRegistry(redis, () => tunnelService.runtimeSnapshot(), (id, userId, tenantId) => tunnelService.closeForUser(id, userId, tenantId))
 tunnelService.runtimeRegistry = tunnelRuntimeRegistry
 const userSessionRevocationService = new UserSessionRevocationService(appEventBus, sessionsRepository, sessionRuntimeControlBus, tunnelService)
+// NA-0187/NA-0226: disconnecting one login session also closes the terminals it opened.
+const userLoginSessionsService = new UserLoginSessionsService(userRepository, loginSessionRegistry, appEventBus, userSessionRevocationService)
+const userDeviceService = new UserDeviceService(new UserDeviceRepository(prisma), loginSessionRegistry, userRepository, userSessionRevocationService, {
+  getTransportConfig: emailConfigService.getTransportConfig.bind(emailConfigService),
+  send: emailService.send.bind(emailService),
+})
 const inventoryAclSessionRevocationService = new InventoryAclSessionRevocationService(appEventBus, sessionsRepository, sshRepository, sessionRuntimeControlBus, logRepository, tunnelService)
 const googleService      = new GoogleService(integrationRepository, userRepository)
 const localIdentityProvider = new LocalIdentityProvider(userRepository)
@@ -374,7 +381,7 @@ const vaultSecurityService = new VaultService(vaultStore, vaultOrigin,
   }), vaultWebauthnVerifier)
 const vaultAdministrationService = new VaultAdministrationService(vaultSecurityService, vaultEntropy)
 const vaultWebauthnService = new VaultWebauthnService(vaultSecurityService, vaultEntropy, vaultWebauthnVerifier)
-const authService        = new AuthService(userRepository, totpService, redis, googleService, emailConfigService, emailService, localIdentityProvider, ldapIdentityProvider, tenantAuthPolicyService, appEventBus, loginSessionRegistry, radiusIdentityProvider)
+const authService        = new AuthService(userRepository, totpService, redis, googleService, emailConfigService, emailService, localIdentityProvider, ldapIdentityProvider, tenantAuthPolicyService, appEventBus, loginSessionRegistry, radiusIdentityProvider, userDeviceService)
 const authRateLimitService = new AuthRateLimitService(redis, {
   windowSeconds: env.AUTH_RATE_LIMIT_WINDOW_SECONDS,
   ip: env.AUTH_RATE_LIMIT_IP_MAX_REQUESTS,
@@ -677,6 +684,7 @@ export const container = {
   authController,
   userController,
   userLoginSessionsService,
+  userDeviceService,
   groupController,
   hostController,
   settingsController,

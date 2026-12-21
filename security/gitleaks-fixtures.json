@@ -1,5 +1,5 @@
 {
-  "reviewedAt": "2026-12-16",
+  "reviewedAt": "2026-12-20",
   "policy": "Exceções exatas por regra, linha e hash integral. Mudança no arquivo exige nova revisão. Nenhum segredo armazenado aqui.",
   "findings": [
     {
@@ -348,16 +348,16 @@
     {
       "path": "apps/frontend/src/locales/en.json",
       "rule": "private-key",
-      "line": 1054,
-      "fileSha256": "7f7231fcd608b8493276000cc3786ee67d6c9b48d8545deeb777553bd1fbeb1a",
-      "reason": "NA-0223: Texto de ajuda da interface com delimitadores PEM e reticências; não contém corpo de chave privada. Renovação restrita ao novo hash integral."
+      "line": 1055,
+      "fileSha256": "cd7ee275d7f69075e08b8fe61089ff239d22a8416f759c0a9717fef9059500a2",
+      "reason": "NA-0226: Texto de ajuda da interface com delimitadores PEM e reticências; não contém corpo de chave privada. Revisado de novo após deslocamento de linha pelas chaves de dispositivos conectados; renovação restrita ao novo hash integral."
     },
     {
       "path": "apps/frontend/src/locales/pt-BR.json",
       "rule": "private-key",
-      "line": 1057,
-      "fileSha256": "78c4d7369d048548c209cfd9e97e7bd305208c1c6f4928b5ec7ddd3dd71b2f7e",
-      "reason": "NA-0223: Texto de ajuda da interface com delimitadores PEM e reticências; não contém corpo de chave privada. Renovação restrita ao novo hash integral."
+      "line": 1058,
+      "fileSha256": "c239452c1d044c76654a76068f7472c998622adde292d384957d303c3cdab523",
+      "reason": "NA-0226: Texto de ajuda da interface com delimitadores PEM e reticências; não contém corpo de chave privada. Revisado de novo após deslocamento de linha pelas chaves de dispositivos conectados; renovação restrita ao novo hash integral."
     },
     {
       "path": "docs/changes/2026/12/NA-0223-radius-login/admin-validation.json",
@@ -678,8 +678,8 @@
       "path": "tools/vault-extension/site-terminal-real.mjs",
       "rule": "generic-api-key",
       "line": 241,
-      "fileSha256": "7e6a82d601d0b4169f83992aaf1d02d5eb49668544807c6590353af6869c79e8",
-      "reason": "NA-0223: Lista literal de nomes de migrações Prisma auditáveis no repositório, usada para validar histórico do banco descartável; nenhum material de autenticação."
+      "fileSha256": "331c5f72c09458fec9722c5c89e2fe776d39cb4154dcf4ed3a3c46b83c247644",
+      "reason": "NA-0226 revisado (inclui 20261220120000_user_devices); NA-0223: Lista literal de nomes de migrações Prisma auditáveis no repositório, usada para validar histórico do banco descartável; nenhum material de autenticação."
     }
   ]
 }

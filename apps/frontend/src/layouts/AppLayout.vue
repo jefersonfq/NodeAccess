@@ -21,6 +21,7 @@ import CommandPalette from '@/components/CommandPalette.vue'
 import TlsStatusIndicator from '@/components/tls/TlsStatusIndicator.vue'
 import LocaleSwitcher from '@/components/LocaleSwitcher.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
+import NewDeviceAlert from '@/components/profile/NewDeviceAlert.vue'
 import { consumeRecoveredStaleReload } from '@/services/stale-reload.service'
 import { supervisionService } from '@/services/session-supervision.service'
 import { consumeBackendRecoveredFlag } from '@/services/backend-recovery.service'
@@ -393,6 +394,7 @@ const platformItems = computed(() => auth.isPlatformAdmin ? [
   { key: 'platform-trials', label: 'Testes', icon: icon(ICONS.tenants) },
   { key: 'platform-tenants', label: t('nav.tenants'), icon: icon(ICONS.tenants) },
   { key: 'platform-superadmins', label: t('nav.superadmins'), icon: icon(ICONS.users) },
+  { key: 'platform-devices', label: t('nav.devices'), icon: icon(ICONS.users) },
   { key: 'platform-high-availability', label: t('nav.highAvailability'), icon: icon(ICONS.observability) },
   { key: 'platform-tls', label: t('tls.title'), icon: icon(ICONS.settings) },
   { key: 'platform-settings', label: t('nav.platformSettings'), icon: icon(ICONS.settings) },
@@ -730,6 +732,8 @@ async function submitQuickFeedback(): Promise<void> {
         class="route-loading-bar"
         aria-hidden="true"
       />
+      <!-- NA-0226: floating notice; never changes the content height. -->
+      <NewDeviceAlert v-if="auth.isAuthenticated" />
       <div
         v-if="showRecoveredReloadBanner"
         class="px-4 pt-4 pb-1"

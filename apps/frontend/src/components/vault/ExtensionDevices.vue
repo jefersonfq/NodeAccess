@@ -41,7 +41,8 @@ async function revoke(jkt: string): Promise<void> {
   try { await transport.post('extension/devices/revoke', { jkt }, who); await load() } catch { error.value = 'unavailable' } finally { busy.value = '' }
 }
 onMounted(() => { void load() })
-defineExpose({ load })
+// NA-0226: the profile shows a hint instead of the button when the extension is unavailable.
+defineExpose({ load, available })
 </script>
 
 <template>

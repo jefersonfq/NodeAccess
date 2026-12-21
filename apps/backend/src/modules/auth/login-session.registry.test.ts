@@ -122,3 +122,40 @@ describe('NA-0187 login session registry', () => {
     expect(f.strings.size).toBe(0); expect(await registry.isActive('refresh-anything')).toBe(false)
   })
 })
+
+describe('NA-0226 devices in the login session registry', () => {
+  const loginOn = async (s: ReturnType<typeof setup>, id: number, userId: number, deviceId: number | null, tenantId = 7) => {
+    s.f.strings.set(`refresh:${jti(id)}`, { value: String(tenantId), until: s.clock.now + 3_600_000 })
+    await s.registry.record(jti(id), { ...owner(userId, tenantId), deviceId }, { ip: '203.0.113.10' }, 3600)
+  }
+  it('keeps the device of each session, exposes it in the list and resolves the device of the current session', async () => {
+    const s = setup()
+    await loginOn(s, 1, 41, 5); await loginOn(s, 2, 41, null)
+    const list = await s.registry.list(7, 41, jti(1))
+    expect(list.find(x => x.current)?.deviceId).toBe(5)
+    expect(list.find(x => !x.current)?.deviceId).toBeNull()
+    expect(await s.registry.deviceOf(jti(1))).toBe(5)
+    expect(await s.registry.deviceOf(jti(2))).toBeNull()
+    expect(await s.registry.deviceOf(undefined)).toBeNull()
+    expect(await s.registry.deviceOf('not-a-uuid')).toBeNull()
+  })
+  it('counts live sessions per device for the tenant only', async () => {
+    const s = setup()
+    await loginOn(s, 1, 41, 5); await loginOn(s, 2, 41, 5); await loginOn(s, 3, 42, 6); await loginOn(s, 4, 43, 9, 8)
+    expect([...(await s.registry.liveByDevice(7))].sort()).toEqual([[5, 2], [6, 1]])
+  })
+  it('revokeWhere drops the selected sessions (refresh token included), never the current one, and returns opaque refs', async () => {
+    const s = setup()
+    await loginOn(s, 1, 41, 5); await loginOn(s, 2, 41, 5); await loginOn(s, 3, 41, 6); await loginOn(s, 4, 42, 5)
+    const revoked = await s.registry.revokeWhere(7, 41, record => record.deviceId === 5, jti(1))
+    expect(revoked.map(r => r.ref)).toEqual([loginSessionRef(jti(2))])
+    expect(JSON.stringify(revoked)).not.toContain(jti(2))
+    expect(await s.registry.isActive(jti(2))).toBe(false)
+    expect(await s.registry.isActive(jti(1))).toBe(true)
+    expect(await s.registry.isActive(jti(3))).toBe(true)
+    expect(await s.registry.isActive(jti(4))).toBe(true)
+    const others = await s.registry.revokeWhere(7, 41, () => true, jti(1))
+    expect(others.map(r => r.ref)).toEqual([loginSessionRef(jti(3))])
+    expect((await s.registry.list(7, 41)).map(x => x.ref)).toEqual([loginSessionRef(jti(1))])
+  })
+})

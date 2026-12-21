@@ -3,12 +3,15 @@ import type { LoginDto, VerifyTotpDto, GoogleLoginDto } from '@nodeaccess/shared
 import type { AuthService } from './auth.service.js'
 import type { AuthRateLimitService } from './auth-rate-limit.service.js'
 import { env } from '../../config/env.js'
+import { deviceContext, type LoginDeviceContext } from '../user-devices/device-cookie.js'
 
-export function meta(request: FastifyRequest): { ip: string; userAgent?: string } {
+/** Login metadata; `device` (NA-0226) is the browser's opaque device context, set as a cookie only on success. */
+export function meta(request: FastifyRequest): { ip: string; userAgent?: string; device: LoginDeviceContext } {
   const userAgent = request.headers['user-agent']
   return {
     ip:        request.ip,
     ...(userAgent ? { userAgent } : {}),
+    device:    deviceContext(request),
   }
 }
 

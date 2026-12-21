@@ -71,6 +71,14 @@ const reports = computed(() => [
     statusType: 'success' as const,
   },
   {
+    key: 'devices',
+    title: 'Dispositivos conectados',
+    description: 'Navegadores reconhecidos por usuário, dispositivos novos, sessões ativas e extensões.',
+    route: { name: 'admin-reports-devices' },
+    status: 'Disponível',
+    statusType: 'success' as const,
+  },
+  {
     key: 'host-keys',
     title: 'Host keys',
     description: 'Audite primeiras confianças, alterações e hosts sem host key confiada.',
@@ -84,8 +92,13 @@ const reports = computed(() => [
 <template>
   <div class="p-6">
     <div class="mb-6">
-      <h1 class="text-xl font-semibold text-white">Relatórios</h1>
-      <NText depth="3" class="text-sm">
+      <h1 class="text-xl font-semibold text-white">
+        Relatórios
+      </h1>
+      <NText
+        depth="3"
+        class="text-sm"
+      >
         Métricas operacionais e de adoção separadas dos logs cronológicos.
       </NText>
     </div>
@@ -108,12 +121,24 @@ const reports = computed(() => [
         >
           <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
-              <div class="text-sm font-semibold text-white">{{ report.title }}</div>
-              <div class="mt-2 text-sm text-gray-400">{{ report.description }}</div>
+              <div class="text-sm font-semibold text-white">
+                {{ report.title }}
+              </div>
+              <div class="mt-2 text-sm text-gray-400">
+                {{ report.description }}
+              </div>
             </div>
-            <NTag size="small" :type="report.statusType">{{ report.status }}</NTag>
+            <NTag
+              size="small"
+              :type="report.statusType"
+            >
+              {{ report.status }}
+            </NTag>
           </div>
-          <div v-if="report.route" class="mt-4 text-xs font-medium text-blue-300">
+          <div
+            v-if="report.route"
+            class="mt-4 text-xs font-medium text-blue-300"
+          >
             Abrir relatório
           </div>
         </NCard>

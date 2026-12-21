@@ -30,6 +30,7 @@ import { container } from './container.js'
 import { authRoutes }     from './modules/auth/auth.routes.js'
 import { userRoutes }     from './modules/users/user.routes.js'
 import { userLoginSessionRoutes } from './modules/users/user-login-sessions.routes.js'
+import { deviceReportRoutes, devicePolicyRoutes, myDeviceRoutes, platformDeviceRoutes } from './modules/user-devices/user-device.routes.js'
 import { groupRoutes }    from './modules/groups/group.routes.js'
 import { hostRoutes }     from './modules/hosts/host.routes.js'
 import { sshRoutes }      from './modules/ssh/ssh.routes.js'
@@ -468,6 +469,11 @@ async function buildApiApp(): Promise<FastifyInstance<RawServerDefault, Incoming
       await api.register(async (r) => oidcAuthRoutes(r, container.oidcAuthController), { prefix: '/auth/oidc' })
       await api.register(async (r) => userRoutes(r,     container.userController),     { prefix: '/users' })
       await api.register(async (r) => userLoginSessionRoutes(r, container.userLoginSessionsService), { prefix: '/users' })
+      // NA-0226: connected devices (profile, admin report/policy, platform summary).
+      await api.register(async (r) => myDeviceRoutes(r, container.userDeviceService), { prefix: '/auth/me' })
+      await api.register(async (r) => deviceReportRoutes(r, container.userDeviceService), { prefix: '/reports/devices' })
+      await api.register(async (r) => devicePolicyRoutes(r, container.userDeviceService), { prefix: '/device-policy' })
+      await api.register(async (r) => platformDeviceRoutes(r, container.userDeviceService), { prefix: '/platform/devices' })
       await api.register(async (r) => groupRoutes(r,    container.groupController),    { prefix: '/groups' })
       await api.register(async (r) => hostRoutes(r,     container.hostController),     { prefix: '/hosts' })
       await api.register(async (r) => hostDashboardRoutes(r, container.hostDashboardController), { prefix: '/hosts' })
@@ -518,6 +524,7 @@ async function buildApiApp(): Promise<FastifyInstance<RawServerDefault, Incoming
       const trialRuntime = createTrialRuntime()
       api.addHook('onClose', () => { trialRuntime.stop(); return Promise.resolve() })
       api.addHook('onClose', () => container.closeVaultDatabase())
+      api.addHook('onClose', () => { container.userDeviceService.stopRetention(); return Promise.resolve() })
       await trialRoutes(api, trialRuntime.service, trialRuntime.limiter, trialRuntime.writeLimiter)
       await api.register(async (r) => tenantRoutes(r, container.tenantController), { prefix: '/platform/tenants' })
       await api.register(async (r) => platformAdminRoutes(r, container.platformAdminController), { prefix: '/platform/superadmins' })
@@ -547,6 +554,7 @@ async function buildApiApp(): Promise<FastifyInstance<RawServerDefault, Incoming
 
   // ── Webhook dispatcher ───────────────────────────────────────────────────────
   container.webhookDispatcher.start()
+  container.userDeviceService.startRetention()
 
   // ── Google Directory Sync periódico ──────────────────────────────────────────
   startGoogleDirectorySync()
