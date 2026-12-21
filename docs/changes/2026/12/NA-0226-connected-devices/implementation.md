@@ -97,3 +97,11 @@ Revisão independente (subagente, leitura do diff `ec28becfe..8421a5799`): PASS.
 
 CI do `8421a5799`: `static-and-secrets` falhou porque a exceção revisada de `site-terminal-real.mjs:241` (lista de nomes de migrações, sem segredo) é presa ao hash do arquivo, que mudou com a migração da NA-0226. Hash atualizado em `security/gitleaks-fixtures.json` após conferir a linha; scan local sem pendência da frente (resta só `NA-0223-radius-login/test-results.md:120`, não commitado e fora do PR).
 
+### 2026-12-21T00:05:00-03:00 — Governança e CI final do PR #117
+
+Os commits `8421a5799`, `697ba04f9` e `3cad80744` não tinham os trailers exigidos (Plan, Change-Date, Tests/Evidence). Com autorização do usuário, foram unidos em `69fbd6fcc` (conteúdo idêntico, diff vazio; backup local `backup/na0226-before-trailers`) e enviados com `--force-with-lease` só na branch da frente. CI em `69fbd6fcc`: todos os checks passam, exceto `upgrade-restore`, que falha antes do NA-0226 (desde 2026-12-17 na NA-0222) porque `docker/guacd.Dockerfile:31` fixa o checksum de `sqlite-libs-3.54.1-r0.apk` do Alpine edge, que foi republicado. Correção fora do escopo (revisão de dependência da cadeia de build); `sonar-real` ainda pendente na CI. Este registro fica local até o próximo commit da frente.
+
+### 2026-12-21T09:30:00-03:00 — Revisões Sonar com fonte alterada
+
+CI `sonar-real` do PR #117 falhou com `REVIEW_SOURCE_CHANGED`: os falsos positivos revisados SQ-0007 (`auth.routes.ts`, exemplo OpenAPI) e SQ-0248 (`ProfileView.vue`, input oculto do avatar) estão presos à linha e ao hash do arquivo, que a NA-0226 alterou. Com autorização do usuário, atualizadas só a linha e o `sourceSha256` (trecho, colunas, regra, hash da ocorrência e justificativa iguais), com revisão individual em `sonar-source-review-20261221.md`. Revisão independente (subagente, só leitura): PASS nos 5 itens (hash atual, mesmo trecho da base, campos imutáveis, justificativa válida, nenhuma outra entrada alterada). Nenhuma outra revisão de `accepted-findings.json`/`reviewed-false-positives.json` ficou com hash desatualizado. `upgrade-restore` segue falhando por causa anterior à frente (checksum do Alpine edge no `guacd.Dockerfile`).
+
