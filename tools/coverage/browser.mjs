@@ -22,6 +22,7 @@ export const requiredBrowserHarnesses = [
   ['audit-input', 'tools/frontend/audit-input-safety-playwright.cjs'],
   ['tacacs-tls', 'tools/network-access/tls-ux.test.cjs'],
   ['security-center', 'tools/frontend/security-center-playwright.cjs'],
+  ['connected-devices', 'tools/frontend/connected-devices-playwright.cjs'],
   ['highlight-budget', 'tools/frontend/terminal-highlight-budget.mjs'],
   ['vault-extension', 'tools/vault-extension/extension-smoke.mjs'],
   ['vault-sites', 'tools/vault-extension/sites-smoke.mjs'],

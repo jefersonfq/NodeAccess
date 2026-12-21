@@ -5,6 +5,7 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const { chromium } = require('playwright')
 const { artifactPath } = require('../shared/private-artifacts.cjs')
+const { attachBrowserCoverage } = require('../coverage/playwright-coverage.cjs')
 
 const FRONTEND = (process.env.FRONTEND_BASE || 'http://127.0.0.1:5173').replace(/\/$/, '')
 const REPORT_PATH = process.env.REPORT_PATH || artifactPath('nodeaccess-connected-devices.json')
@@ -58,7 +59,9 @@ function api(calls) {
   }
 }
 
-async function open(browser, path, auth, viewport = { width: 1440, height: 900 }) {
+const DESKTOP_VIEWPORT = Object.freeze({ width: 1440, height: 900 })
+
+async function open(browser, path, auth, viewport = DESKTOP_VIEWPORT) {
   const calls = { mutations: [], reportQueries: [], acknowledged: false }
   const context = await browser.newContext({ viewport, acceptDownloads: true })
   await context.addInitScript((authToken) => {
@@ -72,6 +75,8 @@ async function open(browser, path, auth, viewport = { width: 1440, height: 900 }
   }, auth)
   await context.route('**/api/v1/**', api(calls))
   const page = await context.newPage()
+  // Opt-in (BROWSER_COVERAGE_DIR): the Sonar coverage run collects the Vue code this flow exercises.
+  await attachBrowserCoverage(page, browser)
   page.setDefaultTimeout(20_000)
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
