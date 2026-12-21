@@ -3,6 +3,7 @@
 // superadmin aggregate) with synthetic API responses; never creates a real session.
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
+const { navigationFixture } = require('./sonar-flow-fixtures.cjs')
 const { chromium } = require('playwright')
 const { artifactPath } = require('../shared/private-artifacts.cjs')
 const { attachBrowserCoverage } = require('../coverage/playwright-coverage.cjs')
@@ -43,6 +44,7 @@ function api(calls) {
     let body = {}
     if (path === '/auth/me/devices') body = mine()
     else if (path === '/auth/me/device-alerts') body = { alerts: calls.acknowledged ? [] : [device(2, 'Firefox', 'Windows', '198.51.100.20', [])] }
+    else if (['/hosts/sidebar-bootstrap', '/hosts', '/inventory'].includes(path)) body = navigationFixture(url.pathname)
     else if (path === '/reports/devices') {
       calls.reportQueries.push(Object.fromEntries(url.searchParams))
       const rows = [row(11, 'Bruno Operador', true), row(12, '=Carla Suporte', false)].filter(r => url.searchParams.get('onlyNew') !== 'true' || r.isNew)
@@ -80,7 +82,8 @@ async function open(browser, path, auth, viewport = DESKTOP_VIEWPORT) {
   page.setDefaultTimeout(20_000)
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
-  await page.goto(FRONTEND + path)
+  // Instrumented cold starts also compile the application modules in Vite.
+  await page.goto(FRONTEND + path, { timeout: 45_000 })
   return { context, page, calls, errors }
 }
 
@@ -141,7 +144,8 @@ async function profileFlow(browser) {
 }
 
 async function notMeFlow(browser) {
-  const { context, page, calls, errors } = await open(browser, '/', token({ role: 'operator' }))
+  // The coverage server reserves / for a static fixture. Open the router's landing page directly.
+  const { context, page, calls, errors } = await open(browser, '/dashboard', token({ role: 'operator' }))
   await page.getByTestId('new-device-alert-not-me').click()
   await page.waitForURL(/\/profile$/)
   assert.ok(calls.mutations.includes('POST /auth/me/devices/2/forget'))
@@ -181,14 +185,10 @@ async function reportFlow(browser) {
 
 async function operatorBlockedFlow(browser) {
   const { context, page, calls, errors } = await open(browser, '/admin/reports/devices', token({ role: 'operator' }))
-  await page.waitForTimeout(1500)
-  const blocked = !new URL(page.url()).pathname.startsWith('/admin/reports/devices')
-  assert.ok(blocked, `operator stayed on ${page.url()}`)
+  await page.waitForFunction(() => location.pathname === '/hosts')
   assert.equal(calls.reportQueries.length, 0)
   await context.close()
-  // Errors here come from the page the guard redirects to, fed with empty synthetic responses: kept for
-  // the report but outside this harness's assertion.
-  return { operatorRedirected: blocked, redirectedTo: new URL(page.url()).pathname, redirectTargetErrors: errors, errors: [] }
+  return { operatorRedirected: true, redirectedTo: '/hosts', errors }
 }
 
 async function platformFlow(browser) {

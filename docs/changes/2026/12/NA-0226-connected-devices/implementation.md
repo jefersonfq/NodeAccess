@@ -111,3 +111,16 @@ Com as revisões corrigidas, o `sonar-real` analisou o PR e reprovou por: cobert
 
 Ambiente local do usuário: aplicada a migração `20261220120000_user_devices` no MySQL local (`prisma migrate deploy`), a pedido, para a homologação.
 
+
+
+## 2026-12-21T15:51:41-03:00 · Conferência do PR 117
+
+Pedido de retomada. PR aberto em eec651de26a21d950b08a4146b1d82fc336f367a, integração bloqueada. [Sonar remoto](https://github.com/jefersonfq/NodeAccess/actions/runs/50798880488/job/156767594947) com cobertura nova de 74,7% (mínimo 80%), zero violações novas e coleta incompleta. Artefato sonar-real-result 17439016863 indica connected-devices com saída 1 sem expiração global. Em cópia isolada do HEAD com dependências locais, executei apenas connected-devices pelo coletor de navegador. Após incluir apps/extension, page.goto em /profile ainda excedeu 20 s em tools/frontend/connected-devices-playwright.cjs:83. O artefato não confirma a causa remota. [Upgrade e restauração](https://github.com/jefersonfq/NodeAccess/actions/runs/50798880430/job/156767594391) falhou ao montar a imagem MySQL por digest divergente na etapa 4/4, após verificação RPM bem-sucedida. Investigar a carga inicial do perfil e a imagem antes de repetir CI. Sem alteração de aplicação, reexecução do Sonar ou publicação.
+
+## 2026-12-21T16:02:27-03:00 · Correção local da coleta e investigação da imagem
+
+Autorizada a continuidade após revisão. PR #117 em eec651de26a21d950b08a4146b1d82fc336f367a. Ajuste LOCAL_WIP em tools/frontend/connected-devices-playwright.cjs (SHA-256 `16aa2ca13cc85023087d996860a96424163579f37d859225b492e42d3a8a8d7b`). A rota / do servidor isolado retornou a página estática de teste em vez da aplicação. A ação de desconhecer o acesso agora começa em /dashboard. A navegação inicial aguarda load com limite de 45 s. A entrada do operador no relatório exige redirecionamento a /hosts sem consultar o relatório, reutiliza dados simulados da navegação e inclui erros da página na asserção. Sem alteração de autenticação ou interface.
+
+- Falhas intermediárias em cópia parcial e na espera de navegação. No checkout com o ajuste final, npm run test:connected-devices:web passou com API simulada e sem gateway real (avisos de proxy WebSocket). Coleta focal de connected-devices com Vite e Chromium passou em 32 s, cinco capturas V8 com o ID da execução e componentes de perfil, alerta, dispositivos e relatórios. Apenas o diretório de saída do coletor foi redirecionado para .tmp na cópia do script, com limite padrão de 120 s. ESLint, git diff --check e 74 testes Node do coletor passaram.
+- test:stack:guards (6) e test:stack:prisma (1) passaram. Build local sem cache do alvo mysql em docker/state.Dockerfile passou com verificação de checksum e assinatura. test:stack:upgrade:real passou com a imagem padrão e novamente em laboratório isolado apontando para a reconstrução nodeaccess-mysql:na0226-review (e5129ffd6ba5), incluindo restauração e rollback. Grupo docker restrito aos processos de teste. Sem alteração do Dockerfile, pins ou CI.
+- A causa da divergência de digest remota permanece indeterminada. As falhas do PR e os 74,7% seguem como último resultado remoto. Revalidar o candidato na CI após publicação autorizada. Sonar local pendente para o fechamento da versão. Sem commit, push ou homologação.
