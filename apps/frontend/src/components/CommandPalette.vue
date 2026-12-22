@@ -177,7 +177,7 @@ function connectHost(host: HostPublic): void {
     emit('close')
     return
   }
-  termStore.add({ id: host.id, name: host.name, ip: host.ip, port: host.port, authType: host.authType, accessProtocol: host.accessProtocol })
+  termStore.add({ id: host.id, name: host.name, description: host.description, ip: host.ip, port: host.port, authType: host.authType, accessProtocol: host.accessProtocol })
   resetTerminalLayout()
   void router.push({ name: 'terminal' })
   emit('close')

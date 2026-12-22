@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": "2026-12-14-na0223",
-  "reviewedAt": "2026-12-14",
+  "revision": "2026-12-21-na0230",
+  "reviewedAt": "2026-12-21",
   "internalClassification": "Repositório interno: evidência de implementação, não atestado operacional.",
   "controls": [
     {
@@ -15,15 +15,15 @@
       ],
       "review": {
         "method": "source-review",
-        "reviewedAt": "2026-12-14",
-        "sourceRevision": "888474f73ca0e9010fd7697834d71caef47f6ff9",
+        "reviewedAt": "2026-12-20",
+        "sourceRevision": "fc86acad2bd53b14e87c86d16e85394525693909",
         "sourceFiles": [
           "apps/backend/src/modules/auth/auth.service.ts",
           "apps/backend/src/modules/auth/auth-policy.ts",
           "apps/backend/src/modules/auth/current-session.ts",
           "apps/backend/src/shared/guards.ts"
         ],
-        "sourceHash": "8f8b41fe9620e0ee487d085787a67d79d3d0ffc3f83645ebf1cad77c29382bfb",
+        "sourceHash": "885b12a4158a0ca503aa2bd1a56ffd5db192fc0ce8060f3c4e8093872fccd804",
         "testFiles": [
           "apps/backend/src/modules/auth/auth.service.temp-token.test.ts",
           "apps/backend/src/modules/auth/auth-policy.test.ts",
@@ -32,7 +32,7 @@
           "apps/backend/src/modules/auth/auth.service.login-sessions.test.ts"
         ],
         "testsExecuted": false,
-        "scope": "Revisão editorial independente NA-0223, LOCAL_WIP: sourceRevision identifica a base e sourceHash identifica o candidato local revisado. Diff de auth.service.ts e guards.ts examinado individualmente; login local continua encaminhando para MFA, emissão de tokens ocorre após verificação e guards de sessão corrente não foram alterados. Inclusão do método radius e revalidação de política/sessionVersion não ampliam as afirmações públicas. Sem alegação de RADIUS em produção, homologação humana ou testes executados por esta revisão editorial. Evidências funcionais e verificações do catálogo registradas separadamente em security-catalog-review.md."
+        "scope": "Revisão editorial NA-0226, LOCAL_WIP: sourceRevision identifica a base e sourceHash o candidato revisado. Diff de auth.service.ts examinado: reconhecimento do dispositivo (cookie opaco) ocorre só na emissão de tokens, depois da verificação, e falhas não bloqueiam o login; encaminhamento ao MFA e guards de sessão corrente inalterados. Diff adicional (limitação B) examinado: no refresh, depois da verificação e da rotação do token, registra o último uso do dispositivo com limite de uma escrita por hora; a falha só gera log e não bloqueia o refresh. Afirmações públicas preservadas. Sem alegação de testes executados por esta revisão; evidências funcionais no implementation.md da NA-0226."
       },
       "public": {
         "title": "Login e verificação de identidade",
@@ -57,21 +57,21 @@
       ],
       "review": {
         "method": "source-review",
-        "reviewedAt": "2026-11-15",
-        "sourceRevision": "28685c5b2c3fbf9739a05629260c95e42e0d62d0",
+        "reviewedAt": "2026-12-21",
+        "sourceRevision": "55b831859bc1f7bda57e8dca6550b41388c96873",
         "sourceFiles": [
           "apps/backend/src/modules/ssh/ssh.repository.ts",
           "apps/backend/src/modules/inventory/inventory-acl-session-revocation.service.ts",
           "apps/backend/src/modules/native-ssh-gateway/native-ssh-gateway.service.ts",
           "apps/backend/src/modules/sessions/session-runtime-control.bus.ts"
         ],
-        "sourceHash": "98252b8db5592f02776f26983233546a75ac1dd7b0f43f8bd86da467c09475d5",
+        "sourceHash": "26f177cab32b6258caacaf2b9451f09d7618f49dbc1e651f9107a322b872cf76",
         "testFiles": [
           "apps/backend/src/modules/ssh/ssh.repository-acl.test.ts",
           "apps/backend/src/modules/inventory/inventory-acl-session-revocation.service.test.ts"
         ],
         "testsExecuted": false,
-        "scope": "Releitura NA-0174: registro nativo, rechecagem de ACL após abertura e confirmação distribuída corrigidos. Revogação depende do processamento de eventos; não promete término universal imediato nem entrega durável do Redis. Base integrada informada em sourceRevision; hashes identificam o candidato NA-0174. Execuções e SHA final constam no registro da frente, separados desta revisão editorial."
+        "scope": "Releitura NA-0174: registro nativo, rechecagem de ACL após abertura e confirmação distribuída corrigidos. Revogação depende do processamento de eventos; não promete término universal imediato nem entrega durável do Redis. Base integrada informada em sourceRevision; hashes identificam o candidato NA-0174. Execuções e SHA final constam no registro da frente, separados desta revisão editorial. Revalidação editorial NA-0226: ssh.repository.ts só passa a gravar a referência opaca da sessão de login na abertura da sessão (para encerrar os terminais daquela sessão); consultas e checagens de ACL inalteradas; afirmações públicas preservadas. Revalidação editorial NA-0230 sobre a base em sourceRevision. O hash inclui a consulta de encaminhamento por ID e host ativo do tenant. As checagens de ACL e as ressalvas públicas sobre revogação permanecem iguais."
       },
       "public": {
         "title": "Hosts e permissões",
@@ -127,28 +127,32 @@
       "state": "partial",
       "category": "Conexões e identidade dos hosts",
       "owner": "Revisão de conteúdo em PR",
-      "internalDescription": "Releitura NA-0174: verificação obrigatória da chave confiada no alvo e no bastion em SSH/SFTP/túneis examinados; bastion sem Host de origem confiável é bloqueado. Não generaliza para todos os protocolos, agentes ou versões futuras.",
+      "internalDescription": "Revalidação editorial independente NA-0222: SFTP preserva verificação da chave confiada do alvo, inclusive ao usar socket de agente, e do bastion na rota correspondente. Provedor confirma contexto e rota antes da abertura, sem fallback direto em descoberta AUTO inconclusiva. Mantém condições públicas por modalidade; não atesta a instalação nem generaliza para protocolos ou versões futuras.",
       "restrictions": [
         "As verificações e os recursos disponíveis variam conforme o protocolo e a modalidade de acesso. Esta Central não testa a conexão nem o equipamento de destino."
       ],
       "review": {
         "method": "source-review",
         "reviewedAt": "2026-12-04",
-        "sourceRevision": "311407961f2c67e0708e643b895e9fa091c5e696",
+        "sourceRevision": "888474f73ca0e9010fd7697834d71caef47f6ff9",
         "sourceFiles": [
           "apps/backend/src/modules/ssh/ssh.session.ts",
           "apps/backend/src/modules/hosts/host.service.ts",
           "apps/backend/src/shared/ssh-host-key.ts",
           "apps/backend/src/modules/sftp/sftp.service.ts",
-          "apps/backend/src/modules/tunnels/tunnel-ssh-connection.ts"
+          "apps/backend/src/modules/tunnels/tunnel-ssh-connection.ts",
+          "apps/backend/src/modules/sftp/sftp-agent-provider.ts"
         ],
-        "sourceHash": "20a9286e34f5277fd38a038bf0f3bf25c9caa3185b66c7c47df20313d945691a",
+        "sourceHash": "956d31c3f4f3600e09b7aa9ad6cbb8b62e06f0ba9553b7560a28f892c743bab6",
         "testFiles": [
           "apps/backend/src/modules/hosts/host.service.test.ts",
-          "apps/backend/src/modules/ssh/managed-ssh-session.service.test.ts"
+          "apps/backend/src/modules/ssh/managed-ssh-session.service.test.ts",
+          "apps/backend/src/shared/ssh-host-key.test.ts",
+          "apps/backend/src/modules/sftp/sftp-security-real.test.ts",
+          "apps/backend/src/modules/sftp/sftp-agent-provider.test.ts"
         ],
         "testsExecuted": false,
-        "scope": "Revisão incremental independente NA-0221: download com limite opcional e upload exclusivo preservam openSftp, ACL connect por tenant/usuário, revogação ativa e verificação obrigatória da chave confiada do alvo e bastion. Sem alteração dos demais arquivos de evidência nesta frente; mantém o escopo anterior SSH/SFTP/túneis e não generaliza a protocolos ou versões futuras. sourceRevision identifica a base; sourceHash identifica arquivos locais sem commit final. Revisão editorial; testes reais e limitações constam no registro da frente."
+        "scope": "Revisão editorial independente NA-0222 de buildConnectConfig/openSftpConnection/withTransferChannel e SftpAgentProvider: identidade SSH do alvo preservada com socket de agente; bastion conserva verificador próprio; ACL, sessão e rota continuam condicionando abertura. Conteúdo público conservador mantido sem ampliar garantias. Demais fontes anteriores sem mudança nesta frente. sourceRevision identifica a base, sourceHash o candidato local. Testes mapeados foram inspecionados, não executados nesta revisão; a checagem do catálogo é evidência separada."
       },
       "public": {
         "title": "Conexões e identidade dos hosts",

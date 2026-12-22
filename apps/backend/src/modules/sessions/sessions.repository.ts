@@ -407,6 +407,18 @@ export class SessionsRepository {
     `
   }
 
+  /** NA-0226 — active terminal/graphical sessions opened by the given login sessions (opaque refs). */
+  async findActiveByLoginSessionRefs(authTenantId: number, userId: number, refs: string[]): Promise<Array<{ id: number }>> {
+    if (!refs.length) return []
+    return this.db.$queryRaw<Array<{ id: number }>>`
+      SELECT s.id FROM sessions s
+      INNER JOIN users u ON u.id = s.user_id AND u.tenant_id = ${authTenantId}
+      WHERE s.user_id = ${userId} AND s.active = true
+        AND COALESCE(s.access_type, 'authenticated') = 'authenticated'
+        AND s.login_session_ref IN (${Prisma.join(refs)})
+    `
+  }
+
   /** Encerra TODAS as sessões ativas globalmente (usado no startup do gateway). */
   async endAllActive(): Promise<number> {
     const result = await this.db.session.updateMany({

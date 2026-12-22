@@ -219,7 +219,8 @@ export interface SavePasswordOffer {
 
 export interface ActiveTunnel {
   id:                string
-  connectionMethod:  'direct' | 'user_agent' | 'tenant_agent' | 'private_access_connector'
+  localAgent?:       { id: number; name: string; port: number }
+  connectionMethod:  'direct' | 'bastion' | 'user_agent' | 'tenant_agent' | 'private_access_connector'
   bindAddress:       '127.0.0.1' | '0.0.0.0'
   localPort:         number
   requestedLocalPort: number
@@ -320,6 +321,7 @@ interface TerminalController {
     onOpenSearch?: () => void
     onShortcutKey?: (event: KeyboardEvent) => boolean
     endedActions?: boolean
+    endedActionsHint?: () => string
     onConfirmMultilinePaste?: (text: string) => boolean | Promise<boolean>
     onInputChange?: (value: string, cursor: number, reliable: boolean) => void
     onCommandSubmitted?: (command: string) => void
@@ -360,6 +362,17 @@ export function useTerminal(tabId?: string): TerminalController {
   const currentDirectory = ref<string | null>(null)
   const closedReason     = ref<ClosedReason>(null)
   let endedActionsEnabled = false
+  let endedActionsHintProvider: (() => string) | null = null
+  let endedActionsHintWritten = false
+
+  // Uma linha de ajuda por tentativa de conexão, logo abaixo do motivo do término/erro.
+  function writeEndedActionsHint(): void {
+    if (!endedActionsEnabled || endedActionsHintWritten || !term) return
+    endedActionsHintWritten = true
+    const hint = endedActionsHintProvider?.() ?? '[R] Reiniciar sessão  ·  [X] Fechar aba  ·  [S] Salvar saída em arquivo'
+    // Cinza claro (37) mantém contraste nos temas escuros; 90 ficava ilegível no Nord.
+    term.writeln(`\r\n\x1b[37m${hint}\x1b[0m`)
+  }
   const tunnelState          = ref<TunnelState>({ tunnels: [], errors: [] })
   const hostKeyChallenge     = ref<HostKeyVerificationChallenge | null>(null)
   const credentialsChallenge = ref<CredentialsChallenge | null>(null)
@@ -542,6 +555,7 @@ export function useTerminal(tabId?: string): TerminalController {
       onOpenSearch?: () => void
       onShortcutKey?: (event: KeyboardEvent) => boolean
       endedActions?: boolean
+      endedActionsHint?: () => string
       onConfirmMultilinePaste?: (text: string) => boolean | Promise<boolean>
       onInputChange?: (value: string, cursor: number, reliable: boolean) => void
       onCommandSubmitted?: (command: string) => void
@@ -586,6 +600,7 @@ export function useTerminal(tabId?: string): TerminalController {
 
     // Intercepta atalhos antes de enviar ao shell.
     endedActionsEnabled = handlers?.endedActions ?? false
+    endedActionsHintProvider = handlers?.endedActionsHint ?? null
     term.attachShortcuts({
       onFind: handlers?.onOpenSearch,
       onShortcutKey: handlers?.onShortcutKey,
@@ -629,6 +644,7 @@ export function useTerminal(tabId?: string): TerminalController {
     ws = null
 
     status.value = 'connecting'
+    endedActionsHintWritten = false
     emitTerminalHarnessEvent('terminal-connecting', { hostId })
     closedReason.value = null
     error.value  = null
@@ -775,7 +791,7 @@ export function useTerminal(tabId?: string): TerminalController {
         emitTerminalHarnessEvent('terminal-disconnected', { reason: closedReason.value })
         term?.writeln('\r\n\x1b[33m[Conexão encerrada]\x1b[0m')
         term?.writeln(error.value ?? 'A conexão com o gateway foi interrompida. O navegador não recebeu o motivo remoto.')
-        if (endedActionsEnabled) term?.writeln('Pressione R para reconectar ou outra letra para sair deste terminal.')
+        writeEndedActionsHint()
         return
       }
       if (status.value === 'connecting') {
@@ -784,6 +800,7 @@ export function useTerminal(tabId?: string): TerminalController {
         error.value = error.value ?? 'Conexão encerrada antes da sessão iniciar'
         emitTerminalHarnessEvent('terminal-disconnected', { reason: closedReason.value })
         term?.writeln('\r\n\x1b[33m[Conexão encerrada antes da sessão iniciar]\x1b[0m')
+        writeEndedActionsHint()
       }
     }
     ws.onerror = (): void => {
@@ -793,6 +810,7 @@ export function useTerminal(tabId?: string): TerminalController {
       error.value  = 'Erro na conexão WebSocket'
       emitTerminalHarnessEvent('terminal-error', { message: error.value })
       term?.writeln('\r\n\x1b[31m[Erro de conexão]\x1b[0m')
+      writeEndedActionsHint()
     }
   }
 
@@ -964,6 +982,7 @@ export function useTerminal(tabId?: string): TerminalController {
         const hint = hintForErrorCode(errorCode.value)
         term?.writeln(`\r\n\x1b[31m✖ ${error.value}\x1b[0m`)
         if (hint) term?.writeln(`\x1b[33m  → ${hint}\x1b[0m`)
+        writeEndedActionsHint()
         if (!usingExternalAccessToken && (
           error.value.toLowerCase().includes('expirada')
           || error.value.toLowerCase().includes('expired')
@@ -979,7 +998,7 @@ export function useTerminal(tabId?: string): TerminalController {
         emitTerminalHarnessEvent('terminal-disconnected', { reason: closedReason.value })
         term?.writeln('\r\n\x1b[33m[Sessão encerrada]\x1b[0m')
         term?.writeln(error.value ?? msg.message ?? 'O servidor remoto encerrou a sessão (por exemplo, exit/logout).')
-        if (endedActionsEnabled) term?.writeln('Pressione R para reconectar ou outra letra para sair deste terminal.')
+        writeEndedActionsHint()
         break
       case 'pong':
         if (pingAt !== null) {

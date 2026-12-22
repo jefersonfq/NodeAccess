@@ -1,0 +1,70 @@
+---
+change_id: NA-0230
+title: Consolidar as doze frentes na pasta de desenvolvimento
+type: feature
+status: in-development
+created_at: 2026-12-21T21:01:05-03:00
+base_branch: master
+base_sha: fc86acad2bd53b14e87c86d16e85394525693909
+branch: feature/NA-0230-20261222-consolidated
+owner: unassigned
+planner: Codex
+risk: high
+issue: null
+---
+
+# NA-0230 — Integração local do NodeAccess
+
+## Contexto e situação anterior
+
+A pasta atual continha a NA-0226 e os commits do master até fc86acad2. Várias entregas estavam em branches e worktrees separados.
+
+## Problema e objetivo
+
+Disponibilizar em NodeAccess-current o código das doze linhas da tabela do usuário e informar o estado efetivo de cada uma.
+
+## Escopo
+
+Preservar NA-0206, NA-0217 a NA-0219, NA-0221, NA-0223 e NA-0226. Integrar NA-0220, NA-0222, NA-0224, NA-0225, NA-0227, NA-0228 e NA-0229. Não fazer merge remoto nem trocar o guacd ativo.
+
+## Critérios de aceitação
+
+- [x] Conferir origens, reconciliar alterações de código e manter trabalhos locais.
+- [x] Verificar tipos, regressões focais, terminal, PTY, manual e migrações em ambiente descartável.
+- [x] Atualizar a tabela canônica e distinguir código, execução, CI e homologação.
+
+## Estratégia técnica
+
+Compor em worktree descartável sobre 55b831859. Aplicar a composição local à branch de integração na pasta canônica, sem alterar branches de origem. Usar o PR 116 para SFTP e as revisões de imagens da NA-0228 e NA-0229.
+
+## Riscos e mitigações
+
+Concorrência de túneis, vínculo à sessão, permissões, SFTP e posicionamento do terminal requerem regressões. Preservar a migração de dispositivos. Separar revisão dos seis achados Grype. Não reduzir gates.
+
+## Matriz de testes e evidências
+
+Testes de domínio, typecheck, lint, navegador, experiência de terminal e PTY real, manual e conferência das imagens. Resultados no registro da frente.
+
+## Baseline
+
+Base no cabeçalho. Worktrees de origem e arquivos canônicos anteriores preservados.
+
+## Rollback ou recuperação
+
+Reverter apenas o patch da composição após conferir que não houve novas edições. Manter o original da planilha e do índice. Não desfazer migrações em bancos com dados de usuário.
+
+## Mudanças de escopo e decisões
+
+O objetivo é integração local do código. Sem aprovação de produção, troca de serviços ou alterações nas regras de segurança.
+
+## Aprovação
+
+- Decisão: GO_WITH_RISKS por solicitação expressa de integração local das frentes da tabela.
+
+## Extensão de escopo em 21 e 22/12/2026
+
+Backup e migrações locais, revisão individual das imagens, correções de testes e análise consolidada solicitadas. Gate do servidor aprovado. Registro da versão em checkout limpo pendente. Sem autorização para publicação.
+
+### 2026-12-22T14:26:57-03:00 — Consolidação para master
+
+O usuário autorizou o fechamento após a avaliação das três frentes. A candidata c592dee91 sobre NA-0226 foi preservada. O PR direto dessa branch não passa na governança porque contém seis commits de outro Change ID. Consolidar a mesma árvore sobre master fc86acad2 em uma única mudança NA-0230. Homologação humana e CI do novo SHA ainda necessárias.

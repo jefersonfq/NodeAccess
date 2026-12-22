@@ -10,6 +10,7 @@ export interface TerminalTab {
   hostId:       number
   hostName:     string
   customName?:  string
+  hostDescription?: string | null
   hostIp?:      string
   hostPort?:    number
   hostAuthType?: string
@@ -45,6 +46,7 @@ export interface HostInfo {
   id:        number
   tenantId?:  number | null
   name?:     string
+  description?: string | null
   ip?:       string
   port?:     number
   authType?: string
@@ -74,6 +76,7 @@ export const useTerminalStore = defineStore('terminals', () => {
       tenantId:     resolveTenantId(host),
       hostId:       host.id,
       hostName:     host.name ?? `Host #${host.id}`,
+      hostDescription: host.description?.trim() || null,
       hostIp:       host.ip,
       hostPort:     host.port,
       hostAuthType: host.authType,
@@ -156,6 +159,7 @@ export const useTerminalStore = defineStore('terminals', () => {
     tab.tenantId = resolveTenantId(host)
     tab.hostId = host.id
     tab.hostName = host.name ?? tab.hostName
+    if (host.description !== undefined) tab.hostDescription = host.description?.trim() || null
     tab.hostIp = host.ip ?? tab.hostIp
     tab.hostPort = host.port ?? tab.hostPort
     tab.hostAuthType = host.authType ?? tab.hostAuthType

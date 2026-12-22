@@ -1,9 +1,13 @@
 import type { FastifyInstance } from 'fastify'
 import type { OidcAuthController } from './oidc-auth.controller.js'
+import { deviceCookieHook } from '../user-devices/device-cookie.js'
+import { env } from '../../config/env.js'
 
 const slug = { type: 'string', minLength: 1, maxLength: 80 } as const
 
-export async function oidcAuthRoutes(app: FastifyInstance, controller: OidcAuthController) {
+export function oidcAuthRoutes(app: FastifyInstance, controller: OidcAuthController): Promise<void> {
+  // NA-0226: (re)issue the opaque device cookie after a login that recognised the browser.
+  app.addHook('onSend', deviceCookieHook(env.APP_URL))
   app.get<{ Querystring: { tenantSlug?: string } }>('/config', {
     schema: {
       tags: ['Auth'],
@@ -34,4 +38,5 @@ export async function oidcAuthRoutes(app: FastifyInstance, controller: OidcAuthC
       },
     },
   }, (request, reply) => controller.complete(request, reply))
+  return Promise.resolve()
 }

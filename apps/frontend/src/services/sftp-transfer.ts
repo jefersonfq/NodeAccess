@@ -1,5 +1,6 @@
 import { SFTP_TRANSFER_MAX_BYTES } from '@nodeaccess/shared'
 import { sftpService, type ProgressCallback } from './sftp.service'
+import { publishRelayTarget } from './sftp-durable-upload'
 
 export interface RemoteFile {
   hostId: number
@@ -26,14 +27,16 @@ export async function checkTransfer(source: RemoteFile, destination: TransferDes
   return path
 }
 /** Browser relay; no Downloads copy, no credential sharing between servers. */
-export async function transferRemoteFile(source: RemoteFile, destination: TransferDestination, active: () => boolean, phase: (value: 'download' | 'upload') => void, progress: ProgressCallback): Promise<string> {
-  const path = await checkTransfer(source, destination)
+export async function transferRemoteFile(source: RemoteFile, destination: TransferDestination, active: () => boolean, phase: (value: 'download' | 'upload') => void, progress: ProgressCallback, warning: (message: string) => void = () => {}): Promise<string> {
+  await checkTransfer(source, destination)
   if (!active()) throw new Error('SFTP_TRANSFER_CONTEXT')
   phase('download')
   const { data } = await sftpService.download(source.hostId, source.path, progress, { sessionId: source.sessionId, bounded: true })
   if (data.size > SFTP_TRANSFER_MAX_BYTES) throw new Error('SFTP_TRANSFER_SIZE')
   if (!active()) throw new Error('SFTP_TRANSFER_CONTEXT')
   phase('upload')
-  await sftpService.upload(destination.hostId, path, new File([data], source.name), progress, { sessionId: destination.sessionId, exclusive: true })
-  return path
+  const published = await publishRelayTarget(destination.hostId, destination.directory, source.name, data, active, progress)
+  if (!active()) throw new Error('SFTP_TRANSFER_CONTEXT')
+  if (published.cleanupPending) warning('Arquivo publicado; limpeza do temporário pendente. Consulte o relatório SFTP.')
+  return published.path
 }

@@ -126,3 +126,17 @@ it('counts unseen output independently of the number of tabs and resets only the
   store.markActivity('closed-tab')
   expect(store.tabs.map(tab => tab.unreadCount)).toEqual([0, 1])
 })
+
+describe('terminal tab host description', () => {
+  beforeEach(() => setActivePinia(createPinia()))
+
+  it('keeps a trimmed description and only replaces it when the update carries one', () => {
+    const store = useTerminalStore()
+    const tabId = store.add({ id: 10, name: 'db-01', description: '  Banco principal  ' })
+    expect(store.tabs[0]?.hostDescription).toBe('Banco principal')
+    store.updateHostInfo(tabId, { id: 10, deviceProfile: undefined })
+    expect(store.tabs[0]?.hostDescription).toBe('Banco principal')
+    store.updateHostInfo(tabId, { id: 10, description: '   ' })
+    expect(store.tabs[0]?.hostDescription).toBeNull()
+  })
+})

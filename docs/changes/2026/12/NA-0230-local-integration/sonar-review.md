@@ -1,0 +1,20 @@
+# NA-0230 — Conferência das ocorrências existentes em 22/12/2026
+
+Revisão independente favorável aos 14 realinhamentos. Cada trecho foi comparado integralmente com a base 55b831859, inclusive as linhas internas de intervalos. O conteúdo de cada ocorrência é idêntico. Atualizados apenas o SHA-256 do arquivo, as posições e a referência a esta evidência. Preservados identificador, regra, hash da ocorrência, offsets, justificativa e decisão. Nenhuma alteração na baseline ou no estado dos achados no servidor.
+
+| ID | Regra | Arquivo | Linha inicial anterior e atual |
+|---|---|---|---|
+| SQ-0165 | Web:InputWithoutLabelCheck | IntegrationsView.vue | 3583 → 3591 |
+| SQ-0258 | typescript:S2245 | TerminalView.vue | 1893 → 1931 |
+| SQ-0259 | Web:S6845 | TerminalView.vue | 4391 → 4507 |
+| SQ-0260 | Web:S6845 | TerminalView.vue | 4408 → 4524 |
+| SQ-0262 | Web:InputWithoutLabelCheck | TerminalView.vue | 6010 → 6126 |
+| SQ-0328 | javascript:S1313 | forwardings-resilience-playwright.cjs | 14 → 14 |
+| SQ-0329 | javascript:S1313 | forwardings-resilience-playwright.cjs | 34 → 40 |
+| SQ-0364 | javascript:S3403 | hosts-feedback-ux-playwright.cjs | 34 → 34 |
+| SQ-0375 | javascript:S1313 | jira-integration-playwright.cjs | 23 → 23 |
+| SQ-0376 | javascript:S1313 | jira-integration-playwright.cjs | 83 → 87 |
+| SQ-0437 | javascript:S1313 | terminal-experience-playwright.cjs | 23 → 24 |
+| SQ-0438 | javascript:S1313 | terminal-experience-playwright.cjs | 40 → 41 |
+| SQ-0439 | javascript:S1313 | terminal-experience-playwright.cjs | 41 → 42 |
+| SQ-0127 | Web:S6845 | TerminalPane.vue | 1777 → 1902 |

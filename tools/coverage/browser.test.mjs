@@ -20,6 +20,7 @@ function completeTerminalReport(env) {
     dragContainsOnlyOpaqueToken: true, crossHostRelayBytes: true, preflightReadOnly: true, conflict: true, writePermissionFailure: true, narrow: true, staleTenantStopsUpload: true, unsupportedPasteFallback: true, staleTenantStopsNativeDownload: true,
   }))
 
+  if (env.REPORT_PATH?.includes('/terminal-presence/')) writeFileSync(env.REPORT_PATH, JSON.stringify({ ok: true, focusAndInputPreserved: true, recoverySilent: true, mobile: true }))
   if (env.REPORT_PATH?.includes('/terminal/')) writeFileSync(env.REPORT_PATH, JSON.stringify({ result: 'passed', snippets: { refreshedOnOpen: true, transientFailureRecovered: true }, resilience: { checked: true } }))
 }
 function completeTlsReport(env) {
@@ -84,7 +85,7 @@ test('isolated browser orchestration uses loopback fixtures and private outputs 
       assert.equal((await fetch(env.FRONTEND_BASE + '/api/v1/user')).status, 404)
       return { exitCode: 0, timedOut: false }
     } })
-  assert.equal(requiredBrowserHarnesses.length, 18)
+  assert.equal(requiredBrowserHarnesses.length, 25)
   assert.equal(result.harnesses.at(-1).coverageMode, 'node-and-browser')
   assert.equal(result.status, 'passed'); assert.equal(result.phase, 'complete'); assert.equal(vite.closed, true)
   assert.deepEqual(runs, requiredBrowserHarnesses.map(([, script]) => script))
@@ -254,7 +255,7 @@ test('failed frontend retains bounded stack coordinates without private text or 
   assert.doesNotMatch(JSON.stringify(result), /PRIVATE|selector/)
 })
 
-for (const name of ['ha', 'audit-input', 'tacacs-tls', 'security-center', 'highlight-budget', 'vault-extension']) {
+for (const name of ['ha', 'audit-input', 'tacacs-tls', 'security-center', 'connected-devices', 'highlight-budget', 'vault-extension']) {
   test(`new required browser harness ${name} blocks completion on failure`, async t => {
     const root = fixture(t), vite = fakeVite(), calls = []
     const script = requiredBrowserHarnesses.find(([candidate]) => candidate === name)[1]
@@ -385,4 +386,23 @@ for (const field of ["sessionDownloadBinary", "sessionDownloadEmpty", "sessionDo
       assert.match(result.error, /harness incomplete: sftp-transfers/)
     })
   }
+
+}
+for (const proof of ['missing', 'incomplete', 'malformed']) {
+  test(`presence zero exit with ${proof} proof cannot pass`, async t => {
+    const root = fixture(t), vite = fakeVite()
+    const result = await collectBrowserCoverage({ root, env: {}, create: vite.create,
+      execute: async (_root, script, env) => {
+        completeTlsReport(env)
+        if (script.endsWith('/terminal-presence-playwright.cjs')) {
+          if (proof === 'missing') rmSync(env.REPORT_PATH)
+          else writeFileSync(env.REPORT_PATH, proof === 'malformed' ? '{' : JSON.stringify({ ok: true }))
+        }
+        return { exitCode: 0, timedOut: false }
+      },
+    })
+    assert.equal(result.status, 'failed')
+    assert.equal(result.harnesses.at(-1).name, 'terminal-presence')
+    assert.equal(vite.closed, true)
+  })
 }

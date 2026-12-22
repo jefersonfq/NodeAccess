@@ -2,7 +2,7 @@ import { assertTrialCapability, assertTrialHostAccess, assertTrialTunnelDestinat
 import { isAgentAccessDenied } from '../agents/agent-access.service.js'
 import net from 'node:net'
 import { openAgentLocalListener } from '../agents/agent-local-listener.js'
-import type { TunnelRuntimeRegistry } from './tunnel-runtime.registry.js'
+import type { Publication, TunnelRuntimeRegistry } from './tunnel-runtime.registry.js'
 import { connectTunnelSsh } from './tunnel-ssh-connection.js'
 import type { Duplex } from 'node:stream'
 import { Client, type ConnectConfig } from 'ssh2'
@@ -23,7 +23,7 @@ export interface TunnelInfo {
   tenantId:         number
   hostId:           number
   hostName:         string
-  connectionMethod: 'direct' | 'user_agent' | 'tenant_agent' | 'private_access_connector'
+  connectionMethod: 'direct' | 'bastion' | 'user_agent' | 'tenant_agent' | 'private_access_connector'
   bindAddress:      string
   localPort:        number
   requestedLocalPort: number
@@ -64,7 +64,7 @@ export interface TunnelTargetTestResult {
   success: boolean
   message: string
   latencyMs: number | null
-  connectionMethod: 'direct' | 'user_agent' | 'tenant_agent' | 'private_access_connector'
+  connectionMethod: 'direct' | 'bastion' | 'user_agent' | 'tenant_agent' | 'private_access_connector'
 }
 
 interface LiveTunnel extends TunnelInfo {
@@ -77,6 +77,8 @@ interface LiveTunnel extends TunnelInfo {
   userRole: 'ADMIN' | 'USER'
   sessionIds: Set<string>
   agentSock?: Duplex
+  /** NA-0226 — opaque ref of the login session that opened a manual tunnel (closed with that session). */
+  loginSessionRef?: string
 }
 
 // In-memory store: tunnelId → LiveTunnel
@@ -85,18 +87,23 @@ const autoTunnelIndex = new Map<string, string>()
 const autoTunnelCreations = new Map<string, Promise<TunnelInfo>>()
 const pendingSessionStarts = new Map<string, Set<{ closed: boolean }>>()
 
-function autoTunnelKey(tenantId: number, userId: number, hostId: number, portForwardingId: number): string {
-  return `${tenantId}:${userId}:${hostId}:${portForwardingId}`
+function autoTunnelKey(
+  tenantId: number, userId: number, hostId: number, portForwardingId: number,
+  target: Pick<TunnelInfo, 'localPort' | 'bindAddress' | 'remoteHost' | 'remotePort'> & { requestedLocalPort?: number },
+): string {
+  // Keep old sessions attached to their original route while new tabs share the edited route.
+  return JSON.stringify([tenantId, userId, hostId, portForwardingId,
+    target.requestedLocalPort ?? target.localPort, target.bindAddress, target.remoteHost, target.remotePort])
 }
 
 function toTunnelInfo(tunnel: LiveTunnel): TunnelInfo {
   const info = { ...tunnel }
-  for (const key of ['stopTrial', 'trialSessionId', 'localListener', 'publishingLocal', 'server', 'ssh', 'userRole', 'sessionIds', 'agentSock']) Reflect.deleteProperty(info, key)
+  for (const key of ['stopTrial', 'trialSessionId', 'localListener', 'publishingLocal', 'server', 'ssh', 'userRole', 'sessionIds', 'agentSock', 'loginSessionRef']) Reflect.deleteProperty(info, key)
   return info
 }
 
 export class TunnelService {
-  private readonly pendingUsers = new Map<number, Set<{ revoked: boolean; close?: () => void }>>()
+  private readonly pendingUsers = new Map<number, Set<{ revoked: boolean; close?: () => void; loginSessionRef?: string }>>()
   runtimeRegistry?: TunnelRuntimeRegistry
   runtimeSnapshot(): TunnelInfo[] { return [...tunnels.values()].map(toTunnelInfo) }
   async listAcrossRuntimes(userId: number, tenantId: number): Promise<TunnelInfo[]> {
@@ -115,33 +122,70 @@ export class TunnelService {
   ) {}
 
   async publishOnPersonalAgent(id: string, userId: number, tenantId: number, agentId: number, port: number): Promise<TunnelInfo> {
+    return this.changePublication(id, userId, tenantId, { type: 'publish', agentId, port })
+  }
+
+  async unpublishOnPersonalAgent(id: string, userId: number, tenantId: number): Promise<TunnelInfo> {
+    return this.changePublication(id, userId, tenantId, { type: 'unpublish' })
+  }
+
+  private changePublication(id: string, userId: number, tenantId: number, action: Publication): Promise<TunnelInfo> {
+    if (!tunnels.has(id) && this.runtimeRegistry) return this.runtimeRegistry.publication(id, userId, tenantId, action)
+    return this.changeLocalPublication(id, userId, tenantId, action)
+  }
+
+  async changeLocalPublication(id: string, userId: number, tenantId: number, action: Publication): Promise<TunnelInfo> {
     const tunnel = tunnels.get(id)
     if (!tunnel || tunnel.userId !== userId || tunnel.tenantId !== tenantId) throw new AppError('Túnel não encontrado nesta instância', 404, 'TUNNEL_NOT_FOUND')
+    if (action.type === 'unpublish') {
+      if (tunnel.publishingLocal) throw new AppError('Publicação em andamento', 409, 'TUNNEL_PUBLISHING')
+      tunnel.localListener?.close()
+      await this.runtimeRegistry?.publish()
+      return toTunnelInfo(tunnel)
+    }
+    const { agentId, port } = action
     const agent = agentRegistry.getActiveById(agentId)
-    if (!agent || agentRegistry.getForUser(userId) !== agent || agent.userId !== userId || agent.tenantId !== tenantId || agent.agentMode !== 'USER_BOUND') throw new AppError('Selecione seu agente pessoal online', 403, 'AGENT_FORBIDDEN')
+    if (!agent || agentRegistry.getForUser(userId) !== agent || agent.userId !== userId || agent.tenantId !== tenantId || agent.agentMode !== 'USER_BOUND') throw new AppError('Selecione seu agente pessoal online na mesma instância do túnel', 403, 'AGENT_FORBIDDEN')
     const version = agent.version?.match(/^(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$/)
     if (!version || Number(version[1]) < 1 || (Number(version[1]) === 1 && Number(version[2]) < 5)) throw new AppError('Atualize o agente para 1.5.0 ou superior', 409, 'AGENT_UPDATE_REQUIRED')
     if (tunnel.publishingLocal || tunnel.localListener) throw new AppError('Este túnel já possui publicação local ou está sendo publicado', 409, 'TUNNEL_ALREADY_PUBLISHED')
     if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new AppError('Porta inválida', 422, 'INVALID_PORT')
-    await this.assertCanAccessHost({ id: tunnel.hostId, tenantId }, userId, tunnel.userRole === 'ADMIN' ? 'admin' : 'user')
     tunnel.publishingLocal = true
-    const releasePublication = agentRegistry.registerPublication(agentId, id)
+    let releasePublication: (() => void) | undefined
+    let closed = false
+    const ensureActive = (): void => {
+      if (closed || tunnels.get(id) !== tunnel || agentRegistry.getActiveById(agentId) !== agent) {
+        throw new AppError('Túnel ou agente encerrado', 409, 'TUNNEL_CLOSED')
+      }
+    }
     try {
+      await this.assertCanAccessHost({ id: tunnel.hostId, tenantId }, userId, tunnel.userRole === 'ADMIN' ? 'admin' : 'user')
+      ensureActive()
+      releasePublication = agentRegistry.registerPublication(agentId, id)
       const listener = await openAgentLocalListener(agent, port, tunnel.assignedLocalPort, () => {
-        releasePublication()
+        closed = true
+        releasePublication?.()
         delete tunnel.localAgent; delete tunnel.localListener
         void this.logRepository.logAdminEvent({ adminId: userId, action: 'USER_TUNNEL_LOCAL_CLOSED', targetType: 'Host', targetId: tunnel.hostId, details: JSON.stringify({ tunnelId: id, agentId, port, tenantId }) }).catch(() => {})
         void this.runtimeRegistry?.publish().catch(() => {})
       })
-      if (!tunnels.has(id) || agentRegistry.getActiveById(agentId) !== agent) { listener.close(); throw new AppError('Túnel ou agente encerrado', 409, 'TUNNEL_CLOSED') }
-      try { await this.assertCanAccessHost({ id: tunnel.hostId, tenantId }, userId, tunnel.userRole === 'ADMIN' ? 'admin' : 'user') } catch (error) { listener.close(); throw error }
+      try {
+        ensureActive()
+        await this.assertCanAccessHost({ id: tunnel.hostId, tenantId }, userId, tunnel.userRole === 'ADMIN' ? 'admin' : 'user')
+        ensureActive()
+      } catch (error) { listener.close(); throw error }
       tunnel.localListener = listener
       tunnel.localAgent = { id: agentId, name: agent.name, port }
       await this.logRepository.logAdminEvent({ adminId: userId, action: 'USER_TUNNEL_LOCAL_PUBLISHED', targetType: 'Host', targetId: tunnel.hostId, details: JSON.stringify({ tunnelId: id, agentId, port, tenantId }) })
       await this.runtimeRegistry?.publish()
+      ensureActive()
       logger.info({ tunnelId: id, agentId, port }, 'Publicação local confirmada')
       return toTunnelInfo(tunnel)
-    } catch (error) { releasePublication(); tunnel.localListener?.close(); throw error }
+    } catch (error) {
+      tunnel.localListener?.close()
+      if (!closed) releasePublication?.()
+      throw error
+    }
     finally { delete tunnel.publishingLocal }
   }
 
@@ -163,9 +207,9 @@ export class TunnelService {
     localPort: number,
     remoteHost: string,
     remotePort: number,
-    opts?: { sessionId?: string; portForwardingId?: number; description?: string; bindAddress?: string; recordSshTunnel?: boolean },
+    opts?: { manualForwardingId?: number; sessionId?: string; portForwardingId?: number; description?: string; bindAddress?: string; recordSshTunnel?: boolean; loginSessionRef?: string },
   ): Promise<TunnelInfo> {
-    const pending = { revoked: false } as { revoked: boolean; close?: () => void }
+    const pending = { revoked: false, ...(opts?.loginSessionRef && { loginSessionRef: opts.loginSessionRef }) } as { revoked: boolean; close?: () => void; loginSessionRef?: string }
     const starts = this.pendingUsers.get(userId) ?? new Set<typeof pending>()
     starts.add(pending)
     this.pendingUsers.set(userId, starts)
@@ -184,6 +228,17 @@ export class TunnelService {
     return active.length
   }
 
+  /** NA-0226 — closes only the tunnels (and pending starts) opened by these login sessions of the user. */
+  async closeByLoginSessions(_authTenantId: number, userId: number, refs: string[]): Promise<number> {
+    const wanted = new Set(refs)
+    for (const pending of this.pendingUsers.get(userId) ?? []) {
+      if (pending.loginSessionRef && wanted.has(pending.loginSessionRef)) { pending.revoked = true; pending.close?.() }
+    }
+    const active = [...tunnels.values()].filter(tunnel => tunnel.userId === userId && tunnel.loginSessionRef !== undefined && wanted.has(tunnel.loginSessionRef))
+    await Promise.all(active.map(tunnel => this.close(tunnel.id, 'session_revoked')))
+    return active.length
+  }
+
   private async createAuthorized(
     userId: number,
     tenantId: number,
@@ -193,7 +248,7 @@ export class TunnelService {
     remoteHost: string,
     remotePort: number,
     revocation: { revoked: boolean; close?: () => void },
-    opts?: { sessionId?: string; portForwardingId?: number; description?: string; bindAddress?: string; recordSshTunnel?: boolean },
+    opts?: { manualForwardingId?: number; sessionId?: string; portForwardingId?: number; description?: string; bindAddress?: string; recordSshTunnel?: boolean; loginSessionRef?: string },
   ): Promise<TunnelInfo> {
     const trial = await assertTrialCapability(tenantId, 'portForwarding')
     await assertTrialUserAccess(tenantId, userId)
@@ -206,6 +261,17 @@ export class TunnelService {
     await assertTrialTunnelDestination(tenantId, remoteHost, host.connectionMode)
     let connectionMethod: TunnelInfo['connectionMethod'] = 'direct'
     const bindAddress = normalizeBindAddress(opts?.bindAddress)
+
+    if (opts?.manualForwardingId !== undefined) {
+      const saved = await this.sshRepo.findTunnelForwarding(opts.manualForwardingId, hostId, tenantId)
+      if (!saved || saved.localPort !== localPort || saved.bindAddress !== bindAddress
+          || saved.remoteHost !== remoteHost || saved.remotePort !== remotePort) {
+        throw new AppError('Configuração do túnel alterada ou indisponível. Atualize a lista.', 409, 'FORWARDING_CHANGED')
+      }
+      opts = { ...opts, portForwardingId: opts.manualForwardingId }
+      delete opts.description
+      if (saved.description) opts.description = saved.description
+    }
 
     const trialSessionId = trial ? await this.sshRepo.startSession(userId, hostId, { connectionMethod: 'direct', routeSnapshot: { trialResource: 'tunnel' } }, tenantId) : undefined
     try {
@@ -276,6 +342,7 @@ export class TunnelService {
     // 5. Conectar ao SSH
     const bastionConfig = host.bastion && !sshConfig.sock ? this.buildConnectConfig(host.bastion.ip, host.bastion.port,
       host.bastion.sshUser, host.bastion.authType, host.bastion.passwordEncrypted, host.bastion.pemKey) : undefined
+    if (bastionConfig) connectionMethod = 'bastion'
     const ssh = await connectTunnelSsh(sshConfig, host.trustedHostKeyFingerprint, bastionConfig, host.bastion?.trustedHostKeyFingerprint)
     revocation.close = (): void => { ssh.destroy(); agentSock?.destroy() }
     if (revocation.revoked) { revocation.close(); throw new AppError('Sessão revogada', 401, 'SESSION_REVOKED') }
@@ -404,9 +471,10 @@ export class TunnelService {
       userRole: role === 'admin' ? 'ADMIN' : 'USER',
       sessionIds: new Set(opts?.sessionId ? [opts.sessionId] : []),
       ...(agentSock !== undefined && { agentSock }),
+      ...(opts?.loginSessionRef !== undefined && { loginSessionRef: opts.loginSessionRef }),
     })
     if (opts?.sessionId !== undefined && opts.portForwardingId !== undefined) {
-      autoTunnelIndex.set(autoTunnelKey(tenantId, userId, hostId, opts.portForwardingId), tunnelId)
+      autoTunnelIndex.set(autoTunnelKey(tenantId, userId, hostId, opts.portForwardingId, info), tunnelId)
     }
 
     const live = tunnels.get(tunnelId)!
@@ -538,6 +606,7 @@ export class TunnelService {
 
       const bastionConfig = host.bastion && !sshConfig.sock ? this.buildConnectConfig(host.bastion.ip, host.bastion.port,
         host.bastion.sshUser, host.bastion.authType, host.bastion.passwordEncrypted, host.bastion.pemKey) : undefined
+      if (bastionConfig) connectionMethod = 'bastion'
       ssh = await connectTunnelSsh(sshConfig, host.trustedHostKeyFingerprint, bastionConfig, host.bastion?.trustedHostKeyFingerprint)
 
       await new Promise<void>((resolve, reject) => {
@@ -581,7 +650,7 @@ export class TunnelService {
     tunnel.stopTrial?.()
     tunnel.localListener?.close()
     if (tunnel.portForwardingId !== undefined) {
-      const key = autoTunnelKey(tunnel.tenantId, tunnel.userId, tunnel.hostId, tunnel.portForwardingId)
+      const key = autoTunnelKey(tunnel.tenantId, tunnel.userId, tunnel.hostId, tunnel.portForwardingId, tunnel)
       if (autoTunnelIndex.get(key) === tunnelId) autoTunnelIndex.delete(key)
     }
     try { tunnel.server.close() } catch { /* ignore */ }
@@ -626,7 +695,7 @@ export class TunnelService {
     for (const fw of forwardings) {
       if (state.closed) break
       try {
-        const key = autoTunnelKey(tenantId, userId, hostId, fw.id)
+        const key = autoTunnelKey(tenantId, userId, hostId, fw.id, fw)
         const indexedTunnel = autoTunnelIndex.get(key)
         let live = indexedTunnel ? tunnels.get(indexedTunnel) : undefined
         if (!live) {

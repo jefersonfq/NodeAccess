@@ -5,11 +5,27 @@ import { logger } from '../../config/logger.js'
 import type { TunnelInfo } from './tunnel.service.js'
 
 const LEASE_MS = 15000
+export type Publication = { type: 'publish'; agentId: number; port: number } | { type: 'unpublish' }
+type Action = Publication | { type: 'close' }
+type Identity = { id: string; userId: number; tenantId: number }
+type Command = Identity & Action
+type PublicationHandler = (id: string, userId: number, tenantId: number, action: Publication) => Promise<TunnelInfo>
+
+function parseCommand(raw: Record<string, unknown>): Command | undefined {
+  if (typeof raw.id !== 'string' || !Number.isSafeInteger(raw.userId) || !Number.isSafeInteger(raw.tenantId)) return
+  const identity = { id: raw.id, userId: Number(raw.userId), tenantId: Number(raw.tenantId) }
+  if (raw.type === 'close' || raw.type === 'unpublish') return { ...identity, type: raw.type }
+  if (raw.type === 'publish' && Number.isSafeInteger(raw.agentId) && Number(raw.agentId) > 0
+    && Number.isSafeInteger(raw.port) && Number(raw.port) >= 1024 && Number(raw.port) <= 65535) {
+    return { ...identity, type: 'publish', agentId: Number(raw.agentId), port: Number(raw.port) }
+  }
+}
+
 
 /** Leased discovery plus acknowledged commands addressed to the owning process. */
 export class TunnelRuntimeRegistry {
   readonly id = randomUUID()
-  private get prefix() { return `${this.index}:` }
+  private get prefix(): string { return `${this.index}:` }
   private subscriber: Redis | undefined
   private timer: ReturnType<typeof setInterval> | undefined
   private stopped = false
@@ -19,9 +35,10 @@ export class TunnelRuntimeRegistry {
     private readonly snapshot: () => TunnelInfo[],
     private readonly closeLocal: (id: string, userId: number, tenantId: number) => Promise<void>,
     private readonly index = 'nodeaccess:tunnels:runtimes',
+    private readonly changeLocal?: PublicationHandler,
   ) {}
 
-  async start() {
+  async start(): Promise<void> {
     if (this.subscriber) return
     this.stopped = false
     const subscriber = this.redis.duplicate()
@@ -61,36 +78,81 @@ export class TunnelRuntimeRegistry {
   }
 
   async close(id: string, userId: number, tenantId: number, timeoutMs = 3000): Promise<void> {
+    await this.dispatch({ type: 'close', id, userId, tenantId }, timeoutMs)
+  }
+
+  async publication(id: string, userId: number, tenantId: number, action: Publication): Promise<TunnelInfo> {
+    // Agent handshake has a five second timeout. Allow time for ACL checks and snapshot publication.
+    await this.dispatch({ ...action, id, userId, tenantId }, 10000)
+    return this.findOwned(id, userId, tenantId)
+  }
+
+  private async findOwned(id: string, userId: number, tenantId: number): Promise<TunnelInfo> {
     const tunnel = (await this.list(userId, tenantId)).find(row => row.id === id)
     if (!tunnel) throw new AppError('Túnel não encontrado', 404, 'TUNNEL_NOT_FOUND')
-    if (tunnel.runtimeId === this.id) { await this.closeLocal(id, userId, tenantId); await this.publish(); return }
+    return tunnel
+  }
+
+  private async execute(command: Command): Promise<void> {
+    const { id, userId, tenantId } = command
+    if (command.type === 'close') {
+      await this.closeLocal(id, userId, tenantId)
+    } else {
+      if (!this.changeLocal) throw new AppError('Publicação indisponível nesta instância', 503, 'TUNNEL_RUNTIME_UNAVAILABLE')
+      await this.changeLocal(id, userId, tenantId, command)
+    }
+    await this.publish()
+  }
+
+  private async dispatch(command: Command, timeoutMs: number): Promise<void> {
+    const tunnel = await this.findOwned(command.id, command.userId, command.tenantId)
+    if (tunnel.runtimeId === this.id) return this.execute(command)
     if (!this.subscriber) throw new AppError('Controle de túneis indisponível', 503, 'TUNNEL_RUNTIME_UNAVAILABLE')
     const requestId = randomUUID()
     await new Promise<void>((resolve, reject) => {
-      const timer = setTimeout(() => finish(new AppError('A instância do túnel não confirmou o encerramento. Atualize e tente novamente.', 503, 'TUNNEL_RUNTIME_TIMEOUT')), timeoutMs)
-      const finish = (error?: AppError) => { clearTimeout(timer); this.replies.delete(requestId); error ? reject(error) : resolve() }
+      const timer = setTimeout(() => finish(new AppError('A instância do túnel não confirmou a operação. Atualize e tente novamente.', 503, 'TUNNEL_RUNTIME_TIMEOUT')), timeoutMs)
+      const finish = (error?: AppError): void => {
+        clearTimeout(timer)
+        this.replies.delete(requestId)
+        if (error) reject(error)
+        else resolve()
+      }
       this.replies.set(requestId, finish)
-      void this.redis.publish(this.prefix + tunnel.runtimeId, JSON.stringify({ type: 'close', requestId, replyTo: this.id, id, userId, tenantId }))
+      void this.redis.publish(this.prefix + tunnel.runtimeId, JSON.stringify({ ...command, requestId, replyTo: this.id, expiresAt: Date.now() + timeoutMs }))
         .catch(() => finish(new AppError('Controle de túneis indisponível', 503, 'TUNNEL_RUNTIME_UNAVAILABLE')))
     })
   }
 
-  private async handle(raw: string) {
+  private async handle(raw: string): Promise<void> {
     let command: Record<string, unknown>
-    try { command = JSON.parse(raw) } catch { return }
+    try { command = JSON.parse(raw) as Record<string, unknown> } catch { return }
     if (!command || typeof command.requestId !== 'string') return
     if (command.type === 'reply') {
-      this.replies.get(command.requestId)?.(command.ok === true ? undefined : new AppError('Não foi possível encerrar o túnel na instância responsável', 503, 'TUNNEL_RUNTIME_CLOSE_FAILED'))
+      const finish = this.replies.get(command.requestId)
+      if (command.ok === true) finish?.()
+      else if (typeof command.message === 'string' && typeof command.code === 'string' && Number.isInteger(command.statusCode)) {
+        finish?.(new AppError(command.message, Number(command.statusCode), command.code))
+      } else finish?.(new AppError('Não foi possível encerrar o túnel na instância responsável', 503, 'TUNNEL_RUNTIME_CLOSE_FAILED'))
       return
     }
-    if (command.type !== 'close' || typeof command.id !== 'string' || typeof command.replyTo !== 'string'
-      || !Number.isSafeInteger(command.userId) || !Number.isSafeInteger(command.tenantId)) return
-    let ok = false
-    try { await this.closeLocal(command.id, Number(command.userId), Number(command.tenantId)); await this.publish(); ok = true } catch { /* acknowledged failure */ }
-    await this.redis.publish(this.prefix + command.replyTo, JSON.stringify({ type: 'reply', requestId: command.requestId, ok }))
+    const action = parseCommand(command)
+    if (!action || typeof command.replyTo !== 'string') return
+    if (action.type !== 'close' && (!Number.isSafeInteger(command.expiresAt) || Number(command.expiresAt) <= Date.now())) return
+    let failure: AppError | undefined
+    try {
+      await this.execute(action)
+    } catch (error) {
+      if (action.type === 'close') failure = new AppError('Não foi possível encerrar o túnel na instância responsável', 503, 'TUNNEL_RUNTIME_CLOSE_FAILED')
+      else failure = error instanceof AppError && error.statusCode < 500
+        ? error : new AppError('Não foi possível atualizar a publicação local. Atualize e tente novamente.', 503, 'TUNNEL_RUNTIME_UNAVAILABLE')
+    }
+    await this.redis.publish(this.prefix + command.replyTo, JSON.stringify({
+      type: 'reply', requestId: command.requestId, ok: !failure,
+      ...(failure && { code: failure.code, statusCode: failure.statusCode, message: failure.message }),
+    }))
   }
 
-  async stop() {
+  async stop(): Promise<void> {
     this.stopped = true
     clearInterval(this.timer)
     this.timer = undefined

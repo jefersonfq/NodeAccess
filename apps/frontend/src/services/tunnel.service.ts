@@ -1,3 +1,4 @@
+import type { AxiosResponse } from 'axios'
 import api from './api'
 
 export interface TunnelInfo {
@@ -5,7 +6,7 @@ export interface TunnelInfo {
   id:         string
   hostId:     number
   hostName:   string
-  connectionMethod: 'direct' | 'user_agent' | 'tenant_agent' | 'private_access_connector'
+  connectionMethod: 'direct' | 'bastion' | 'user_agent' | 'tenant_agent' | 'private_access_connector'
   bindAddress: '127.0.0.1' | '0.0.0.0'
   localPort:  number
   requestedLocalPort: number
@@ -19,6 +20,7 @@ export interface TunnelInfo {
 }
 
 export interface CreateTunnelDto {
+  portForwardingId?: number
   hostId:     number
   bindAddress?: '127.0.0.1' | '0.0.0.0'
   localPort:  number
@@ -37,29 +39,32 @@ export interface TunnelTargetTestResult {
   success: boolean
   message: string
   latencyMs: number | null
-  connectionMethod: 'direct' | 'user_agent' | 'tenant_agent' | 'private_access_connector'
+  connectionMethod: 'direct' | 'bastion' | 'user_agent' | 'tenant_agent' | 'private_access_connector'
 }
 
 export const tunnelService = {
-  list() {
+  list(): Promise<AxiosResponse<TunnelInfo[]>> {
     return api.get<TunnelInfo[]>('/tunnels')
   },
 
-  create(dto: CreateTunnelDto) {
+  create(dto: CreateTunnelDto): Promise<AxiosResponse<TunnelInfo>> {
     return api.post<TunnelInfo>('/tunnels', dto).then(result => {
       window.dispatchEvent(new Event('nodeaccess:tunnels-changed'))
       return result
     })
   },
 
-  testTarget(dto: TestTunnelTargetDto) {
+  testTarget(dto: TestTunnelTargetDto): Promise<AxiosResponse<TunnelTargetTestResult>> {
     return api.post<TunnelTargetTestResult>('/tunnels/test', dto)
   },
 
-  publishLocal(id: string, agentId: number, port: number) {
+  publishLocal(id: string, agentId: number, port: number): Promise<AxiosResponse<TunnelInfo>> {
     return api.post<TunnelInfo>(`/tunnels/${id}/local-agent`, { agentId, port })
   },
-  close(id: string) {
+  unpublishLocal(id: string): Promise<AxiosResponse<TunnelInfo>> {
+    return api.delete<TunnelInfo>(`/tunnels/${id}/local-agent`)
+  },
+  close(id: string): Promise<AxiosResponse<void>> {
     return api.delete(`/tunnels/${id}`).then(result => {
       window.dispatchEvent(new Event('nodeaccess:tunnels-changed'))
       return result

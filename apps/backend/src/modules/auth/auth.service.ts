@@ -23,6 +23,18 @@ import type { EmailConfigService } from '../email/email-config.service.js'
 import type { EmailService } from '../email/email.service.js'
 import { LOGIN_REJECTED_MESSAGE, SSO_REJECTED_MESSAGE } from './auth-public-errors.js'
 import type { LoginSessionRegistry } from './login-session.registry.js'
+import type { LoginDeviceContext } from '../user-devices/device-cookie.js'
+import type { RecognizeInput } from '../user-devices/user-device.service.js'
+import { logger } from '../../config/logger.js'
+
+/** NA-0226 — request metadata of a login; `device` is the browser's opaque device context (cookie). */
+export interface LoginMeta { ip?: string; userAgent?: string; device?: LoginDeviceContext }
+/** NA-0226 — device recognition at login; failures never block the login. */
+export interface LoginDeviceRecognizer {
+  recognize(input: RecognizeInput): Promise<number | null>
+  /** Last use of the session's device on refresh (throttled by the implementation). */
+  seen?(input: { tenantId: number; userId: number; jti: string; ip?: string | undefined }): Promise<void>
+}
 import { RadiusUnavailableError } from './radius-client.js'
 
 const MAX_FAILED_ATTEMPTS = 5
@@ -97,6 +109,7 @@ export class AuthService {
     private readonly appEventBus?: AppEventBus,
     private readonly loginSessions?: LoginSessionRegistry,
     private readonly radiusIdentityProvider?: IdentityProvider,
+    private readonly devices?: LoginDeviceRecognizer,
   ) {}
 
   // ---------------------------------------------------------------------------
@@ -418,6 +431,9 @@ export class AuthService {
       signOptionsWithExpiry(tokenLifetime.accessTokenExpiresIn),
     )
     await this.loginSessions?.touch(payload.jti, { userId, tenantId, authMethod: payload.authMethod ?? 'local' }, meta).catch(() => {})
+    // NA-0226: device last use; a failure never blocks the refresh.
+    await this.devices?.seen?.({ tenantId, userId, jti: payload.jti, ip: meta.ip })
+      .catch((error: unknown) => logger.warn({ err: error, tenantId }, 'Falha ao registrar uso do dispositivo no refresh'))
     return { accessToken }
   }
 
@@ -516,7 +532,7 @@ export class AuthService {
       reason: 'logout_all', changedAt: new Date().toISOString() })
   }
 
-  async issueTokensForUser(user: User, tenantId: number, authMethod: AuthMethod, meta: { ip?: string; userAgent?: string } = {}): Promise<AuthTokens> {
+  async issueTokensForUser(user: User, tenantId: number, authMethod: AuthMethod, meta: LoginMeta = {}): Promise<AuthTokens> {
     if (!user.active || user.deletedAt || user.tenantId !== tenantId) throw new UnauthorizedError()
     const [isPlatformAdmin, canViewLiveSessions] = await Promise.all([
       this.userRepo.isPlatformAdmin(user.id),
@@ -759,7 +775,7 @@ export class AuthService {
     canViewLiveSessions: boolean,
     forcePasswordChange: boolean,
     authMethod: AuthMethod,
-    meta: { ip?: string; userAgent?: string } = {},
+    meta: LoginMeta = {},
     expectedSessionVersion?: number,
   ): Promise<AuthTokens> {
     await assertTrialAccess(tenantId)
@@ -816,8 +832,13 @@ export class AuthService {
       'EX',
       tokenLifetime.refreshTokenTtlSeconds,
     )
+    // NA-0226: recognised device (cookie) and new-device alert; never blocks the login.
+    const deviceId = meta.device && this.devices
+      ? await this.devices.recognize({ tenantId, userId, email, authMethod, ip: meta.ip, userAgent: meta.userAgent, device: meta.device })
+        .catch((error: unknown) => { logger.warn({ err: error, tenantId }, 'Falha ao reconhecer dispositivo no login'); return null })
+      : null
     // NA-0187: IP/browser record for the admin view; never blocks the login.
-    await this.loginSessions?.record(jti, { userId, tenantId, authMethod }, meta, tokenLifetime.refreshTokenTtlSeconds).catch(() => {})
+    await this.loginSessions?.record(jti, { userId, tenantId, authMethod, deviceId }, meta, tokenLifetime.refreshTokenTtlSeconds).catch(() => {})
 
     return { accessToken, refreshToken }
   }

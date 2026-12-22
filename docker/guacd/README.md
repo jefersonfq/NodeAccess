@@ -22,8 +22,10 @@ usando seu transporte separado.
   Desenvolvimento e runtime fixam a mesma revisão FreeRDP: dependências por SONAME
   sozinhas não invalidam uma camada runtime antiga no cache Docker.
   O mirror oficial `dl-4.alpinelinux.org` mantém verificação normal de assinaturas.
-- BusyBox 1.37.0-r32 (`busybox`, `busybox-binsh`, `ssl_client`): APK oficial do Alpine 3.24 que corrige
-  CVE-2026-140044 (High); a base 3.24.3 traz r31 (NA-0218).
+- BusyBox 1.37.0-r35 ou posterior para `busybox`, `busybox-binsh` e `ssl_client`.
+  O mínimo da NA-0229 acompanha os achados CVE-2026-124747 e CVE-2026-38755 do Grype.
+- Kerberos `krb5-libs` 1.22.5-r0 ou posterior para o achado CVE-2026-155441.
+  As restrições no runtime forçam a atualização mesmo quando há camadas em cache.
 - ALSA 1.2.16.1-r0: pacote oficial do branch edge necessário para corrigir
   CVE-2026-56109. SHA256 `e9d92102c6537a036cc3f4e27f97fe860f944f3b26565d9991bfdbe21c2a4caa`.
   Sua dependência é apenas o SONAME musl já presente; a validação original comprovou atualização

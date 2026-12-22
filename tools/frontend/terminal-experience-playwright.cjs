@@ -16,6 +16,7 @@ const EXECUTABLE_PATH = process.env.PLAYWRIGHT_EXECUTABLE_PATH || '/usr/bin/chro
 const CDP_URL = process.env.CHROMIUM_CDP_URL || ''
 const UI_THEME = process.env.UI_THEME === 'light' ? 'light' : 'dark'
 const THEME_SCREENSHOT_PATH = process.env.THEME_SCREENSHOT_PATH || `/tmp/nodeaccess-terminal-sessions-${UI_THEME}.png`
+const ENDED_ACTIONS_SCREENSHOT_PATH = process.env.ENDED_ACTIONS_SCREENSHOT_PATH || artifactPath('nodeaccess-terminal-ended-actions.png')
 const HIGHLIGHT_SCREENSHOT_PATH = process.env.HIGHLIGHT_SCREENSHOT_PATH || artifactPath('nodeaccess-terminal-highlight-warning.png')
 const NETWORK_PROFILE = process.env.NETWORK_DEVICE_PROFILE || null
 const host = {
@@ -323,6 +324,14 @@ async function main() {
     if (await page.getByRole('dialog').count()) throw new Error('Disabled snippets opened by keyboard')
     fs.writeFileSync(REPORT_PATH, JSON.stringify({ ok:true, fullTrial:true, disabledSnippetsHidden:true, disabledTunnelsHidden:true, shortcutBlocked:true }, null, 2))
     await context.close(); await browser.close(); return
+  }
+  if (process.env.TERMINAL_PRESENCE_REVIEW === '1') {
+    const review = await require('./terminal-presence-review.cjs')({ page, host: currentHost }).catch(async error => {
+      await page.screenshot({ path: artifactPath('terminal-presence-failure.png') })
+      fs.writeFileSync(REPORT_PATH, JSON.stringify({ ok: false, message: error.message }, null, 2))
+      throw error
+    })
+    fs.writeFileSync(REPORT_PATH, JSON.stringify(review, null, 2)); console.log(JSON.stringify(review)); await browser.close(); return
   }
   if (process.env.AI_COMMAND_REVIEW === '1') {
     const review = await require('./terminal-ai-command-playwright.cjs')({page,context})
@@ -832,8 +841,8 @@ async function main() {
   }, liveTunnels)
   await page.waitForFunction(() => document.querySelector('[data-testid="terminal-tunnel-count"]')?.textContent.trim() === '2')
   await page.getByTestId('terminal-tunnel-button').click()
-  await page.getByText('localhost:18001', { exact: false }).first().waitFor()
-  await page.getByText('localhost:18002', { exact: false }).first().waitFor()
+  await page.getByText(/^(Servidor|Server) 127\.0\.0\.1:18001$/).first().waitFor()
+  await page.getByText(/^(Servidor|Server) 127\.0\.0\.1:18002$/).first().waitFor()
   liveTunnels = liveTunnels.slice(0, 1)
   await page.evaluate(() => window.dispatchEvent(new Event('focus')))
   await page.waitForFunction(() => document.querySelector('[data-testid="terminal-tunnel-count"]')?.textContent.trim() === '1')
@@ -1046,11 +1055,37 @@ async function main() {
   if (!page.url().includes('/terminal')) throw new Error('Encerramento remoto retirou o usuário da tela de terminal')
   // Connection status can update before xterm completes its asynchronous render.
   await page.waitForFunction(() => document.querySelector('.xterm-rows')?.textContent?.includes('Sessão encerrada'), null, { timeout: 5000 })
+  // NA-0224: ações da sessão encerrada (faixa sempre visível + teclas R/X/S, demais letras ignoradas).
+  const endedActions = page.locator('[data-terminal-ended-actions="true"]')
+  await endedActions.waitFor()
+  await page.waitForFunction(() => document.querySelector('.xterm-rows')?.textContent?.includes('[R] Reiniciar sessão'), null, { timeout: 5000 })
+  await page.screenshot({ path: ENDED_ACTIONS_SCREENSHOT_PATH })
+  const tabsBeforeEndedKeys = await page.locator('[data-terminal-tab-id]').count()
+  await terminalInput.focus()
+  await terminalInput.press('q')
+  await page.waitForTimeout(100)
+  if (await page.locator('[data-terminal-tab-id]').count() !== tabsBeforeEndedKeys || !await endedActions.isVisible()) throw new Error('Letra sem ação fechou a aba encerrada')
+  // O Chromium do sistema pode gravar downloads num /tmp isolado; o conteúdo é lido do Blob na página.
+  await page.evaluate(() => {
+    Object.defineProperty(window, 'showSaveFilePicker', { configurable: true, value: undefined })
+    const original = URL.createObjectURL.bind(URL)
+    URL.createObjectURL = (blob) => { window.__terminalExperience.savedOutput = blob.text(); return original(blob) }
+  })
+  const [outputDownload] = await Promise.all([page.waitForEvent('download'), terminalInput.press('s')])
+  if (!/^nodeaccess-[\w.-]+-\d{8}-\d{6}\.txt$/.test(outputDownload.suggestedFilename())) throw new Error(`Nome inesperado da saída salva: ${outputDownload.suggestedFilename()}`)
+  const outputDownloadFailure = await outputDownload.failure()
+  if (outputDownloadFailure) throw new Error(`Download da saída falhou: ${outputDownloadFailure}`)
+  const savedOutput = await page.evaluate(() => window.__terminalExperience.savedOutput)
+  if (!savedOutput.includes('Sessão encerrada')) throw new Error('Arquivo da saída não contém o histórico do terminal')
+  await page.locator('[data-terminal-ended-feedback="true"]').waitFor()
+  await page.locator('[data-terminal-ended-action="dismiss"]').click()
+  await endedActions.waitFor({ state: 'hidden' })
   await page.getByRole('button', { name: /Reconectar/ }).first().click()
   await page.waitForFunction((count) => window.__terminalExperience.sockets.filter((socket) => socket.url.includes('/ws/ssh/')).length === count + 1, socketsBeforeRemoteClose)
   // The previous buffer may already contain this text; wait for the new transport too.
   await page.waitForFunction(() => window.__terminalExperience.sockets.filter(socket => socket.url.includes('/ws/ssh/')).at(-1)?.readyState === 1)
   await page.waitForFunction(() => document.querySelector('.xterm-rows')?.textContent?.includes('Terminal pronto'))
+  if (await page.locator('[data-terminal-ended-actions="true"]').count() !== 0) throw new Error('Faixa de sessão encerrada permaneceu após reconectar')
   await terminalInput.focus()
   await terminalInput.press('Control+U')
   await terminalInput.pressSequentially('cd /var/lo', { delay: 5 })

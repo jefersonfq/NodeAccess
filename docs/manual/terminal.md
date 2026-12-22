@@ -8,17 +8,38 @@ Em um teste, as ferramentas disponíveis dependem do perfil configurado para o t
 
 ## Passo a passo
 1. Abra uma sessão a partir de Hosts e aguarde a confirmação de conexão.
-2. Clique na área do terminal para digitar. A aba ativa identifica o destino do trabalho.
+2. Clique na área do terminal para digitar. A aba ativa identifica o destino do trabalho. Passe o mouse sobre a aba para ver protocolo, endereço, autenticação, rota e a **descrição** cadastrada no host, quando houver.
 3. Para **reordenar**, arraste uma aba sobre outra. A borda azul indica o lugar em que ela será inserida: metade esquerda para antes, metade direita para depois.
 4. Solte para confirmar a posição. Se desistir, cancele o arraste ou solte em uma posição sem alteração. A prévia não muda a ordem por si só.
 5. Use o menu da aba para as ações disponíveis, como duplicar ou abrir em outra janela. Duplicar cria outra aba/conexão; reordenar apenas muda sua posição.
 
 Ao aparecer **Ajustes rápidos**, a sugestão corresponde ao sistema do computador que está usando o navegador, não ao sistema do host remoto. **Usar preset** aplica os ajustes e fecha a sugestão; **Agora não** apenas a fecha. A escolha de ocultar fica salva neste navegador.
 
+### Usar um túnel SSH
+
+Com permissão para o host e o recurso habilitado, abra **Túneis SSH** no terminal. Confira o destino visto pelo host SSH e teste-o antes de iniciar. A porta ativa pode ser diferente da solicitada. O endereço do servidor só funciona no próprio servidor NodeAccess.
+
+Para usar um cliente no seu computador, clique em **Disponibilizar na minha máquina**. Selecione seu agente pessoal online, versão 1.5.0 ou posterior, e uma porta de 1024 a 65535. Se estiver ocupada, tente outra. Copie o endereço da publicação para o cliente. Encerrar a publicação mantém o túnel no servidor. Fechar o túnel também encerra a publicação.
+
+Editar uma configuração mantém o destino das conexões existentes. Encerre a conexão anterior e abra a configuração atualizada. Ao excluir, escolha se deseja encerrar os túneis correspondentes ou mantê-los ativos. Os que ficarem sem configuração continuam disponíveis na lista de ativos para encerramento.
+
 ## Espaço de trabalho
 Os modos de exibição ajudam a organizar abas, ferramentas e painéis. A ação de ajuda leva a este capítulo; o manual abre em outra aba do navegador para manter seu trabalho atual visível.
 
 Ao usar um painel de arquivos, confirme que ele pertence à sessão desejada. No painel **Arquivos**, o menu **Utilitários** facilita cópia entre suas sessões e edição no aplicativo local com agente pessoal Windows. O caminho selecionado e a conexão autenticada são reaproveitados; o comando direto é preparado para revisão e não executado automaticamente. O procedimento de edição e transferência está em [Arquivos e SFTP](/manual/sftp).
+
+## Ver quem está conectado ao host
+No espaço de trabalho do terminal, administradores e usuários com permissão para visualizar sessões ao vivo podem abrir **Conectados neste host**, pelo ícone de pessoas na barra lateral. O contador indica pessoas, incluindo você; a lista agrupa as sessões de cada pessoa.
+
+Confira o host no cabeçalho do painel. Cada sessão informa **Desde** (data e horário local do navegador) e o tempo decorrido. Quando uma pessoa possui várias sessões, abra **Ver horários das sessões**. Ao selecionar outra aba ou painel dividido, a lista acompanha o host ativo.
+
+Uma nova pessoa conectada ao host ativo gera um aviso com avatar e nome. Ele desaparece após seis segundos e não interrompe a digitação. **Ver conectados** abre o painel; **Fechar aviso** o dispensa. Pessoas já conectadas ao abrir a tela e entradas durante recuperação de falha não geram avisos retroativos. Saídas atualizam a lista sem outro aviso.
+
+A atualização ocorre aproximadamente a cada cinco segundos enquanto a tela está ativa e visível. A lista representa conexões monitoradas pelo NodeAccess, não sessões SSH abertas fora dele nem necessariamente participantes da sua sessão compartilhada. Para acompanhar participantes, use o gerenciamento de compartilhamento.
+
+Se aparecer **Não foi possível atualizar a presença**, use **Tentar novamente**. Não interprete indisponibilidade como ausência de conexões. Se o ícone não aparecer, confira sua permissão com o administrador e se há um host selecionado. A janela destacada do terminal mantém seu fluxo atual; este painel está disponível no espaço de trabalho.
+
+![Painel de conectados com pessoas e horário de início de cada sessão](/manual-assets/terminal-presence.png)
 
 ## Seleção em modo texto
 Abra **Texto** para selecionar e copiar o conteúdo já recebido. A área permanece somente leitura e indica o foco de teclado. Use **Shift+Tab** para voltar ao botão **Fechar** e **Enter** para retornar ao terminal. Abrir e fechar esse modo não altera as dimensões da sessão.
@@ -38,7 +59,14 @@ Você mantém uma sessão de diagnóstico e outra de aplicação. Coloque a sess
 ## Se algo não funcionar
 **Não aparece marcador:** a posição pode equivaler à atual ou o cursor estar fora de uma aba válida. Mova-o até uma das metades da aba de destino.
 
-**A conexão terminou:** leia o motivo apresentado pelo terminal. Use a opção de reconexão oferecida pela interface quando apropriado; uma reconexão não garante recuperar processos do shell anterior.
+**A conexão terminou ou falhou:** leia o motivo apresentado pelo terminal. Logo abaixo, o terminal indica as teclas disponíveis e uma faixa no canto inferior direito oferece os mesmos botões, com ou sem a barra de ferramentas visível:
+
+- **R — Reconectar:** abre uma nova tentativa; não recupera processos do shell anterior.
+- **E — Corrigir credenciais:** aparece só quando a autenticação foi rejeitada e você pode corrigir o acesso por esta tela (chave PEM do host ou edição do host, conforme a permissão).
+- **S — Salvar saída:** gera um arquivo `.txt` com o histórico do terminal no próprio navegador, sem enviá-lo ao servidor. Quando o navegador permite, abre a janela **Salvar como**; caso contrário, baixa o arquivo. Ele pode conter dados exibidos na sessão: guarde-o com o mesmo cuidado.
+- **X — Fechar aba:** fecha apenas esta aba.
+
+Outras letras são ignoradas para evitar fechar a aba por engano. O **✕** oculta a faixa; ela volta na próxima falha ou encerramento.
 
 **A janela separada não abriu:** verifique o bloqueio de pop-ups do navegador e o aviso exibido. Não feche a origem antes de confirmar a abertura e o estado da nova janela.
 

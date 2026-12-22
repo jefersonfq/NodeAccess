@@ -16,6 +16,7 @@ import {
   type GraphicalSessionTransport,
 } from './graphical-session.adapter.js'
 import type { GraphicalRuntimeCloseReason, GraphicalSessionRuntimeRegistry } from './graphical-session-runtime.registry.js'
+import { isLoginSessionId, loginSessionRef } from '../auth/login-session.registry.js'
 
 interface GraphicalGatewayMeta {
   clientIp?: string
@@ -30,6 +31,7 @@ interface GraphicalConnectionPrincipal {
   userId: number
   tenantId: number
   role: 'admin' | 'user'
+  loginSessionRef?: string
 }
 
 interface GraphicalClientGuacdMessage {
@@ -93,6 +95,7 @@ export class GraphicalGateway {
         userId: Number(payload.sub),
         tenantId: payload.tenantId,
         role: payload.role,
+        ...(isLoginSessionId(payload.sid) && { loginSessionRef: loginSessionRef(payload.sid) }),
       }
     } catch {
       return closeWithError(ws, 'Token inválido ou expirado')
@@ -163,6 +166,7 @@ export class GraphicalGateway {
       clientIp: meta.clientIp,
       userAgent: meta.userAgent,
       connectionMethod,
+      loginSessionRef: principal.loginSessionRef ?? null,
     }, ...(trial ? [principal.tenantId] as const : []))
     const userSnapshot = await this.sshRepo.findUserSnapshot(principal.userId, principal.tenantId)
     const auditContext = {

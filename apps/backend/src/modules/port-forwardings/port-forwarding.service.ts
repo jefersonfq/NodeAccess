@@ -27,7 +27,7 @@ export interface PortForwardingDto {
 export interface PortForwardingWithHostDto extends PortForwardingDto {
   hostName:        string
   hostIp:          string
-  hostConnectionMode: 'DIRECT' | 'AGENT' | 'AGENT_USER' | 'AGENT_TENANT_FALLBACK' | 'AUTO'
+  hostConnectionMode: 'DIRECT' | 'AGENT' | 'AGENT_USER' | 'AGENT_TENANT_FALLBACK' | 'PRIVATE_ACCESS_CONNECTOR' | 'AUTO'
 }
 
 export interface PortForwardingWebTargetDto extends PortForwardingDto {

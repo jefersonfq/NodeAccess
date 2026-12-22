@@ -1,0 +1,103 @@
+# NA-0230 — Integração local das doze frentes
+
+## Pedido e objetivo
+
+Reunir as funcionalidades na pasta NodeAccess-current e distinguir código, validação e implantação. Base 55b831859bc1f7bda57e8dca6550b41388c96873 do PR #117, incluindo master até fc86acad2. Branch local feature/NA-0230-20261221-local-integration. Alterações sem commit. Os números de PR identificam origens. Não houve publicação nem merge remoto nesta integração.
+
+## Resultado em 22/12/2026
+
+Banco de desenvolvimento atualizado com backup verificado. 161/161 migrações. [Varredura](image-review.md) das sete imagens aprovada com seis falsos positivos sob revisão até 28/12 às 00h UTC. [Quality Gate do SonarQube](../../../../sonarqube/NA-0230-validation.md) aprovado. A reconciliação local permanece bloqueada por alterações sem commit. Sem implantação ou fechamento de versão.
+
+## Situação da pasta atual
+
+| Funcionalidade | Código na pasta | Origem e limite |
+|---|---|---|
+| NA-0206 — Cofre e extensão do navegador | Presente | Master, PR #95. Instalação da extensão não conferida |
+| NA-0217 a 0219 — RDP e acesso gráfico | Presente | Master, PRs #106, #108 e #110. Serviço local difere da imagem prevista |
+| NA-0220 — Presença no terminal | Integrado localmente | Trabalho sobre 311407961. Navegador validado |
+| NA-0221 — Transferências SFTP | Presente | Master, PR #114 |
+| NA-0222 — Fila persistente e retomada SFTP | Integrado localmente | PR #116, 23601636f. Duas migrações aplicadas e verificadas em desenvolvimento |
+| NA-0223 — Login RADIUS | Presente | Master, PR #115. PKI operacional não homologada nesta rodada |
+| NA-0224 — Reconexão e salvamento do terminal | Integrado localmente | 19ba710df. Testes focais e de terminal |
+| NA-0225 — Painéis recolhíveis de integrações | Integrado localmente | dd5033804. OIDC e Jira no navegador |
+| NA-0226 — Dispositivos conectados | Presente na base local | PR #117, 55b831859. Navegador validado |
+| NA-0227 — Túneis SSH | Integrado localmente | Trabalho sobre fc86acad2. Preservada a revogação por login da NA-0226 |
+| NA-0228 — SQLite nas imagens | Integrado localmente | PR #118, f2a6d1926. Imagens em execução preservadas |
+| NA-0229 — Dependências e imagens | Integrado localmente | Trabalho sobre f2a6d1926. Sete imagens aprovadas localmente com seis falsos positivos em triagem até 28/12 às 00h UTC |
+
+## Implementação
+
+- Composição isolada por diferenças das sete origens, preservando documentos locais. A revisão independente conferiu 161 registros de origem, incluindo sobreposições. Reconciliação de túneis, rotas, SFTP, traduções, diagnósticos de cobertura, manual e catálogo. Agente 2.1.2 alinhado ao lockfile com Vite 7.3.8.
+- A consulta de encaminhamento filtra por identificador, host ativo e tenant. Revalidada a evidência de permissões sem ampliar as afirmações públicas. Registro de rotas síncronas adaptado ao contrato de plugin do Fastify. O teste OIDC segue descoberta, política em Configurações, confirmação de impacto e painel de identidades. A autenticação do produto não foi modificada para ajustar o teste.
+- O Dockerfile usa Guacamole 1.6.0 na imagem nodeaccess-guacd:1.6.0-1 e preserva guacamole-2328.patch e na0218-last-frame.patch. O binário consultado em nodeaccess-guacd informou 1.5.5. A versão não comprova quais patches estão ativos nem a razão da escolha. Nenhum contêiner foi substituído.
+
+## Validação
+
+- No candidato isolado, instalação limpa, geração Prisma, typecheck, builds backend e frontend e security:check passaram. Vitest com 505 testes aprovados e 18 omitidos, inclusive suítes opt-in. Node com 455 aprovados e mais 9 da Central de Segurança. ESLint focal com 0 erros e 48 avisos, incluindo arquivos ignorados pela configuração.
+- Navegador com Chromium e dados de demonstração. Passaram experiência de terminal, presença, encaminhamentos, ciclo de sessão, dispositivos, SFTP, Jira, OIDC e Central de Segurança. Manual com 3 testes Node, 18 Vitest, verificação editorial e captura. Revisão das imagens descrita em [operações do manual](../../../../OPERATIONS-manual-pilot.md).
+- PTY real em laboratório descartável com top e htop, API, gateway, OpenSSH, MySQL e Redis. As 161 migrações foram aplicadas no banco descartável. PTY anterior ao ajuste de lint no registro de rotas dos túneis. Sem repetição integral após ajustes de revisão e testes.
+- Na pasta canônica, 140 caminhos do patch idênticos ao candidato e reversão verificada em simulação. Cliente Prisma regenerado após guardar a pasta gerada anterior que continha arquivo de outro proprietário. Build de shared, manual:check-reviewed e 9 testes da Central de Segurança passaram. API, gateway e frontend responderam HTTP 200 após recarga. Saúde HTTP não comprova uso da fila SFTP.
+- Antes do fechamento, banco local consultado somente para leitura. 159 de 161 migrações concluídas. Pendentes 20261204202000_sftp_transfer_control e 20261204212000_sftp_transfer_chunks.
+
+## Recuperação
+
+Preservados os worktrees de origem. O patch local em .tmp/NA-0230/.tmp/combined.patch cobre apenas a composição inicial, antes dos ajustes de fechamento, exceto o registro NA-0230, o índice e o planejamento. Antes de reverter, verificar novas edições e simular com git apply --reverse --check. Regenerar o cliente Prisma e shared para a versão escolhida. Cópias locais original-roadmap.xlsx e original-index.md na mesma pasta temporária. Não reverter dados do usuário.
+
+## Pendências
+
+- Após autorização explícita, consolidar em commit isolado, conferir o SHA e executar novamente npm run validate:sonar em checkout limpo.
+
+- Homologar com o agente e o ambiente de destino.
+- Revalidar a [triagem das imagens](image-review.md) ao vencer ou mudar a composição. CI conjunta, homologação e implantação não realizadas.
+
+## Diário de interações
+
+### 2026-12-21T21:23:43-03:00 — Consolidação local solicitada pelo usuário
+
+Integradas as sete frentes ausentes e verificadas as cinco já presentes. Atualizados índice, manual e planejamento. Próxima decisão sobre backup e migrações SFTP. Serviços gráficos e dados preservados.
+
+### 2026-12-21T21:56:13-03:00 — Preparação do fechamento
+
+Aplicação autorizada das duas migrações após backup privado verificado com gzip e SHA-256. Prisma deploy e status, 161/161 concluídas, quatro tabelas confirmadas. Cópia em .tmp/close230/mysql.sql.gz. Triagem autorizada até 28/12 às 00h UTC sob condição de revisão independente e nova varredura. Parecer independente favorável individual e 349 testes de política aprovados. [Análise](image-review.md).
+
+Candidato local sem commit sobre 55b831859, base de cobertura fc86acad2, impressão do inventário de fontes e políticas d913429b989afa408cae36aac14569f0e5192a12945fcc48d7f3f79b0c047ab1. O quality:context encontrou evidências anteriores desatualizadas. Ambiente validado após preservar cache gerado de root em node_modules/.vite-before-na0230. Executar o Sonar consolidado da versão.
+
+### 2026-12-21T22:22:38-03:00 — Diagnóstico e repetição da validação
+
+Primeira execução interrompida por SIGTERM durante a coleta Node. Vitest registrou dois timeouts no cofre com builds concorrentes. O teste focal com o build ativo falhou e, após o término dos builds e da varredura, os cinco testes dos dois arquivos passaram em série sem mudanças no código ou nos prazos. Inventário inalterado. Repetir a validação completa sem builds com NODEACCESS_TEST_MAX_WORKERS=2, mantendo critérios e base.
+
+### 2026-12-21T22:45:08-03:00 — Cobertura do navegador
+
+Vitest 5710 aprovados e 212 omitidos. Node 1242 aprovados e 12 omitidos. A coleta de navegador falhou antes do scanner porque a revisão de acessibilidade S6853 procurava o seletor do agente no componente anterior. Atualizado o mapeamento para TunnelLocalPublish com associação de ID, tradução, foco e referência histórica. Nenhum achado removido. Quatro testes do parser e revisão com 44 rótulos e dez controles nativos aprovados. Novo candidato de6af27a633c3bd46c155796e90d16c6ede6eae844ee0b79f52e7a80c847df4d.
+
+### 2026-12-21T23:43:52-03:00 — Correções após análise incompleta
+
+A coleta anterior registrou 68,34% nas mudanças com falhas no clone independente e no laboratório de migrações da extensão. O scanner parou em diretórios temporários do Grype sem permissão de travessia. Corrigidos acessos apenas nesses caches, seleção do componente conforme o checkout e inventário explícito das duas migrações. Laboratório real da extensão aprovado com dez migrações e SSH. Cinco testes do clone e parser e 151 testes dos coletores passaram.
+
+Adicionados os fluxos já existentes de encaminhamentos, ciclo do túnel, OIDC, Jira e gerenciador SFTP à cobertura com Chromium. Orçamento cumulativo de 30 minutos para os 25 roteiros, prazos individuais e critérios preservados. Corrigida a exibição SCIM sem depender de realce de sintaxe, validada no navegador. Testes de autorização SFTP, capacidade, fila, auditoria e descarte de respostas tardias. Foram 83 testes focais aprovados. A cobertura apenas dos seis arquivos de teste falhou nos limites globais dos serviços, sem valor de aprovação. Typecheck, lint dos testes corrigidos e imagens de frontend verificados. Repetição integral após correções no candidato 5fb851968ec65e99dbbf9368d790d0f557879db2d027d2d4fe89fa46ee0e112f, sem reaproveitar medições anteriores.
+
+### 2026-12-22T00:38:37-03:00 — Quatro achados do Sonar
+
+Análise a21daaf9-4762-4c16-97be-3668c2063182 verificada, 25 roteiros de navegador, cobertura agregada de mudanças 81,82% e cobertura nova do servidor 85,2%. Gate reprovado por quatro apontamentos. Corrigidos corte linear do nome de arquivo de terminal, DNS reservado no mock de túneis e espera do evento de presença. Quatro testes de exportação, fluxos de presença e túneis, manual atualizado e conferido (3 + 18), lint e rebuild com Grype de ambos os frontends passaram. Parecer independente e [conferência dos 14 registros](sonar-review.md), 41 testes de reconciliação passaram. O procedimento de salvar a saída do terminal não mudou.
+
+A versão canônica tem alterações sem commit. A reconciliação exige checkout limpo e blobs no SHA, autorização específica solicitada. Reexecutar o gate completo para verificar código e servidor mesmo enquanto a reconciliação estiver pendente.
+
+### 2026-12-22T01:26:35-03:00 — Conferência da versão
+
+Solicitação de aplicar as migrações, resolver achados e rodar Sonar antes do fechamento. A composição corrigida passou na cobertura e no servidor. Única falha restante na validação local, REVIEW_CHECKOUT_CHANGED. O histórico de ensaios anteriores foi substituído pelo [resultado final](../../../../sonarqube/NA-0230-validation.md) para este candidato. O endereço e token SCIM usam texto monoespaçado com quebra, sem alteração da autorização. Aguardando autorização para commit local isolado. Sem push, merge ou publicação.
+
+### 2026-12-22T13:54:35-03:00 — Conferência de integração
+
+Pedido de verificar atualização e integração. A base 55b831859 contém master fc86acad2 e seis commits da NA-0226. As 130 branches remotas conferiram com as referências locais. Antes deste registro, os 140 caminhos alterados fora de docs, ai e AGENTS.md coincidiram em conteúdo e permissão de execução com .tmp/NA-0230. As 51 diferenças restantes são documentais ou de orientação. Nenhum conflito no índice e git diff --check passou nos dois checkouts. NA-0227 tem commit local separado b37f539c6, com os módulos de túneis incorporados na composição.
+
+Os PRs #116, #117 e #118 permaneciam abertos com falhas de CI. #61 e #62 são rascunhos anteriores fora do escopo das doze frentes. Conferência de Git e evidências, sem novos testes funcionais, Sonar, commit, merge ou implantação. Próximo passo após autorização para commit isolado da candidata: reconciliar os achados e validar o SHA consolidado, tratar CI e definir a integração remota sem duplicar as frentes.
+
+### 2026-12-22T14:24:17-03:00 — Candidata isolada
+
+Autorizado o fechamento após conferir NA-0222, NA-0226 e NA-0228. Os três PRs seguem abertos em master fc86acad2. A candidata na branch feature/NA-0230-20261222-release-candidate incorpora a fila SFTP e a biblioteca SQLite assinada sobre a base de dispositivos 55b831859. O plano desta cópia identifica a branch isolada. Nenhuma mudança no checkout de desenvolvimento.
+
+Testes focais de SFTP e dispositivos com 323 aprovados e 36 omitidos. Manual e ambiente aprovados. O npm 11 recusou o SBOM por causa do override de glob. Auditoria com npm 12.2.1 da CI passou sem achados. Validar reconciliação, terminal, CI e Sonar no commit limpo antes de homologação e merge. Sem publicação em produção.
+
+### 2026-12-22T14:26:57-03:00 — Consolidação para master
+
+A branch feature/NA-0230-20261222-consolidated reúne a árvore de c592dee91 sobre master fc86acad2 em uma mudança NA-0230. Corrigidos o cabeçalho de validação exigido pela governança e a base do plano. Ran: pré-validação offline das revisões e PTY real top/htop passaram na candidata anterior. Planned: testes de terminal e Sonar no SHA consolidado. Manual: homologação pendente.

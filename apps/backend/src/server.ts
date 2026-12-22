@@ -30,6 +30,7 @@ import { container } from './container.js'
 import { authRoutes }     from './modules/auth/auth.routes.js'
 import { userRoutes }     from './modules/users/user.routes.js'
 import { userLoginSessionRoutes } from './modules/users/user-login-sessions.routes.js'
+import { deviceReportRoutes, devicePolicyRoutes, myDeviceRoutes, platformDeviceRoutes } from './modules/user-devices/user-device.routes.js'
 import { groupRoutes }    from './modules/groups/group.routes.js'
 import { hostRoutes }     from './modules/hosts/host.routes.js'
 import { sshRoutes }      from './modules/ssh/ssh.routes.js'
@@ -55,6 +56,8 @@ import { hostLinkRoutes }       from './modules/host-links/host-link.routes.js'
 import { sharedSessionRoutes }  from './modules/shared-sessions/shared-session.routes.js'
 import { userDashboardRoutes }  from './modules/user-dashboard/user-dashboard.routes.js'
 import { sftpRoutes }           from './modules/sftp/sftp.routes.js'
+import { sftpTransferRoutes } from './modules/sftp/sftp-transfer.routes.js'
+import { sftpAuditRoutes } from './modules/sftp/sftp-audit.routes.js'
 import { snippetRoutes }        from './modules/snippets/snippet.routes.js'
 import { snippetGroupRoutes }   from './modules/snippets/snippet-group.routes.js'
 import { tunnelRoutes }         from './modules/tunnels/tunnel.routes.js'
@@ -468,6 +471,11 @@ async function buildApiApp(): Promise<FastifyInstance<RawServerDefault, Incoming
       await api.register(async (r) => oidcAuthRoutes(r, container.oidcAuthController), { prefix: '/auth/oidc' })
       await api.register(async (r) => userRoutes(r,     container.userController),     { prefix: '/users' })
       await api.register(async (r) => userLoginSessionRoutes(r, container.userLoginSessionsService), { prefix: '/users' })
+      // NA-0226: connected devices (profile, admin report/policy, platform summary).
+      await api.register(async (r) => myDeviceRoutes(r, container.userDeviceService), { prefix: '/auth/me' })
+      await api.register(async (r) => deviceReportRoutes(r, container.userDeviceService), { prefix: '/reports/devices' })
+      await api.register(async (r) => devicePolicyRoutes(r, container.userDeviceService), { prefix: '/device-policy' })
+      await api.register(async (r) => platformDeviceRoutes(r, container.userDeviceService), { prefix: '/platform/devices' })
       await api.register(async (r) => groupRoutes(r,    container.groupController),    { prefix: '/groups' })
       await api.register(async (r) => hostRoutes(r,     container.hostController),     { prefix: '/hosts' })
       await api.register(async (r) => hostDashboardRoutes(r, container.hostDashboardController), { prefix: '/hosts' })
@@ -501,9 +509,11 @@ async function buildApiApp(): Promise<FastifyInstance<RawServerDefault, Incoming
       await api.register(async (r) => sharedSessionRoutes(r, container.sharedSessionController), { prefix: '/shared-sessions' })
       await api.register(async (r) => userDashboardRoutes(r, container.userDashboardController), { prefix: '/user-dashboard' })
       await api.register(async (r) => sftpRoutes(r,          container.sftpController),          { prefix: '/sftp' })
+      await api.register(async (r) => sftpTransferRoutes(r, container.sftpTransferService), { prefix: '/sftp' })
+      await api.register(async (r) => sftpAuditRoutes(r, container.sftpAuditService), { prefix: '/sftp' })
       await api.register(async (r) => snippetRoutes(r,       container.snippetController),       { prefix: '/snippets' })
       await api.register(async (r) => snippetGroupRoutes(r,  container.snippetGroupController),  { prefix: '/snippet-groups' })
-      await api.register(async (r) => tunnelRoutes(r,        container.tunnelController),        { prefix: '/tunnels' })
+      await api.register((r) => Promise.resolve(tunnelRoutes(r,        container.tunnelController)),        { prefix: '/tunnels' })
       await api.register(async (r) => agentRoutes(r,         container.agentController),         { prefix: '/agents' })
       await api.register(async (r) => portForwardingRoutes(r, container.portForwardingController), { prefix: '/forwardings' })
       await api.register(async (r) => webAccessRoutes(r, container.webAccessController), { prefix: '/web-access' })
@@ -518,6 +528,7 @@ async function buildApiApp(): Promise<FastifyInstance<RawServerDefault, Incoming
       const trialRuntime = createTrialRuntime()
       api.addHook('onClose', () => { trialRuntime.stop(); return Promise.resolve() })
       api.addHook('onClose', () => container.closeVaultDatabase())
+      api.addHook('onClose', () => { container.userDeviceService.stopRetention(); return Promise.resolve() })
       await trialRoutes(api, trialRuntime.service, trialRuntime.limiter, trialRuntime.writeLimiter)
       await api.register(async (r) => tenantRoutes(r, container.tenantController), { prefix: '/platform/tenants' })
       await api.register(async (r) => platformAdminRoutes(r, container.platformAdminController), { prefix: '/platform/superadmins' })
@@ -547,6 +558,7 @@ async function buildApiApp(): Promise<FastifyInstance<RawServerDefault, Incoming
 
   // ── Webhook dispatcher ───────────────────────────────────────────────────────
   container.webhookDispatcher.start()
+  container.userDeviceService.startRetention()
 
   // ── Google Directory Sync periódico ──────────────────────────────────────────
   startGoogleDirectorySync()
@@ -617,7 +629,7 @@ async function buildGatewayApp(): Promise<FastifyInstance<RawServerDefault, Inco
   }, (request, reply) => container.hostController.testConnection(request, reply))
 
   await app.register(
-    async (api) => tunnelRoutes(api, container.tunnelController),
+    (api) => Promise.resolve(tunnelRoutes(api, container.tunnelController)),
     { prefix: '/api/v1/tunnels' },
   )
 
@@ -762,6 +774,11 @@ async function redisAvailable(redis: Redis): Promise<boolean> {
 async function bootstrap(): Promise<void> {
   const port = env.APP_MODE === 'api' ? env.APP_PORT_API : env.APP_PORT_GATEWAY
   const app  = env.APP_MODE === 'api' ? await buildApiApp() : await buildGatewayApp()
+  // Reconnection creates a new transport generation; old TCP streams are never reattached.
+  const sftpTransportMonitor = setInterval(() => {
+    void container.sftpAgentBus.start().catch(() => { /* Agent REST fails closed until transport recovers. */ })
+  }, 5000)
+  sftpTransportMonitor.unref()
 
   app.setErrorHandler((error, _request, reply) => {
     if (error instanceof AppError) {
@@ -777,6 +794,8 @@ async function bootstrap(): Promise<void> {
   const shutdown = async (): Promise<void> => {
     if (shuttingDown) return
     shuttingDown = true
+    clearInterval(sftpTransportMonitor)
+    container.sftpAgentBus.stop()
     const deadline = setTimeout(() => { logger.error('Deadline global de shutdown excedido; tarefas duráveis serão recuperadas'); process.exit(1) }, (env.APP_MODE === 'gateway' ? env.GATEWAY_DRAIN_TIMEOUT_SECONDS * 1000 : 0) + 60_000)
     try {
     logger.info('Encerrando servidor...')
@@ -819,6 +838,7 @@ async function bootstrap(): Promise<void> {
 
   try {
     await redis.connect()
+    await container.sftpAgentBus.start().catch((err) => logger.warn({ err }, 'Transporte SFTP por agente indisponível'))
     await container.tunnelRuntimeRegistry.start()
     await app.listen({ port, host: '0.0.0.0' })
     if (env.APP_MODE === 'gateway') {

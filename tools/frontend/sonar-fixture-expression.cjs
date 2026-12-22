@@ -54,6 +54,8 @@ function parseFixtureExpression(source) {
       consume(')')
       return key
     }
+    // Bind the generated Vue ID consistently without executing component code.
+    if (name === 'selectId') return 'fixture-selectId'
     if (name === 'option') {
       consume('.')
       if (identifier() !== 'label') fail()

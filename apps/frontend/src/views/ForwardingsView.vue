@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { matchesForwarding, tunnelEndpoint } from '@/services/tunnel-display'
+import { useTunnelTarget } from '@/composables/useTunnelTarget'
+import TunnelDeleteDialog from '@/components/TunnelDeleteDialog.vue'
 import { useTunnelPresence, uniqueTunnels } from '@/composables/useTunnelPresence'
 import { ref, computed, onMounted, watch, onBeforeUnmount } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
@@ -12,11 +15,11 @@ import {
   type PortForwardingWithHost,
   type CreatePortForwardingDto,
 } from '@/services/portForwarding.service'
-import { agentService, type AgentInfo } from '@/services/agent.service'
+import TunnelLocalPublish from '@/components/TunnelLocalPublish.vue'
 import { hostService } from '@/services/host.service'
 import { webAccessService } from '@/services/webAccess.service'
 import { featuresService } from '@/services/features.service'
-import { tunnelService, type TunnelInfo, type TunnelTargetTestResult } from '@/services/tunnel.service'
+import { tunnelService, type TunnelInfo } from '@/services/tunnel.service'
 import { useAuthStore } from '@/stores/auth'
 import type { HostPublic } from '@nodeaccess/shared'
 
@@ -27,35 +30,8 @@ const router     = useRouter()
 const route      = useRoute()
 const auth       = useAuthStore()
 
-const localPublishTunnel = ref<TunnelInfo | null>(null)
-const personalAgents = ref<AgentInfo[]>([])
-const localAgentId = ref<number | null>(null)
-const localAgentPort = ref(13306)
-const publishingLocal = ref(false)
-const loadingPersonalAgents = ref(false)
-const localPublishError = ref('')
-async function openLocalPublish(tunnel: TunnelInfo): Promise<void> {
-  localPublishTunnel.value = tunnel; localAgentPort.value = tunnel.requestedLocalPort
-  localPublishError.value = ''; personalAgents.value = []; localAgentId.value = null
-  loadingPersonalAgents.value = true
-  try {
-    const { data } = await agentService.list({ fresh: true })
-    personalAgents.value = data.filter(agent => agent.agentMode === 'USER_BOUND' && agent.online && (!auth.isAdmin || agent.owner?.id === auth.user?.id))
-    if (personalAgents.value.length === 1) localAgentId.value = personalAgents.value[0].id
-  } catch { localPublishError.value = 'Não foi possível carregar seus agentes. Feche e tente novamente.' }
-  finally { loadingPersonalAgents.value = false }
-}
-async function copyAgentEndpoint(endpoint: string): Promise<void> { try { await navigator.clipboard.writeText(endpoint); message.success('Endereço copiado') } catch { message.error('Não foi possível copiar o endereço') } }
-async function publishLocal(): Promise<void> {
-  if (!localPublishTunnel.value || !localAgentId.value || publishingLocal.value || !Number.isInteger(localAgentPort.value) || localAgentPort.value < 1024 || localAgentPort.value > 65535) return
-  publishingLocal.value = true; localPublishError.value = ''
-  try {
-    const { data } = await tunnelService.publishLocal(localPublishTunnel.value.id, localAgentId.value, Number(localAgentPort.value))
-    activeTunnels.value = activeTunnels.value.map(tunnel => tunnel.id === data.id ? data : tunnel)
-    localPublishTunnel.value = null
-    message.success(`Disponível na sua máquina: 127.0.0.1:${data.localAgent?.port}`)
-  } catch (error) { localPublishError.value = (error as { response?: { data?: { message?: string } } }).response?.data?.message ?? 'Não foi possível publicar a porta. Verifique o agente e tente novamente.' }
-  finally { publishingLocal.value = false }
+function updatePublication(updated: TunnelInfo): void {
+  activeTunnels.value = activeTunnels.value.map(tunnel => tunnel.id === updated.id ? updated : tunnel)
 }
 
 // ── State ─────────────────────────────────────────────────────────────────────
@@ -81,13 +57,11 @@ const modalHostId = ref(0)
 const modalHostName = ref('')
 const editId      = ref<number | null>(null)
 const saving      = ref(false)
-const testingTarget = ref(false)
 const openingTunnelId = ref<number | null>(null)
-const closingTunnelId = ref<number | null>(null)
+const closingTunnelId = ref<string | null>(null)
 const showAdvancedOptions = ref(false)
 const selectedTemplate = ref('custom')
 const adjustedLocalPortFrom = ref<number | null>(null)
-const targetTestResult = ref<TunnelTargetTestResult | null>(null)
 const form        = ref<CreatePortForwardingDto & { description: string }>({
   description: '', bindAddress: '127.0.0.1', webEnabled: false, webProtocol: 'http', localPort: 3306, remoteHost: '127.0.0.1', remotePort: 3306, autoStart: false,
 })
@@ -130,6 +104,7 @@ const selectedTemplateLabel = computed(() =>
 )
 
 function tunnelRouteLabel(method: TunnelInfo['connectionMethod']  ): string {
+  if (method === 'bastion') return 'Bastion'
   if (method === 'user_agent') return t('tunnels.routes.userAgent')
   if (method === 'tenant_agent') return t('tunnels.routes.tenantAgent')
   if (method === 'private_access_connector') return t('tunnels.routes.privateAccess')
@@ -137,8 +112,9 @@ function tunnelRouteLabel(method: TunnelInfo['connectionMethod']  ): string {
 }
 
 function hostRouteLabel(mode?: PortForwardingWithHost['hostConnectionMode']): string {
+  if (mode === 'AUTO') return t('tunnelFlow.auto')
   if (mode === 'AGENT_USER') return t('tunnels.routes.userAgent')
-  if (mode === 'AGENT' || mode === 'AGENT_TENANT_FALLBACK') return t('tunnels.routes.tenantAgent')
+  if (mode === 'AGENT' || mode === 'AGENT_TENANT_FALLBACK') return t('tunnelFlow.agentPolicy')
   if (mode === 'PRIVATE_ACCESS_CONNECTOR') return t('tunnels.routes.privateAccess')
   return t('tunnels.routes.direct')
 }
@@ -149,16 +125,6 @@ function hostRouteBadgeStyle(mode?: PortForwardingWithHost['hostConnectionMode']
   return 'background:rgba(107,114,128,0.18); color:#d1d5db;'
 }
 
-function publicEndpointHost(bindAddress?: TunnelInfo['bindAddress']): string {
-  if (bindAddress === '0.0.0.0' && typeof window !== 'undefined' && window.location.hostname) {
-    return window.location.hostname
-  }
-  return 'localhost'
-}
-
-function tunnelEndpoint(tunnel: TunnelInfo): string {
-  return `${publicEndpointHost(tunnel.bindAddress)}:${tunnel.assignedLocalPort}`
-}
 const localPortConflict = computed(() =>
   isLocalPortInUse(form.value.localPort, form.value.bindAddress ?? '127.0.0.1'),
 )
@@ -247,13 +213,6 @@ watch(() => route.query.hostName, () => {
 watch(() => route.query.createHostId, async () => {
   await maybeOpenCreateFromRoute()
 })
-watch(
-  () => [modalHostId.value, form.value.remoteHost, form.value.remotePort],
-  () => {
-    targetTestResult.value = null
-  },
-)
-
 // ── Grouped by host ───────────────────────────────────────────────────────────
 
 interface HostGroup {
@@ -310,7 +269,6 @@ function openCreate(hostId: number, hostName = ''): void {
   editId.value      = null
   showAdvancedOptions.value = false
   selectedTemplate.value = 'mysql'
-  targetTestResult.value = null
   applyTemplate('mysql')
   showModal.value   = true
 }
@@ -326,7 +284,6 @@ function updateModalHost(hostId: number | null): void {
   modalHostId.value = hostId ?? 0
   const host = hosts.value.find((item) => item.id === modalHostId.value)
   modalHostName.value = host?.name ?? ''
-  targetTestResult.value = null
   applyTemplate(selectedTemplate.value)
 }
 
@@ -373,7 +330,6 @@ function openEdit(fw: PortForwardingWithHost): void {
   showAdvancedOptions.value = fw.bindAddress !== '127.0.0.1'
   selectedTemplate.value = findTemplateKey(fw)
   adjustedLocalPortFrom.value = null
-  targetTestResult.value = null
   form.value        = {
     description: fw.description ?? '',
     bindAddress: fw.bindAddress,
@@ -432,7 +388,6 @@ function applyTemplate(key: string): void {
   const webProtocol = editId.value !== null ? form.value.webProtocol : template.webProtocol
   selectedTemplate.value = template.key
   adjustedLocalPortFrom.value = localPort !== template.localPort ? template.localPort : null
-  targetTestResult.value = null
   form.value = {
     description: t(`forwardingsPage.templates.${template.key}.description`, { host: modalHostName.value || `#${modalHostId.value}` }),
     bindAddress,
@@ -445,29 +400,12 @@ function applyTemplate(key: string): void {
   }
 }
 
-async function testTarget(): Promise<void> {
-  if (testingTarget.value) return
-  if (!canSave.value || testingTarget.value) return
-  testingTarget.value = true
-  targetTestResult.value = null
-  try {
-    const { data } = await tunnelService.testTarget({
-      hostId: modalHostId.value,
-      remoteHost: form.value.remoteHost.trim(),
-      remotePort: form.value.remotePort,
-    })
-    targetTestResult.value = data
-    if (data.success) {
-      message.success(t('forwardingsPage.test.successToast'))
-    } else {
-      message.warning(t('forwardingsPage.test.failedToast'))
-    }
-  } catch (error: unknown) {
-    message.error(getErrorMessage(error, t('forwardingsPage.test.errorToast')))
-  } finally {
-    testingTarget.value = false
-  }
-}
+const { testingTarget, targetTestResult, testTarget } = useTunnelTarget(
+  () => [showModal.value, editId.value, modalHostId.value, form.value.remoteHost, form.value.remotePort],
+  () => ({ ...form.value, hostId: modalHostId.value }),
+  data => data.success ? message.success(t('forwardingsPage.test.successToast')) : message.warning(t('forwardingsPage.test.failedToast')),
+  error => message.error(getErrorMessage(error, t('forwardingsPage.test.errorToast'))),
+)
 
 async function save(): Promise<void> {
   if (saving.value) return
@@ -480,7 +418,7 @@ async function save(): Promise<void> {
       webEnabled: form.value.webEnabled,
       webProtocol: form.value.webProtocol,
       localPort:  form.value.localPort,
-      remoteHost: form.value.remoteHost,
+      remoteHost: form.value.remoteHost.trim(),
       remotePort: form.value.remotePort,
       autoStart:  form.value.autoStart,
     }
@@ -499,16 +437,14 @@ async function save(): Promise<void> {
   }
 }
 
-async function remove(fw: PortForwardingWithHost): Promise<void> {
-  if (!portForwardingLicensed.value || !canManageForwardings.value) return
-  if (!window.confirm(t('forwardingsPage.deleteConfirm', { port: fw.localPort }))) return
-  try {
-    await portForwardingService.remove(fw.hostId, fw.id)
-    await load()
-    message.success(t('tunnels.templateRemoved'))
-  } catch (error: unknown) {
-    message.error(getErrorMessage(error, t('tunnels.templateError')))
-  }
+const deleting = ref<PortForwardingWithHost | null>(null)
+function forgetTunnel(id: string): void {
+  activeTunnels.value = activeTunnels.value.filter(row => row.id !== id)
+}
+function removed(id: number): void {
+  deleting.value = null
+  forwardings.value = forwardings.value.filter(row => row.id !== id)
+  void load()
 }
 
 async function openWebAccess(fw: PortForwardingWithHost): Promise<void> {
@@ -530,14 +466,14 @@ async function openWebAccess(fw: PortForwardingWithHost): Promise<void> {
 }
 
 function activeTunnelFor(fw: PortForwardingWithHost): TunnelInfo | null {
-  return activeTunnels.value.find((tunnel) =>
-    tunnel.hostId === fw.hostId
-    && tunnel.bindAddress === fw.bindAddress
-    && tunnel.requestedLocalPort === fw.localPort
-    && tunnel.remoteHost === fw.remoteHost
-    && tunnel.remotePort === fw.remotePort,
-  ) ?? null
+  return activeTunnels.value.find(tunnel => matchesForwarding(tunnel, fw)) ?? null
 }
+
+const otherActive = computed(() => {
+  const mapped = new Set(forwardings.value.map(fw => activeTunnelFor(fw)?.id))
+  return activeTunnels.value.filter(row => !mapped.has(row.id))
+})
+const editingActive = computed(() => forwardings.value.some(fw => fw.id === editId.value && activeTunnelFor(fw)))
 
 async function openSshTunnel(fw: PortForwardingWithHost): Promise<void> {
   if (!portForwardingLicensed.value || openingTunnelId.value !== null || activeTunnelFor(fw)) return
@@ -547,6 +483,7 @@ async function openSshTunnel(fw: PortForwardingWithHost): Promise<void> {
   try {
     const { data } = await tunnelService.create({
       hostId: fw.hostId,
+      portForwardingId: fw.id,
       bindAddress: fw.bindAddress,
       localPort: fw.localPort,
       remoteHost: fw.remoteHost,
@@ -556,7 +493,7 @@ async function openSshTunnel(fw: PortForwardingWithHost): Promise<void> {
     activeTunnels.value = activeTunnels.value.filter((tunnel) => tunnel.id !== data.id)
     activeTunnels.value.push(data)
     if (data.usedPortFallback) {
-      message.info(t('tunnels.webOpenReadyWithFallback', {
+      message.info(t('tunnelFlow.fallback', {
         assigned: data.assignedLocalPort,
         requested: data.requestedLocalPort,
       }))
@@ -570,12 +507,11 @@ async function openSshTunnel(fw: PortForwardingWithHost): Promise<void> {
   }
 }
 
-async function closeSshTunnel(fw: PortForwardingWithHost): Promise<void> {
-  const tunnel = activeTunnelFor(fw)
+async function closeSshTunnel(tunnel: TunnelInfo | null): Promise<void> {
   if (!tunnel || closingTunnelId.value !== null) return
   loadRequest++
   loading.value = false
-  closingTunnelId.value = fw.id
+  closingTunnelId.value = tunnel.id
   try {
     await tunnelService.close(tunnel.id)
     activeTunnels.value = activeTunnels.value.filter((item) => item.id !== tunnel.id)
@@ -620,67 +556,10 @@ function preview(fw: { bindAddress?: '127.0.0.1' | '0.0.0.0'; localPort: number;
 
 <template>
   <div>
-    <NModal
-      :show="!!localPublishTunnel"
-      preset="card"
-      title="Disponibilizar na minha máquina"
-      style="width: min(480px, calc(100vw - 32px))"
-      @update:show="value => { if (!value && !publishingLocal) localPublishTunnel = null }"
-    >
-      <p class="mb-4">
-        A porta será aberta somente em 127.0.0.1 no agente pessoal selecionado. Fechar o túnel ou desconectar o agente encerra este acesso.
-      </p>
-      <NAlert
-        v-if="localPublishError"
-        type="error"
-        class="mb-3"
-      >
-        {{ localPublishError }}
-      </NAlert>
-      <p
-        v-if="loadingPersonalAgents"
-        role="status"
-      >
-        Consultando agentes pessoais…
-      </p>
-      <NEmpty
-        v-if="!loadingPersonalAgents && !personalAgents.length && !localPublishError"
-        description="Nenhum agente pessoal online. Conecte seu agente e reabra esta janela."
-      />
-      <div>
-        <label for="forwarding-personal-agent">Agente pessoal</label><NSelect
-          v-model:value="localAgentId"
-          filterable
-          :input-props="{ id: 'forwarding-personal-agent', 'aria-label': 'Agente pessoal' }"
-          aria-label="Agente pessoal"
-          :loading="loadingPersonalAgents"
-          :options="personalAgents.map(agent => ({ label: agent.name, value: agent.id }))"
-          :disabled="publishingLocal || loadingPersonalAgents"
-        />
-      </div>
-      <label class="mt-3 block">Porta na minha máquina<input
-        v-model.number="localAgentPort"
-        type="number"
-        min="1024"
-        max="65535"
-        class="na-input w-full p-2"
-        :disabled="publishingLocal"
-      ></label>
-      <NButton
-        class="mt-4"
-        type="primary"
-        :loading="publishingLocal"
-        :disabled="!localAgentId || loadingPersonalAgents || !Number.isInteger(localAgentPort) || localAgentPort < 1024 || localAgentPort > 65535"
-        @click="publishLocal"
-      >
-        Publicar porta local
-      </NButton>
-    </NModal>
-
-    <div class="p-6">
-      <div class="max-w-4xl mx-auto px-6 py-8 space-y-6">
+    <div class="p-3 sm:p-6">
+      <div class="max-w-5xl mx-auto sm:px-6 py-5 space-y-6">
         <!-- ── Header ──────────────────────────────────────────────────────────── -->
-        <div class="flex items-start justify-between gap-4">
+        <div class="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 class="text-xl font-semibold text-white">
               {{ $t('forwardingsPage.title') }}
@@ -775,7 +654,7 @@ function preview(fw: { bindAddress?: '127.0.0.1' | '0.0.0.0'; localPort: number;
                 <div class="font-mono text-xs text-center leading-loose">
                   <span class="text-gray-400">Seu cliente</span>
                   <span class="text-gray-600 mx-2">──→</span>
-                  <span class="text-blue-400">localhost:{{ $t('forwardingsPage.help.examplePort') }}</span>
+                  <span class="text-blue-400">{{ t('tunnelFlow.server') }} 127.0.0.1:{{ $t('forwardingsPage.help.examplePort') }}</span>
                   <span class="text-gray-600 mx-2">──→ SSH tunnel ──→</span>
                   <span class="text-green-400">remoteHost:port</span>
                   <span class="text-gray-600 mx-2">──→</span>
@@ -800,7 +679,7 @@ function preview(fw: { bindAddress?: '127.0.0.1' | '0.0.0.0'; localPort: number;
                     <p class="text-xs font-semibold text-gray-300">
                       {{ ex.title }}
                     </p>
-                    <pre class="text-[11px] text-blue-300 font-mono">localhost:{{ ex.local }} → {{ ex.host }}:{{ ex.remote }}</pre>
+                    <pre class="text-[11px] text-blue-300 font-mono">{{ t('tunnelFlow.server') }} 127.0.0.1:{{ ex.local }} → {{ ex.host }}:{{ ex.remote }}</pre>
                     <p class="text-[11px] text-gray-500 leading-relaxed">
                       {{ ex.desc }}
                     </p>
@@ -818,6 +697,41 @@ function preview(fw: { bindAddress?: '127.0.0.1' | '0.0.0.0'; localPort: number;
             </div>
           </div>
         </div>
+
+        <section
+          v-if="portForwardingLicensed && otherActive.length"
+          class="space-y-2"
+        >
+          <h2 class="font-semibold">
+            {{ t('tunnels.otherActive') }}
+          </h2>
+          <div
+            v-for="row in otherActive"
+            :key="row.id"
+            data-active-tunnel
+            class="flex flex-wrap items-center gap-3 rounded border border-gray-700 p-3 text-xs"
+          >
+            <span class="break-all">{{ row.hostName }} · {{ row.remoteHost }}:{{ row.remotePort }} · {{ tunnelRouteLabel(row.connectionMethod) }}</span>
+            <button
+              type="button"
+              class="text-blue-300"
+              @click="copyLocalEndpoint(row)"
+            >
+              {{ t('tunnelFlow.server') }} {{ tunnelEndpoint(row) }}
+            </button>
+            <TunnelLocalPublish
+              :tunnel="row"
+              @updated="updatePublication"
+            />
+            <NButton
+              size="small"
+              :loading="closingTunnelId === row.id"
+              @click="closeSshTunnel(row)"
+            >
+              {{ t('forwardingsPage.closeLocal') }}
+            </NButton>
+          </div>
+        </section>
 
         <!-- ── Busca ───────────────────────────────────────────────────────────── -->
         <NInput
@@ -865,8 +779,8 @@ function preview(fw: { bindAddress?: '127.0.0.1' | '0.0.0.0'; localPort: number;
             class="rounded-xl border border-gray-800 bg-[#111113] overflow-hidden"
           >
             <!-- Cabeçalho do host -->
-            <div class="flex items-center justify-between px-4 py-3 border-b border-gray-800">
-              <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-gray-800">
+              <div class="flex flex-wrap items-center gap-2">
                 <span class="text-sm font-semibold text-white">{{ group.hostName }}</span>
                 <span class="text-xs text-gray-500 font-mono">{{ group.hostIp }}</span>
                 <span
@@ -878,7 +792,7 @@ function preview(fw: { bindAddress?: '127.0.0.1' | '0.0.0.0'; localPort: number;
                   style="background:rgba(99,102,241,0.15); color:#818cf8;"
                 >{{ group.items.length }} {{ group.items.length === 1 ? $t('forwardingsPage.tunnel') : $t('forwardingsPage.tunnels') }}</span>
               </div>
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-2">
                 <NButton
                   size="small"
                   ghost
@@ -901,7 +815,7 @@ function preview(fw: { bindAddress?: '127.0.0.1' | '0.0.0.0'; localPort: number;
               <div
                 v-for="fw in group.items"
                 :key="fw.id"
-                class="flex items-center gap-3 px-4 py-3 group hover:bg-[#16161a] transition-colors"
+                class="flex flex-wrap items-center gap-3 px-4 py-3 group hover:bg-[#16161a] transition-colors"
               >
                 <!-- Toggle auto-start -->
                 <NSwitch
@@ -914,8 +828,8 @@ function preview(fw: { bindAddress?: '127.0.0.1' | '0.0.0.0'; localPort: number;
                 />
 
                 <!-- Preview + descrição -->
-                <div class="flex-1 min-w-0">
-                  <p class="text-[12px] font-mono text-blue-300 truncate">
+                <div class="flex-1 min-w-0 basis-48">
+                  <p class="text-[12px] font-mono text-blue-300 break-all">
                     {{ preview(fw) }}
                   </p>
                   <p
@@ -935,7 +849,7 @@ function preview(fw: { bindAddress?: '127.0.0.1' | '0.0.0.0'; localPort: number;
                 <button
                   v-if="activeTunnelFor(fw)"
                   type="button"
-                  class="text-[10px] px-1.5 py-0.5 rounded shrink-0"
+                  class="text-xs px-1.5 py-0.5 rounded max-w-full"
                   style="background:rgba(34,197,94,0.16); color:#86efac;"
                   :title="activeTunnelFor(fw)?.usedPortFallback
                     ? $t('tunnels.activePortHintWithFallback', {
@@ -945,11 +859,8 @@ function preview(fw: { bindAddress?: '127.0.0.1' | '0.0.0.0'; localPort: number;
                     : $t('tunnels.activePortHint', { port: activeTunnelFor(fw)?.assignedLocalPort })"
                   @click="copyLocalEndpointFor(fw)"
                 >
-                  {{
-                    activeTunnelFor(fw)?.usedPortFallback
-                      ? $t('tunnels.activePortBadgeWithFallback', { assigned: activeTunnelFor(fw)?.assignedLocalPort })
-                      : $t('tunnels.activePortBadge', { port: activeTunnelFor(fw)?.assignedLocalPort })
-                  }}
+                  {{ t('tunnelFlow.server') }} {{ tunnelEndpoint(activeTunnelFor(fw)!) }}
+                  · {{ tunnelRouteLabel(activeTunnelFor(fw)!.connectionMethod) }}
                 </button>
                 <span
                   class="text-[10px] px-1.5 py-0.5 rounded shrink-0"
@@ -983,28 +894,20 @@ function preview(fw: { bindAddress?: '127.0.0.1' | '0.0.0.0'; localPort: number;
                   secondary
                   type="error"
                   class="shrink-0"
-                  :loading="closingTunnelId === fw.id"
-                  @click="closeSshTunnel(fw)"
+                  :loading="closingTunnelId === activeTunnelFor(fw)?.id"
+                  @click="closeSshTunnel(activeTunnelFor(fw))"
                 >
                   {{ $t('forwardingsPage.closeLocal') }}
                 </NButton>
 
-                <NButton
-                  v-if="activeTunnelFor(fw) && !activeTunnelFor(fw)?.localAgent"
-                  size="small"
-                  @click="openLocalPublish(activeTunnelFor(fw)!)"
-                >
-                  Disponibilizar na minha máquina
-                </NButton>
-                <NButton
-                  v-if="activeTunnelFor(fw)?.localAgent"
-                  size="small"
-                  @click="copyAgentEndpoint(`127.0.0.1:${activeTunnelFor(fw)?.localAgent?.port}`)"
-                >
-                  Minha máquina: 127.0.0.1:{{ activeTunnelFor(fw)?.localAgent?.port }}
-                </NButton>
-                <!-- Ações (visíveis no hover) -->
-                <div class="flex items-center gap-1.5 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                <TunnelLocalPublish
+                  v-if="activeTunnelFor(fw)"
+                  :key="activeTunnelFor(fw)!.id"
+                  :tunnel="activeTunnelFor(fw)!"
+                  @updated="updatePublication"
+                />
+                <!-- Ações -->
+                <div class="flex items-center gap-1.5 shrink-0">
                   <NButton
                     v-if="canManageForwardings"
                     size="small"
@@ -1019,7 +922,7 @@ function preview(fw: { bindAddress?: '127.0.0.1' | '0.0.0.0'; localPort: number;
                     size="small"
                     text
                     style="color:#ef4444;"
-                    @click="remove(fw)"
+                    @click="deleting = fw"
                   >
                     {{ $t('common.delete') }}
                   </NButton>
@@ -1031,6 +934,14 @@ function preview(fw: { bindAddress?: '127.0.0.1' | '0.0.0.0'; localPort: number;
       </div>
     </div>
 
+    <TunnelDeleteDialog
+      v-if="deleting"
+      :saved="deleting"
+      :tunnels="activeTunnels"
+      @cancel="deleting = null"
+      @removed="removed"
+      @closed="forgetTunnel"
+    />
     <!-- ── Modal criar / editar ──────────────────────────────────────────────────── -->
     <NModal
       v-if="portForwardingLicensed"
@@ -1040,6 +951,12 @@ function preview(fw: { bindAddress?: '127.0.0.1' | '0.0.0.0'; localPort: number;
       :title="editId !== null ? $t('forwardingsPage.editTitle') : $t('forwardingsPage.createTitle')"
     >
       <div class="space-y-4">
+        <NAlert
+          v-if="editingActive"
+          type="warning"
+        >
+          {{ t('tunnelFlow.editActive') }}
+        </NAlert>
         <div
           v-if="editId !== null"
           class="rounded border border-gray-800 bg-[#111113] px-3 py-2 text-xs"

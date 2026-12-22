@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { matchesForwarding, tunnelEndpoint } from '@/services/tunnel-display'
+import { useTunnelTarget } from '@/composables/useTunnelTarget'
+import TunnelDeleteDialog from '@/components/TunnelDeleteDialog.vue'
 import { useTunnelPresence, uniqueTunnels } from '@/composables/useTunnelPresence'
 import { computed, ref, watch, onBeforeUnmount } from 'vue'
 import { NAlert, NButton, NEmpty, NSpin, NTooltip, NSwitch, NInput, NInputNumber, useMessage } from 'naive-ui'
@@ -7,7 +10,7 @@ import { portForwardingService, type PortForwarding, type CreatePortForwardingDt
 import { tunnelService } from '@/services/tunnel.service'
 import { webAccessService } from '@/services/webAccess.service'
 import type { ActiveTunnel } from '@/composables/useTerminal'
-import type { TunnelTargetTestResult } from '@/services/tunnel.service'
+import TunnelLocalPublish from '@/components/TunnelLocalPublish.vue'
 
 type TunnelStartupError = { portForwardingId: number; bindAddress?: '127.0.0.1' | '0.0.0.0'; localPort: number; code: string; message: string }
 
@@ -41,8 +44,6 @@ const showForm   = ref(false)
 const saving     = ref(false)
 const showAdvancedOptions = ref(false)
 const editingTemplateId = ref<number | null>(null)
-const testingTarget = ref(false)
-const targetTestResult = ref<TunnelTargetTestResult | null>(null)
 const openingTemplateId = ref<number | null>(null)
 const closingTunnelId = ref<string | null>(null)
 
@@ -78,6 +79,7 @@ function errorBadge(code: string): { label: string; style: string; } {
 }
 
 function routeLabel(method: ActiveTunnel['connectionMethod']  ): string {
+  if (method === 'bastion') return 'Bastion'
   if (method === 'user_agent') return t('tunnels.routes.userAgent')
   if (method === 'tenant_agent') return t('tunnels.routes.tenantAgent')
   if (method === 'private_access_connector') return t('tunnels.routes.privateAccess')
@@ -90,19 +92,8 @@ function routeBadgeStyle(method: ActiveTunnel['connectionMethod']  ): string {
   return 'background:rgba(107,114,128,0.18); color:#d1d5db;'
 }
 
-function publicEndpointHost(bindAddress?: '127.0.0.1' | '0.0.0.0'): string {
-  if (bindAddress === '0.0.0.0' && typeof window !== 'undefined' && window.location.hostname) {
-    return window.location.hostname
-  }
-  return 'localhost'
-}
-
-function tunnelEndpoint(tunnel: ActiveTunnel): string {
-  return `${publicEndpointHost(tunnel.bindAddress)}:${tunnel.assignedLocalPort}`
-}
-
 function errorEndpoint(error: TunnelStartupError): string {
-  return `${publicEndpointHost(error.bindAddress)}:${error.localPort}`
+  return `${error.bindAddress ?? '127.0.0.1'}:${error.localPort}`
 }
 
 function activeTunnelStatusLabel(tunnel: ActiveTunnel): string {
@@ -139,10 +130,7 @@ const templateById = computed(() => new Map(templates.value.map((template) => [t
 const activeTunnelByTemplateId = computed(() => {
   const entries = new Map<number, ActiveTunnel>()
   for (const tunnel of effectiveActiveTunnels.value.tunnels) {
-    const templateId = tunnel.portForwardingId ?? templates.value.find(template =>
-      template.localPort === tunnel.requestedLocalPort && template.remoteHost === tunnel.remoteHost
-      && template.remotePort === tunnel.remotePort && template.bindAddress === tunnel.bindAddress,
-    )?.id
+    const templateId = templates.value.find(template => matchesForwarding(tunnel, template))?.id
     if (templateId !== undefined) entries.set(templateId, tunnel)
   }
   return entries
@@ -256,32 +244,15 @@ function closeTemplateForm(): void {
   showForm.value = false
   showAdvancedOptions.value = false
   editingTemplateId.value = null
-  targetTestResult.value = null
   form.value = Object.assign(emptyForm(), { description: '' })
 }
 
-async function testTarget(): Promise<void> {
-  if (testingTarget.value) return
-  const generation = hostGeneration
-  if (!props.hostId || !form.value.remoteHost || !form.value.remotePort) return
-  testingTarget.value = true
-  targetTestResult.value = null
-  try {
-    const { data } = await tunnelService.testTarget({
-      hostId: props.hostId,
-      remoteHost: form.value.remoteHost,
-      remotePort: form.value.remotePort,
-    })
-    if (generation !== hostGeneration) return
-    targetTestResult.value = data
-    if (data.success) message.success(data.message)
-    else message.warning(data.message)
-  } catch (error: unknown) {
-    message.error(getErrorMessage(error, t('tunnels.testError')))
-  } finally {
-    testingTarget.value = false
-  }
-}
+const { testingTarget, targetTestResult, testTarget } = useTunnelTarget(
+  () => [showForm.value, editingTemplateId.value, props.hostId, form.value.remoteHost, form.value.remotePort],
+  () => ({ ...form.value, hostId: props.hostId }),
+  data => data.success ? message.success(data.message) : message.warning(data.message),
+  error => message.error(getErrorMessage(error, t('tunnels.testError'))),
+)
 
 const updatingAutoStart = ref<Set<number>>(new Set())
 async function toggleAutoStart(tpl: PortForwarding, next: boolean): Promise<void> {
@@ -297,15 +268,20 @@ async function toggleAutoStart(tpl: PortForwarding, next: boolean): Promise<void
   }
 }
 
-async function removeTemplate(tpl: PortForwarding): Promise<void> {
-  if (!props.hostId) return
-  try {
-    await portForwardingService.remove(props.hostId, tpl.id)
-    templates.value = templates.value.filter(t => t.id !== tpl.id)
-    message.success(t('tunnels.templateRemoved'))
-  } catch (error: unknown) {
-    message.error(getErrorMessage(error, t('common.error')))
-  }
+const deleting = ref<PortForwarding | null>(null)
+watch(() => props.hostId, () => { deleting.value = null })
+function removed(id: number): void {
+  deleting.value = null
+  templates.value = templates.value.filter(row => row.id !== id)
+}
+function forgetTunnel(id: string): void {
+  liveActiveTunnels.value = effectiveActiveTunnels.value.tunnels.filter(row => row.id !== id)
+  publishActiveTunnels()
+}
+function updatePublication(updated: ActiveTunnel): void {
+  if (updated.hostId !== props.hostId) return
+  liveActiveTunnels.value = effectiveActiveTunnels.value.tunnels.map(row => row.id === updated.id ? updated : row)
+  publishActiveTunnels()
 }
 
 // ── Active tunnels ────────────────────────────────────────────────────────────
@@ -318,6 +294,7 @@ async function openTunnelFromTemplate(tpl: PortForwarding): Promise<void> {
     const { data } = await tunnelService.create({
       hostId: props.hostId,
       bindAddress: tpl.bindAddress,
+      portForwardingId: tpl.id,
       localPort: tpl.localPort,
       remoteHost: tpl.remoteHost,
       remotePort: tpl.remotePort,
@@ -330,7 +307,7 @@ async function openTunnelFromTemplate(tpl: PortForwarding): Promise<void> {
     ]
     publishActiveTunnels()
     if (data.usedPortFallback) {
-      message.info(t('tunnels.webOpenReadyWithFallback', {
+      message.info(t('tunnelFlow.fallback', {
         assigned: data.assignedLocalPort,
         requested: data.requestedLocalPort,
       }))
@@ -398,6 +375,14 @@ async function copyTunnelEndpoint(tunnel: ActiveTunnel): Promise<void> {
 
 <template>
   <div class="flex flex-col h-full bg-[#18181c] border-l border-gray-800">
+    <TunnelDeleteDialog
+      v-if="deleting"
+      :saved="deleting"
+      :tunnels="effectiveActiveTunnels.tunnels"
+      @cancel="deleting = null"
+      @removed="removed"
+      @closed="forgetTunnel"
+    />
     <!-- Header -->
     <div
       class="flex items-center gap-2 px-3 py-2 border-b border-gray-800 shrink-0"
@@ -434,6 +419,12 @@ async function copyTunnelEndpoint(tunnel: ActiveTunnel): Promise<void> {
       v-if="showForm"
       class="p-3 border-b border-gray-800 shrink-0 bg-[#111113] space-y-2"
     >
+      <NAlert
+        v-if="editingTemplateId && activeTunnelForTemplate(editingTemplateId)"
+        type="warning"
+      >
+        {{ t('tunnelFlow.editActive') }}
+      </NAlert>
       <p class="text-xs font-semibold text-gray-200">
         {{ editingTemplateId !== null ? $t('common.edit') : $t('tunnels.formTitle') }}
       </p>
@@ -625,7 +616,7 @@ async function copyTunnelEndpoint(tunnel: ActiveTunnel): Promise<void> {
         <div
           v-for="tun in untemplatedActiveTunnels"
           :key="tun.id"
-          class="px-3 py-2 hover:bg-[#1e1e22] group flex items-start gap-2 transition-colors"
+          class="px-3 py-2 hover:bg-[#1e1e22] group flex flex-wrap items-start gap-2 transition-colors"
         >
           <span class="w-2 h-2 rounded-full bg-green-400 shrink-0 mt-1" />
           <div class="flex-1 min-w-0">
@@ -672,7 +663,7 @@ async function copyTunnelEndpoint(tunnel: ActiveTunnel): Promise<void> {
               <NButton
                 size="tiny"
                 text
-                class="opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
+                class=" shrink-0"
                 style="color:#60a5fa;"
                 @click="copyTunnelEndpoint(tun)"
               >
@@ -690,6 +681,10 @@ async function copyTunnelEndpoint(tunnel: ActiveTunnel): Promise<void> {
           >
             {{ $t('tunnels.stop') }}
           </NButton>
+          <TunnelLocalPublish
+            :tunnel="tun"
+            @updated="updatePublication"
+          />
         </div>
 
         <div
@@ -867,7 +862,6 @@ async function copyTunnelEndpoint(tunnel: ActiveTunnel): Promise<void> {
               <NButton
                 size="tiny"
                 text
-                class="opacity-0 group-hover:opacity-100 transition-opacity"
                 style="color:#9ca3af;"
                 @click="openEditTemplate(tpl)"
               >
@@ -892,14 +886,20 @@ async function copyTunnelEndpoint(tunnel: ActiveTunnel): Promise<void> {
               <NButton
                 size="tiny"
                 text
-                class="opacity-0 group-hover:opacity-100 transition-opacity"
                 style="color:#6b7280;"
-                @click="removeTemplate(tpl)"
+                :aria-label="t('common.delete')"
+                @click="deleting = tpl"
               >
                 ✕
               </NButton>
             </div>
           </div>
+          <TunnelLocalPublish
+            v-if="activeTunnelForTemplate(tpl.id)"
+            :key="activeTunnelForTemplate(tpl.id)!.id"
+            :tunnel="activeTunnelForTemplate(tpl.id)!"
+            @updated="updatePublication"
+          />
         </div>
       </div>
     </div>

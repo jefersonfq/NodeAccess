@@ -9,6 +9,7 @@ import {
 } from 'naive-ui'
 import type { IntegrationPublic, GoogleConfigPublic, LdapConfigPublic, LdapTestResult, UpsertLdapDto, JiraConfigPublic, OpenAiConfigPublic, LocalAiConfigPublic, LocalAiKnowledgeDocument } from '@nodeaccess/shared'
 import CollapsibleSection from '@/components/CollapsibleSection.vue'
+import IntegrationPanel from '@/components/integrations/IntegrationPanel.vue'
 import RadiusIntegrationCard from '@/components/integrations/RadiusIntegrationCard.vue'
 import OidcIntegrationCard from '@/components/integrations/OidcIntegrationCard.vue'
 import NetworkAccessCard from '@/components/integrations/NetworkAccessCard.vue'
@@ -988,73 +989,74 @@ const localAiUseCases: IntegrationGuideItem[] = [
       </NText>
     </div>
 
-    <NCard
-      :bordered="false"
-      class="mb-4"
-      style="background: var(--na-surface-raised);"
+    <IntegrationPanel
+      panel-id="network-access"
+      name="Equipamentos de rede e TACACS+"
       data-testid="network-access-integration"
     >
-      <div class="flex items-start gap-4">
-        <div
-          class="w-12 h-12 rounded-xl flex items-center justify-center shrink-0"
-          style="background: var(--na-surface-soft);"
-          aria-hidden="true"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            class="w-7 h-7"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
+      <template #header>
+        <div class="flex items-start gap-4">
+          <div
+            class="w-12 h-12 rounded-xl flex items-center justify-center shrink-0"
+            style="background: var(--na-surface-soft);"
+            aria-hidden="true"
           >
-            <rect
-              x="8"
-              y="2"
-              width="8"
-              height="6"
-              rx="1"
-            /><path d="M12 8v5M4 16v-3h16v3" />
-            <rect
-              x="1"
-              y="16"
-              width="6"
-              height="6"
-              rx="1"
-            /><rect
-              x="9"
-              y="16"
-              width="6"
-              height="6"
-              rx="1"
-            /><rect
-              x="17"
-              y="16"
-              width="6"
-              height="6"
-              rx="1"
-            />
-          </svg>
-        </div>
-        <div class="min-w-0">
-          <div class="flex flex-wrap items-center gap-2">
-            <h2 class="font-semibold text-white">
-              Equipamentos de rede e TACACS+ sobre TLS
-            </h2>
-            <NTag
-              size="small"
-              type="warning"
+            <svg
+              viewBox="0 0 24 24"
+              class="w-7 h-7"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
             >
-              Piloto
-            </NTag>
+              <rect
+                x="8"
+                y="2"
+                width="8"
+                height="6"
+                rx="1"
+              /><path d="M12 8v5M4 16v-3h16v3" />
+              <rect
+                x="1"
+                y="16"
+                width="6"
+                height="6"
+                rx="1"
+              /><rect
+                x="9"
+                y="16"
+                width="6"
+                height="6"
+                rx="1"
+              /><rect
+                x="17"
+                y="16"
+                width="6"
+                height="6"
+                rx="1"
+              />
+            </svg>
           </div>
-          <NText
-            depth="3"
-            class="text-xs"
-          >
-            Centralize identidades AAA e permissões de comandos. Serviço próprio exclusivo com TLS 1.3 e certificados mútuos; TACACS+ legado não suportado.
-          </NText>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="font-semibold text-white">
+                Equipamentos de rede e TACACS+ sobre TLS
+              </h2>
+              <NTag
+                size="small"
+                type="warning"
+              >
+                Piloto
+              </NTag>
+            </div>
+            <NText
+              depth="3"
+              class="text-xs"
+            >
+              Centralize identidades AAA e permissões de comandos. Serviço próprio exclusivo com TLS 1.3 e certificados mútuos; TACACS+ legado não suportado.
+            </NText>
+          </div>
         </div>
-      </div>
+      </template>
       <NDivider style="margin: 16px 0;" />
       <CollapsibleSection
         title="Configuração"
@@ -1104,79 +1106,80 @@ const localAiUseCases: IntegrationGuideItem[] = [
           </div>
         </div>
       </CollapsibleSection>
-    </NCard>
+    </IntegrationPanel>
 
     <NSpin :show="loading">
       <!-- ── 1Password ────────────────────────────────────────────────────── -->
-      <NCard
-        :bordered="false"
-        style="background: var(--na-surface-raised);"
-        class="mb-4"
+      <IntegrationPanel
+        panel-id="onepassword"
+        name="1Password"
       >
-        <div class="flex items-start justify-between gap-4">
-          <!-- Logo + Info -->
-          <div class="flex items-center gap-4">
-            <div
-              class="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 text-2xl"
-              style="background:#1a3a5c;"
-            >
-              🔐
-            </div>
-            <div>
-              <div class="flex items-center gap-2">
-                <span class="font-semibold text-white">1Password</span>
-                <NTag
-                  v-if="!onePasswordLicensed"
-                  type="error"
-                  size="small"
-                >
-                  {{ $t('admin.integrations.status.unlicensed') }}
-                </NTag>
-                <NTag
-                  v-else-if="opSaved?.hasToken && opSaved?.enabled"
-                  type="success"
-                  size="small"
-                >
-                  {{ $t('admin.integrations.status.active') }}
-                </NTag>
-                <NTag
-                  v-else-if="opSaved?.hasToken && !opSaved?.enabled"
-                  type="warning"
-                  size="small"
-                >
-                  {{ $t('admin.integrations.status.disabled') }}
-                </NTag>
-                <NTag
-                  v-else
-                  size="small"
-                >
-                  {{ $t('admin.integrations.status.notConfigured') }}
-                </NTag>
-              </div>
-              <NText
-                depth="3"
-                class="text-xs"
+        <template #header>
+          <div class="flex items-start justify-between gap-4">
+            <!-- Logo + Info -->
+            <div class="flex items-center gap-4">
+              <div
+                class="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 text-2xl"
+                style="background:#1a3a5c;"
               >
-                {{ $t('admin.integrations.onepassword.description') }}
-              </NText>
+                🔐
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-semibold text-white">1Password</span>
+                  <NTag
+                    v-if="!onePasswordLicensed"
+                    type="error"
+                    size="small"
+                  >
+                    {{ $t('admin.integrations.status.unlicensed') }}
+                  </NTag>
+                  <NTag
+                    v-else-if="opSaved?.hasToken && opSaved?.enabled"
+                    type="success"
+                    size="small"
+                  >
+                    {{ $t('admin.integrations.status.active') }}
+                  </NTag>
+                  <NTag
+                    v-else-if="opSaved?.hasToken && !opSaved?.enabled"
+                    type="warning"
+                    size="small"
+                  >
+                    {{ $t('admin.integrations.status.disabled') }}
+                  </NTag>
+                  <NTag
+                    v-else
+                    size="small"
+                  >
+                    {{ $t('admin.integrations.status.notConfigured') }}
+                  </NTag>
+                </div>
+                <NText
+                  depth="3"
+                  class="text-xs"
+                >
+                  {{ $t('admin.integrations.onepassword.description') }}
+                </NText>
+              </div>
             </div>
-          </div>
 
-          <!-- Toggle habilitado/desabilitado -->
-          <NTooltip
-            trigger="hover"
-            placement="left"
-          >
-            <template #trigger>
-              <NSwitch
-                :value="opEnabled"
-                :disabled="!onePasswordLicensed || !opSaved?.hasToken"
-                @update:value="(v) => { opEnabled = v }"
-              />
-            </template>
-            {{ !onePasswordLicensed ? $t('admin.integrations.tooltips.licenseRequiredProvider') : opSaved?.hasToken ? (opEnabled ? $t('admin.integrations.tooltips.disable') : $t('admin.integrations.tooltips.enable')) : $t('admin.integrations.tooltips.configFirst1p') }}
-          </NTooltip>
-        </div>
+            <!-- Toggle habilitado/desabilitado -->
+            <NTooltip
+              trigger="hover"
+              placement="left"
+            >
+              <template #trigger>
+                <NSwitch
+                  :value="opEnabled"
+                  :disabled="!onePasswordLicensed || !opSaved?.hasToken"
+                  @update:value="(v) => { opEnabled = v }"
+                />
+              </template>
+              {{ !onePasswordLicensed ? $t('admin.integrations.tooltips.licenseRequiredProvider') : opSaved?.hasToken ? (opEnabled ? $t('admin.integrations.tooltips.disable') : $t('admin.integrations.tooltips.enable')) : $t('admin.integrations.tooltips.configFirst1p') }}
+            </NTooltip>
+          </div>
+        </template>
 
         <NDivider style="margin: 16px 0;" />
 
@@ -1455,65 +1458,66 @@ const localAiUseCases: IntegrationGuideItem[] = [
             </div>
           </div>
         </details>
-      </NCard>
+      </IntegrationPanel>
 
       <!-- ── JIRA ───────────────────────────────────────────────────────── -->
-      <NCard
-        :bordered="false"
-        style="background: var(--na-surface-raised);"
-        class="mb-4"
+      <IntegrationPanel
+        panel-id="jira"
+        name="JIRA"
         data-testid="jira-integration-card"
       >
-        <div class="flex items-start justify-between gap-4">
-          <div class="flex items-center gap-4">
-            <div
-              class="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 text-2xl"
-              style="background:#1c2847;"
-            >
-              J
-            </div>
-            <div>
-              <div class="flex items-center gap-2">
-                <span class="font-semibold text-white">JIRA</span>
-                <NTag
-                  v-if="!jiraLicensed"
-                  type="error"
-                  size="small"
-                >
-                  {{ $t('admin.integrations.status.unlicensed') }}
-                </NTag>
-                <NTag
-                  v-else-if="jiraSaved"
-                  :type="readinessTagType(jiraSaved)"
-                  size="small"
-                  data-testid="jira-readiness"
-                >
-                  {{ readinessLabel(jiraSaved) }}
-                </NTag>
-              </div>
-              <NText
-                depth="3"
-                class="text-xs"
+        <template #header>
+          <div class="flex items-start justify-between gap-4">
+            <div class="flex items-center gap-4">
+              <div
+                class="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 text-2xl"
+                style="background:#1c2847;"
               >
-                {{ $t('admin.integrations.jira.description') }}
-              </NText>
+                J
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-semibold text-white">JIRA</span>
+                  <NTag
+                    v-if="!jiraLicensed"
+                    type="error"
+                    size="small"
+                  >
+                    {{ $t('admin.integrations.status.unlicensed') }}
+                  </NTag>
+                  <NTag
+                    v-else-if="jiraSaved"
+                    :type="readinessTagType(jiraSaved)"
+                    size="small"
+                    data-testid="jira-readiness"
+                  >
+                    {{ readinessLabel(jiraSaved) }}
+                  </NTag>
+                </div>
+                <NText
+                  depth="3"
+                  class="text-xs"
+                >
+                  {{ $t('admin.integrations.jira.description') }}
+                </NText>
+              </div>
             </div>
-          </div>
 
-          <NTooltip
-            trigger="hover"
-            placement="left"
-          >
-            <template #trigger>
-              <NSwitch
-                :value="jiraEnabled"
-                :disabled="!jiraLicensed || !jiraHasCredential"
-                @update:value="(v: boolean) => { jiraEnabled = v }"
-              />
-            </template>
-            {{ !jiraLicensed ? $t('admin.integrations.tooltips.licenseRequiredProvider') : jiraHasCredential ? (jiraEnabled ? $t('admin.integrations.tooltips.disable') : $t('admin.integrations.tooltips.enable')) : $t('admin.integrations.tooltips.configFirstJira') }}
-          </NTooltip>
-        </div>
+            <NTooltip
+              trigger="hover"
+              placement="left"
+            >
+              <template #trigger>
+                <NSwitch
+                  :value="jiraEnabled"
+                  :disabled="!jiraLicensed || !jiraHasCredential"
+                  @update:value="(v: boolean) => { jiraEnabled = v }"
+                />
+              </template>
+              {{ !jiraLicensed ? $t('admin.integrations.tooltips.licenseRequiredProvider') : jiraHasCredential ? (jiraEnabled ? $t('admin.integrations.tooltips.disable') : $t('admin.integrations.tooltips.enable')) : $t('admin.integrations.tooltips.configFirstJira') }}
+            </NTooltip>
+          </div>
+        </template>
 
         <NDivider style="margin: 16px 0;" />
 
@@ -2054,7 +2058,7 @@ const localAiUseCases: IntegrationGuideItem[] = [
             </div>
           </div>
         </details>
-      </NCard>
+      </IntegrationPanel>
 
       <OidcIntegrationCard />
       <RadiusIntegrationCard />
@@ -2062,94 +2066,95 @@ const localAiUseCases: IntegrationGuideItem[] = [
 
 
       <!-- ── Google Workspace ───────────────────────────────────────────────── -->
-      <NCard
-        :bordered="false"
-        style="background: var(--na-surface-raised);"
-        class="mb-4"
+      <IntegrationPanel
+        panel-id="google"
+        name="Google Workspace"
       >
-        <div class="flex items-start justify-between gap-4">
-          <div class="flex items-center gap-4">
-            <div
-              class="w-12 h-12 rounded-xl flex items-center justify-center shrink-0"
-              style="background:#1a2a1a;"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                class="w-7 h-7"
-                fill="none"
+        <template #header>
+          <div class="flex items-start justify-between gap-4">
+            <div class="flex items-center gap-4">
+              <div
+                class="w-12 h-12 rounded-xl flex items-center justify-center shrink-0"
+                style="background:#1a2a1a;"
               >
-                <path
-                  d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                  fill="#4285F4"
-                />
-                <path
-                  d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                  fill="#34A853"
-                />
-                <path
-                  d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"
-                  fill="#FBBC05"
-                />
-                <path
-                  d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-                  fill="#EA4335"
-                />
-              </svg>
-            </div>
-            <div>
-              <div class="flex items-center gap-2">
-                <span class="font-semibold text-white">Google Workspace</span>
-                <NTag
-                  v-if="!googleLicensed"
-                  type="error"
-                  size="small"
+                <svg
+                  viewBox="0 0 24 24"
+                  class="w-7 h-7"
+                  fill="none"
                 >
-                  {{ $t('admin.integrations.status.unlicensed') }}
-                </NTag>
-                <NTag
-                  v-else-if="gSaved?.enabled && gSaved?.clientId"
-                  type="warning"
-                  size="small"
-                >
-                  {{ $t('admin.integrations.status.checking') }}
-                </NTag>
-                <NTag
-                  v-else-if="gSaved?.clientId && !gSaved?.enabled"
-                  type="warning"
-                  size="small"
-                >
-                  {{ $t('admin.integrations.status.disabled') }}
-                </NTag>
-                <NTag
-                  v-else
-                  size="small"
-                >
-                  {{ $t('admin.integrations.status.notConfigured') }}
-                </NTag>
+                  <path
+                    d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                    fill="#4285F4"
+                  />
+                  <path
+                    d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                    fill="#34A853"
+                  />
+                  <path
+                    d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"
+                    fill="#FBBC05"
+                  />
+                  <path
+                    d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                    fill="#EA4335"
+                  />
+                </svg>
               </div>
-              <NText
-                depth="3"
-                class="text-xs"
-              >
-                {{ $t('admin.integrations.google.description') }}
-              </NText>
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-semibold text-white">Google Workspace</span>
+                  <NTag
+                    v-if="!googleLicensed"
+                    type="error"
+                    size="small"
+                  >
+                    {{ $t('admin.integrations.status.unlicensed') }}
+                  </NTag>
+                  <NTag
+                    v-else-if="gSaved?.enabled && gSaved?.clientId"
+                    type="warning"
+                    size="small"
+                  >
+                    {{ $t('admin.integrations.status.checking') }}
+                  </NTag>
+                  <NTag
+                    v-else-if="gSaved?.clientId && !gSaved?.enabled"
+                    type="warning"
+                    size="small"
+                  >
+                    {{ $t('admin.integrations.status.disabled') }}
+                  </NTag>
+                  <NTag
+                    v-else
+                    size="small"
+                  >
+                    {{ $t('admin.integrations.status.notConfigured') }}
+                  </NTag>
+                </div>
+                <NText
+                  depth="3"
+                  class="text-xs"
+                >
+                  {{ $t('admin.integrations.google.description') }}
+                </NText>
+              </div>
             </div>
-          </div>
 
-          <NTooltip
-            trigger="hover"
-            placement="left"
-          >
-            <template #trigger>
-              <NSwitch
-                :value="gEnabled"
-                :disabled="!googleLicensed || !gSaved?.clientId"
-                @update:value="(v: boolean) => { gEnabled = v }"
-              />
-            </template>
-            {{ !googleLicensed ? $t('admin.integrations.tooltips.licenseRequiredProvider') : gSaved?.clientId ? (gEnabled ? $t('admin.integrations.tooltips.disable') : $t('admin.integrations.tooltips.enable')) : $t('admin.integrations.tooltips.configFirstGoogle') }}
-          </NTooltip>
-        </div>
+            <NTooltip
+              trigger="hover"
+              placement="left"
+            >
+              <template #trigger>
+                <NSwitch
+                  :value="gEnabled"
+                  :disabled="!googleLicensed || !gSaved?.clientId"
+                  @update:value="(v: boolean) => { gEnabled = v }"
+                />
+              </template>
+              {{ !googleLicensed ? $t('admin.integrations.tooltips.licenseRequiredProvider') : gSaved?.clientId ? (gEnabled ? $t('admin.integrations.tooltips.disable') : $t('admin.integrations.tooltips.enable')) : $t('admin.integrations.tooltips.configFirstGoogle') }}
+            </NTooltip>
+          </div>
+        </template>
 
         <NDivider style="margin: 16px 0;" />
 
@@ -2343,64 +2348,65 @@ const localAiUseCases: IntegrationGuideItem[] = [
             </div>
           </div>
         </CollapsibleSection>
-      </NCard>
+      </IntegrationPanel>
 
       <!-- ── LDAP / Active Directory ───────────────────────────────────────── -->
-      <NCard
-        :bordered="false"
-        style="background: var(--na-surface-raised);"
-        class="mb-4"
+      <IntegrationPanel
+        panel-id="ldap"
+        name="LDAP / Active Directory"
       >
-        <div class="flex items-start justify-between gap-4">
-          <div class="flex items-center gap-4">
-            <div
-              class="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 text-sm font-semibold"
-              style="background:#27303f;color:#dbeafe;"
-            >
-              LDAP
-            </div>
-            <div>
-              <div class="flex items-center gap-2">
-                <span class="font-semibold text-white">LDAP / Active Directory</span>
-                <NTag
-                  v-if="!ldapLicensed"
-                  type="error"
-                  size="small"
-                >
-                  {{ $t('admin.integrations.status.unlicensed') }}
-                </NTag>
-                <NTag
-                  v-else-if="ldapSaved"
-                  :type="readinessTagType(ldapSaved)"
-                  size="small"
-                  data-testid="ldap-readiness"
-                >
-                  {{ readinessLabel(ldapSaved) }}
-                </NTag>
-              </div>
-              <NText
-                depth="3"
-                class="text-xs"
+        <template #header>
+          <div class="flex items-start justify-between gap-4">
+            <div class="flex items-center gap-4">
+              <div
+                class="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 text-sm font-semibold"
+                style="background:#27303f;color:#dbeafe;"
               >
-                {{ $t('admin.integrations.ldap.description') }}
-              </NText>
+                LDAP
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-semibold text-white">LDAP / Active Directory</span>
+                  <NTag
+                    v-if="!ldapLicensed"
+                    type="error"
+                    size="small"
+                  >
+                    {{ $t('admin.integrations.status.unlicensed') }}
+                  </NTag>
+                  <NTag
+                    v-else-if="ldapSaved"
+                    :type="readinessTagType(ldapSaved)"
+                    size="small"
+                    data-testid="ldap-readiness"
+                  >
+                    {{ readinessLabel(ldapSaved) }}
+                  </NTag>
+                </div>
+                <NText
+                  depth="3"
+                  class="text-xs"
+                >
+                  {{ $t('admin.integrations.ldap.description') }}
+                </NText>
+              </div>
             </div>
-          </div>
 
-          <NTooltip
-            trigger="hover"
-            placement="left"
-          >
-            <template #trigger>
-              <NSwitch
-                :value="ldapEnabled"
-                :disabled="!ldapLicensed || !ldapSaved?.url || !ldapSaved?.baseDn"
-                @update:value="(v: boolean) => { ldapEnabled = v }"
-              />
-            </template>
-            {{ !ldapLicensed ? $t('admin.integrations.tooltips.licenseRequiredProvider') : ldapSaved?.url && ldapSaved?.baseDn ? (ldapEnabled ? $t('admin.integrations.tooltips.disable') : $t('admin.integrations.tooltips.enable')) : $t('admin.integrations.tooltips.configFirstLdap') }}
-          </NTooltip>
-        </div>
+            <NTooltip
+              trigger="hover"
+              placement="left"
+            >
+              <template #trigger>
+                <NSwitch
+                  :value="ldapEnabled"
+                  :disabled="!ldapLicensed || !ldapSaved?.url || !ldapSaved?.baseDn"
+                  @update:value="(v: boolean) => { ldapEnabled = v }"
+                />
+              </template>
+              {{ !ldapLicensed ? $t('admin.integrations.tooltips.licenseRequiredProvider') : ldapSaved?.url && ldapSaved?.baseDn ? (ldapEnabled ? $t('admin.integrations.tooltips.disable') : $t('admin.integrations.tooltips.enable')) : $t('admin.integrations.tooltips.configFirstLdap') }}
+            </NTooltip>
+          </div>
+        </template>
 
         <NDivider style="margin: 16px 0;" />
 
@@ -2703,69 +2709,70 @@ const localAiUseCases: IntegrationGuideItem[] = [
             </NAlert>
           </div>
         </CollapsibleSection>
-      </NCard>
+      </IntegrationPanel>
 
       <!-- ── OpenAI / Session Audit AI ───────────────────────────────────── -->
-      <NCard
-        :bordered="false"
-        style="background: var(--na-surface-raised);"
-        class="mb-4"
+      <IntegrationPanel
+        panel-id="openai"
+        name="OpenAI"
       >
-        <div class="flex items-start justify-between gap-4">
-          <div class="flex items-center gap-4">
-            <div
-              class="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 text-2xl"
-              style="background:#17312b;"
-            >
-              AI
-            </div>
-            <div>
-              <div class="flex items-center gap-2">
-                <span class="font-semibold text-white">OpenAI</span>
-                <NTag
-                  v-if="!aiLicensed"
-                  size="small"
-                >
-                  {{ $t('admin.integrations.status.unlicensed') }}
-                </NTag>
-                <NTag
-                  v-else-if="aiSaved"
-                  :type="readinessTagType(aiSaved)"
-                  size="small"
-                  data-testid="openai-readiness"
-                >
-                  {{ readinessLabel(aiSaved) }}
-                </NTag>
-              </div>
-              <NText
-                depth="3"
-                class="text-xs"
+        <template #header>
+          <div class="flex items-start justify-between gap-4">
+            <div class="flex items-center gap-4">
+              <div
+                class="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 text-2xl"
+                style="background:#17312b;"
               >
-                {{ $t('admin.integrations.openai.description') }}
-              </NText>
+                AI
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-semibold text-white">OpenAI</span>
+                  <NTag
+                    v-if="!aiLicensed"
+                    size="small"
+                  >
+                    {{ $t('admin.integrations.status.unlicensed') }}
+                  </NTag>
+                  <NTag
+                    v-else-if="aiSaved"
+                    :type="readinessTagType(aiSaved)"
+                    size="small"
+                    data-testid="openai-readiness"
+                  >
+                    {{ readinessLabel(aiSaved) }}
+                  </NTag>
+                </div>
+                <NText
+                  depth="3"
+                  class="text-xs"
+                >
+                  {{ $t('admin.integrations.openai.description') }}
+                </NText>
+              </div>
             </div>
-          </div>
 
-          <NTooltip
-            trigger="hover"
-            placement="left"
-          >
-            <template #trigger>
-              <NSwitch
-                :value="aiEnabled"
-                :disabled="!aiCanInteract || !aiSaved?.hasApiKey"
-                @update:value="(v: boolean) => { aiEnabled = v }"
-              />
-            </template>
-            {{
-              !aiLicensed
-                ? $t('admin.integrations.tooltips.licenseRequiredOpenAi')
-                : aiSaved?.hasApiKey
-                  ? (aiEnabled ? $t('admin.integrations.tooltips.disable') : $t('admin.integrations.tooltips.enable'))
-                  : $t('admin.integrations.tooltips.configFirstOpenAi')
-            }}
-          </NTooltip>
-        </div>
+            <NTooltip
+              trigger="hover"
+              placement="left"
+            >
+              <template #trigger>
+                <NSwitch
+                  :value="aiEnabled"
+                  :disabled="!aiCanInteract || !aiSaved?.hasApiKey"
+                  @update:value="(v: boolean) => { aiEnabled = v }"
+                />
+              </template>
+              {{
+                !aiLicensed
+                  ? $t('admin.integrations.tooltips.licenseRequiredOpenAi')
+                  : aiSaved?.hasApiKey
+                    ? (aiEnabled ? $t('admin.integrations.tooltips.disable') : $t('admin.integrations.tooltips.enable'))
+                    : $t('admin.integrations.tooltips.configFirstOpenAi')
+              }}
+            </NTooltip>
+          </div>
+        </template>
 
         <NDivider style="margin: 16px 0;" />
 
@@ -2956,70 +2963,71 @@ const localAiUseCases: IntegrationGuideItem[] = [
             </div>
           </div>
         </CollapsibleSection>
-      </NCard>
+      </IntegrationPanel>
 
       <!-- ── Assistente local / Local AI ────────────────────────────────── -->
-      <NCard
-        :bordered="false"
-        style="background: var(--na-surface-raised);"
-        class="mb-4"
+      <IntegrationPanel
+        panel-id="local-ai"
+        :name="$t('admin.integrations.localAi.name')"
       >
-        <div class="flex items-start justify-between gap-4">
-          <div class="flex items-center gap-4">
-            <div
-              class="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 text-2xl"
-              style="background:#1f2d1f;"
-            >
-              🧠
-            </div>
-            <div>
-              <div class="flex items-center gap-2">
-                <span class="font-semibold text-white">{{ $t('admin.integrations.localAi.name') }}</span>
-                <NTag
-                  v-if="!localAiLicensed"
-                  type="error"
-                  size="small"
-                >
-                  {{ $t('admin.integrations.status.unlicensed') }}
-                </NTag>
-                <NTag
-                  v-else-if="localAiSaved"
-                  :type="readinessTagType(localAiSaved)"
-                  size="small"
-                  data-testid="local-ai-readiness"
-                >
-                  {{ readinessLabel(localAiSaved) }}
-                </NTag>
-                <NTag
-                  v-else
-                  size="small"
-                >
-                  {{ $t('admin.integrations.status.notConfigured') }}
-                </NTag>
-              </div>
-              <NText
-                depth="3"
-                class="text-xs"
+        <template #header>
+          <div class="flex items-start justify-between gap-4">
+            <div class="flex items-center gap-4">
+              <div
+                class="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 text-2xl"
+                style="background:#1f2d1f;"
               >
-                {{ $t('admin.integrations.localAi.description') }}
-              </NText>
+                🧠
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-semibold text-white">{{ $t('admin.integrations.localAi.name') }}</span>
+                  <NTag
+                    v-if="!localAiLicensed"
+                    type="error"
+                    size="small"
+                  >
+                    {{ $t('admin.integrations.status.unlicensed') }}
+                  </NTag>
+                  <NTag
+                    v-else-if="localAiSaved"
+                    :type="readinessTagType(localAiSaved)"
+                    size="small"
+                    data-testid="local-ai-readiness"
+                  >
+                    {{ readinessLabel(localAiSaved) }}
+                  </NTag>
+                  <NTag
+                    v-else
+                    size="small"
+                  >
+                    {{ $t('admin.integrations.status.notConfigured') }}
+                  </NTag>
+                </div>
+                <NText
+                  depth="3"
+                  class="text-xs"
+                >
+                  {{ $t('admin.integrations.localAi.description') }}
+                </NText>
+              </div>
             </div>
-          </div>
 
-          <NTooltip
-            trigger="hover"
-            placement="left"
-          >
-            <template #trigger>
-              <NSwitch
-                :value="localAiEnabled"
-                :disabled="!localAiCanInteract"
-                @update:value="(v: boolean) => { localAiEnabled = v }"
-              />
-            </template>
-            {{ !localAiLicensed ? $t('admin.integrations.localAi.tooltips.licenseRequired') : (localAiEnabled ? $t('admin.integrations.tooltips.disable') : $t('admin.integrations.tooltips.enable')) }}
-          </NTooltip>
-        </div>
+            <NTooltip
+              trigger="hover"
+              placement="left"
+            >
+              <template #trigger>
+                <NSwitch
+                  :value="localAiEnabled"
+                  :disabled="!localAiCanInteract"
+                  @update:value="(v: boolean) => { localAiEnabled = v }"
+                />
+              </template>
+              {{ !localAiLicensed ? $t('admin.integrations.localAi.tooltips.licenseRequired') : (localAiEnabled ? $t('admin.integrations.tooltips.disable') : $t('admin.integrations.tooltips.enable')) }}
+            </NTooltip>
+          </div>
+        </template>
 
         <NDivider style="margin: 16px 0;" />
 
@@ -3711,7 +3719,7 @@ const localAiUseCases: IntegrationGuideItem[] = [
             </div>
           </div>
         </div>
-      </NCard>
+      </IntegrationPanel>
 
       <!-- ── Futuros providers (placeholder) ──────────────────────────────── -->
       <NCard

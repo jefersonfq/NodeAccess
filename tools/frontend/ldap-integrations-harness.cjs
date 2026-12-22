@@ -282,8 +282,9 @@ async function waitFor(cdp, expression, timeoutMs = 10000) {
 async function navigate(cdp, nextScenario) {
   scenario = nextScenario
   const startedAt = Date.now()
-  await cdp.send('Page.navigate', { url: `${FRONTEND}/admin/integrations?harness=${encodeURIComponent(nextScenario)}&t=${Date.now()}` })
-  await waitFor(cdp, 'document.readyState === "complete"')
+  const marker = `t=${startedAt}`
+  await cdp.send('Page.navigate', { url: `${FRONTEND}/admin/integrations?harness=${encodeURIComponent(nextScenario)}&section=ldap&${marker}` })
+  await waitFor(cdp, `location.search.includes(${JSON.stringify(marker)}) && document.readyState === "complete"`)
   await waitFor(cdp, 'document.body && document.body.innerText.includes("LDAP / Active Directory")')
   captured.timings.push({ label: `navigate:${nextScenario}`, ms: Date.now() - startedAt })
 }
@@ -353,8 +354,7 @@ async function clickLdapTest(cdp) {
 async function clickLdapButton(cdp, texts) {
   const ok = await evaluate(cdp, `
     (() => {
-      const cards = Array.from(document.querySelectorAll('.n-card'));
-      const card = cards.find((el) => el.innerText.includes('LDAP / Active Directory'));
+      const card = document.querySelector('[data-integration-panel="ldap"]');
       if (!card) return false;
       const buttons = Array.from(card.querySelectorAll('button'));
       const targetTexts = ${JSON.stringify(texts)};
@@ -370,8 +370,7 @@ async function clickLdapButton(cdp, texts) {
 async function setLdapEnabled(cdp, checked) {
   const ok = await evaluate(cdp, `
     (() => {
-      const cards = Array.from(document.querySelectorAll('.n-card'));
-      const ldapCard = cards.find((el) => el.innerText.includes('LDAP / Active Directory'));
+      const ldapCard = document.querySelector('[data-integration-panel="ldap"]');
       if (!ldapCard) return false;
       const switchEl = ldapCard.querySelector('[role="switch"], .n-switch');
       if (!switchEl || switchEl.getAttribute('aria-disabled') === 'true' || switchEl.classList.contains('n-switch--disabled')) return false;
@@ -384,10 +383,10 @@ async function setLdapEnabled(cdp, checked) {
 }
 
 async function expandLdapSection(cdp, title) {
-  const ok = await evaluate(cdp, `
+  // Aguarda a seção (a navegação via CDP pode ainda estar trocando de documento).
+  const ok = await waitFor(cdp, `
     (() => {
-      const cards = Array.from(document.querySelectorAll('.n-card'));
-      const ldapCard = cards.find((el) => el.innerText.includes('LDAP / Active Directory'));
+      const ldapCard = document.querySelector('[data-integration-panel="ldap"]');
       if (!ldapCard) return false;
       const details = Array.from(ldapCard.querySelectorAll('details'))
         .find((el) => el.querySelector('summary')?.innerText.includes(${JSON.stringify(title)}));
@@ -403,8 +402,7 @@ async function expandLdapSection(cdp, title) {
 async function setCheckboxByLabel(cdp, labelText, checked) {
   const ok = await evaluate(cdp, `
     (() => {
-      const cards = Array.from(document.querySelectorAll('.n-card'));
-      const ldapCard = cards.find((el) => el.innerText.includes('LDAP / Active Directory'));
+      const ldapCard = document.querySelector('[data-integration-panel="ldap"]');
       const root = ldapCard || document;
       const checkbox = Array.from(root.querySelectorAll('[role="checkbox"], .n-checkbox'))
         .find((el) => el.innerText.includes(${JSON.stringify(labelText)}));

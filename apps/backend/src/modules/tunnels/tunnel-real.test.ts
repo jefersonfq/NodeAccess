@@ -37,10 +37,14 @@ describe.runIf(process.env.RUN_TUNNEL_REAL === 'true')('real SSH forwarding', ()
       const localPort = (occupied.address() as net.AddressInfo).port
       const remotePort = (echo.address() as net.AddressInfo).port
       const host = { id: 7, tenantId: 1, name: 'disposable-ssh', ip: '127.0.0.1', port: sshPort, sshUser: 'test', authType: 'PASSWORD', connectionMode: 'DIRECT', trustedHostKeyFingerprint: `SHA256:${createHash('sha256').update((utils.parseKey(key) as import('ssh2').ParsedKey).getPublicSSH()).digest('base64')}`, bastion: route === 'bastion' ? { ip: '127.0.0.1', port: sshPort, sshUser: 'jump', authType: 'PASSWORD' } : null }
+      const record = vi.fn().mockResolvedValue(undefined)
+      const saved = { localPort, remoteHost: '127.0.0.1', remotePort, bindAddress: '127.0.0.1', description: 'Saved' }
+      const findTunnelForwarding = vi.fn().mockResolvedValue(saved)
       service = new TunnelService({
+        findTunnelForwarding,
         findHostWithCredentials: vi.fn(() => Promise.resolve(host)),
         hasEffectiveHostPermission: vi.fn().mockResolvedValue(true),
-      } as never, {} as never, { logAdminEvent: vi.fn().mockResolvedValue(undefined) } as never)
+      } as never, {} as never, { logAdminEvent: vi.fn().mockResolvedValue(undefined) } as never, { record } as never)
       const trusted = host.trustedHostKeyFingerprint
       if (host.bastion) Object.assign(host.bastion, { trustedHostKeyFingerprint: trusted })
       for (const fingerprint of ['', 'SHA256:unexpected']) {
@@ -52,9 +56,21 @@ describe.runIf(process.env.RUN_TUNNEL_REAL === 'true')('real SSH forwarding', ()
         expect((await service.testTarget(1100, 1, 'user', 7, '127.0.0.1', remotePort)).success).toBe(false)
       }
       host.trustedHostKeyFingerprint = trusted
-      expect((await service.testTarget(1100, 1, 'user', 7, '127.0.0.1', remotePort)).success).toBe(true)
-      const tunnel = await service.create(1100, 1, 'user', 7, localPort, '127.0.0.1', remotePort)
+      expect(await service.testTarget(1100, 1, 'user', 7, '127.0.0.1', remotePort)).toMatchObject({ success: true, connectionMethod: route })
+      const options = { manualForwardingId: 17, description: 'ignored' }
+      findTunnelForwarding.mockResolvedValueOnce(null)
+      for (const target of ['127.0.0.1', 'different']) {
+        await expect(service.create(1100, 1, 'user', 7, localPort, target, remotePort, options))
+          .rejects.toMatchObject({ code: 'FORWARDING_CHANGED' })
+      }
+      expect(record).not.toHaveBeenCalled()
+      const tunnel = await service.create(1100, 1, 'user', 7, localPort, '127.0.0.1', remotePort, options)
       tunnelId = tunnel.id
+      expect(findTunnelForwarding).toHaveBeenCalledWith(17, 7, 1)
+      expect(tunnel.connectionMethod).toBe(route)
+      expect(record).toHaveBeenCalledWith(expect.objectContaining({
+        forwardingId: 17, tenantId: 1, userId: 1100, label: 'Saved', localPort: tunnel.assignedLocalPort,
+      }))
       expect(tunnel.usedPortFallback).toBe(true)
       expect(tunnel.assignedLocalPort).not.toBe(localPort)
       expect(tunnel.bindAddress).toBe('127.0.0.1')

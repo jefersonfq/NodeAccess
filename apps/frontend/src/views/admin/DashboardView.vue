@@ -65,6 +65,7 @@ const eventLabels = computed<Record<string, string>>(() => ({
   SSO_LOGIN:        t('admin.logs.events.SSO_LOGIN'),
   PASSWORD_RESET:   t('admin.logs.events.PASSWORD_RESET'),
   PASSWORD_CHANGED: t('admin.logs.events.PASSWORD_CHANGED'),
+  NEW_DEVICE_LOGIN: t('admin.logs.events.NEW_DEVICE_LOGIN'),
 }))
 
 const eventTagType: Record<string, 'default' | 'success' | 'warning' | 'error' | 'info'> = {

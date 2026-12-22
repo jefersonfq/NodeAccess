@@ -5,6 +5,7 @@ const PENDING_TERMINAL_HOST_KEY = 'na:pending-terminal-host'
 interface PendingTerminalHost {
   id: number
   name: string
+  description?: string | null
   ip: string
   port: number
   authType: HostPublic['authType']
@@ -12,10 +13,11 @@ interface PendingTerminalHost {
   deviceProfile?: HostPublic['deviceProfile']
 }
 
-export function savePendingTerminalHost(host: HostPublic) {
+export function savePendingTerminalHost(host: HostPublic): void {
   const payload: PendingTerminalHost = {
     id: host.id,
     name: host.name,
+    description: host.description ?? null,
     ip: host.ip,
     port: host.port,
     authType: host.authType,

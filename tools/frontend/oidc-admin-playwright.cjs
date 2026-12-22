@@ -37,7 +37,9 @@ async function main() {
     const path = new URL(request.url()).pathname
     let body
     if (path === '/api/v1/features') {
-      body = { sessionAuditAiLicensed: false, localAiLicensed: false, integrationsLicensed: false, integrationProviders: {} }
+      body = { sessionAuditAiLicensed: false, localAiLicensed: false, integrationsLicensed: true, integrationProviders: { scim: true, onepassword: true, ldap: true, google: true } }
+    } else if (path === '/api/v1/integrations/scim/config') {
+      body = { enabled: false, tokenConfigured: false, tokenPrefix: null, rotatedAt: null }
     } else if (path === '/api/v1/session-audit-policy') {
       body = { enabled: false, mode: 'DISABLED', userIds: [], groupIds: [] }
     } else if (path === '/api/v1/settings') {
@@ -73,12 +75,18 @@ async function main() {
       body = { changed: true }
     } else if (path === '/api/v1/integrations/oidc/identities') {
       body = identityLinks
+    } else if (path === '/api/v1/integrations/oidc/test-discovery' && request.method() === 'POST') {
+      const { issuer } = request.postDataJSON()
+      body = {
+        ok: true, issuer, checkedAt: new Date().toISOString(),
+        authorizationEndpoint: issuer + '/authorize', tokenEndpoint: issuer + '/token', jwksUri: issuer + '/keys',
+      }
     } else if (path === '/api/v1/integrations/oidc' && request.method() === 'PUT') {
       const payload = request.postDataJSON()
       updates.push(payload)
-      body = { ...payload, clientSecret: undefined, hasClientSecret: true, updatedAt: new Date().toISOString() }
+      body = { ...payload, licensed: true, clientSecret: undefined, hasClientSecret: true, updatedAt: new Date().toISOString() }
     } else if (path === '/api/v1/integrations/oidc') {
-      body = { enabled: false, name: 'Entra ID', issuer: 'https://login.example.test/tenant/v2.0', clientId: 'nodeaccess-client', hasClientSecret: true, scopes: ['openid', 'profile', 'email'], allowedDomains: ['example.test'], autoProvision: false, requireMfaClaim: false, acceptedAmrValues: ['mfa'], acceptedAcrValues: [], updatedAt: new Date().toISOString() }
+      body = { licensed: true, enabled: false, name: 'Entra ID', issuer: 'https://login.example.test/tenant/v2.0', clientId: 'nodeaccess-client', hasClientSecret: true, scopes: ['openid', 'profile', 'email'], allowedDomains: ['example.test'], autoProvision: false, requireMfaClaim: false, acceptedAmrValues: ['mfa'], acceptedAcrValues: [], updatedAt: new Date().toISOString() }
     } else if (path === '/api/v1/integrations/openai') {
       body = { enabled: false, hasApiKey: false, baseUrl: null, defaultModel: null, auditInstructions: null, healthStatus: 'unknown', healthMessage: null, lastCheckedAt: null, updatedAt: null }
     } else if (path === '/api/v1/integrations') body = []
@@ -88,19 +96,40 @@ async function main() {
   })
 
   const page = await context.newPage()
+  await require('../coverage/playwright-coverage.cjs').attachBrowserCoverage(page, browser)
   page.on('pageerror', (error) => anomalies.push(error.message))
   page.on('console', (message) => { if (message.type() === 'error') anomalies.push(message.text()) })
   await page.goto(`${FRONTEND}/admin/integrations`, { waitUntil: 'networkidle' })
+  const panels = page.locator('[data-integration-panel]')
+  await page.getByTestId('oidc-integration-card').waitFor()
+  const names = await panels.evaluateAll(items => items.map(item => item.dataset.integrationPanel))
+  if (!names.includes('scim') || !names.includes('network-access') || !names.includes('oidc')) throw new Error('Painéis de integração ausentes')
+  for (const name of names) {
+    const toggle = page.locator(`[data-integration-toggle="${name}"]`)
+    const initial = await toggle.getAttribute('aria-expanded')
+    if (!['true', 'false'].includes(initial)) throw new Error(`Estado inicial ausente: ${name}`)
+    await toggle.press('Enter')
+    if (await toggle.getAttribute('aria-expanded') === initial) throw new Error(`Enter não alternou ${name}`)
+    if (name === 'scim') {
+      const details = page.locator('[data-integration-panel="scim"] details').first()
+      if (!(await details.evaluate(element => element.open))) await details.locator('summary').first().click()
+      await details.getByText(`${FRONTEND}/api/v1/scim/v2`, { exact: true }).waitFor()
+    }
+    await toggle.press('Space')
+    if (await toggle.getAttribute('aria-expanded') !== initial) throw new Error(`Espaço não restaurou ${name}`)
+  }
   const card = page.getByTestId('oidc-integration-card')
   await card.waitFor()
+  if (await card.getAttribute('data-integration-open') !== 'false') throw new Error('Cartão OIDC deveria iniciar recolhido')
+  await card.locator('[data-integration-toggle="oidc"]').click()
   await card.locator('summary').first().focus()
   await page.keyboard.press('Enter')
   await card.getByTestId('oidc-issuer').locator('input').waitFor()
 
   const callback = await card.locator('input[readonly]').inputValue()
   if (callback !== `${FRONTEND}/auth/oidc/callback`) throw new Error(`Callback incorreta: ${callback}`)
-  const placeholder = await card.getByTestId('oidc-client-secret').locator('input').getAttribute('placeholder')
-  if (!placeholder?.includes('•••••••')) throw new Error('Segredo existente não foi sinalizado sem exposição')
+  // Segredo já salvo: o campo não é exibido (sem exposição nem placeholder com o valor).
+  if (await card.getByTestId('oidc-client-secret').count() !== 0) throw new Error('Segredo existente não deveria exibir campo editável')
 
   await card.getByTestId('oidc-issuer').locator('input').fill('https://login.microsoftonline.com/common/v2.0')
   await card.getByText(/Tenant ID.*GUID|GUID Tenant ID/i).waitFor()
@@ -123,6 +152,8 @@ async function main() {
   await card.getByRole('checkbox', { name: /Exigir evidência de MFA|Require MFA evidence/ }).check()
   await card.getByTestId('oidc-accepted-amr').locator('input').fill('MFA, otp, MFA')
   await card.getByTestId('oidc-accepted-acr').locator('input').fill('urn:example:mfa')
+  await card.getByTestId('oidc-test-discovery').click()
+  await card.getByTestId('oidc-discovery-success').waitFor()
   await card.locator('.n-switch').click()
   await card.getByRole('button', { name: /^Salvar$|^Save$/ }).click()
   await page.locator('.n-message').getByText(/Configuração OIDC salva|OIDC configuration saved/i).waitFor()
@@ -141,8 +172,7 @@ async function main() {
   await card.getByTestId('oidc-scopes').locator('input').fill('openid, profile, email, groups')
   await card.getByText(/scope groups|groups scope/i).waitFor({ state: 'hidden' })
 
-  const policyLink = page.getByRole('button', { name: /Abrir configurações do tenant|Open tenant settings/ })
-  await policyLink.waitFor()
+  // Tenant policy is now managed directly under Settings, outside the provider card.
   if (await page.getByTestId('tenant-auth-policy-card').count()) throw new Error('Política de autenticação ainda foi montada em Integrações')
   const policyPage = await context.newPage()
   await policyPage.goto(`${FRONTEND}/admin/settings?section=authentication`, { waitUntil: 'networkidle' })
@@ -179,13 +209,20 @@ async function main() {
   await policyCard.getByRole('switch', { name: /Provisionamento JIT|JIT provisioning/ }).click()
   await policyCard.locator('.n-input-number input').first().fill('50')
   await policyCard.getByRole('button', { name: /^Salvar$|^Save$/ }).click()
+  await policyPage.getByTestId('auth-policy-sso-impact').waitFor()
+  await policyPage.getByTestId('auth-policy-jit-impact').waitFor()
+  const confirmImpact = policyPage.getByTestId('auth-policy-confirm-impact')
+  if (policyUpdates.length || await confirmImpact.isEnabled()) throw new Error('Alteração liberada sem ciência do impacto')
+  await policyPage.getByTestId('auth-policy-impact-acknowledgement').click()
+  await confirmImpact.click()
   await policyPage.locator('.n-message').getByText(/Política de autenticação salva|Authentication policy saved/i).waitFor()
   if (policyUpdates.length !== 1 || policyUpdates[0].ssoRequired !== true || policyUpdates[0].jitProvisioningEnabled !== true || 'password' in policyUpdates[0]) {
     throw new Error('Política administrativa enviou estado inseguro ou incorreto')
   }
   await policyPage.close()
 
-  await card.locator('summary').nth(1).click()
+  const identities = card.locator('details').filter({ hasText: 'user@example.test' }).last()
+  await identities.locator(':scope > summary').click()
   await card.getByText('user@example.test', { exact: true }).first().waitFor()
   await card.getByRole('button', { name: /Revogar vínculo de user@example.test|Revoke identity link for user@example.test/ }).click()
   const revokeDialog = page.getByRole('dialog')

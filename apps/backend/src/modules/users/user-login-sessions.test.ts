@@ -61,7 +61,7 @@ describe('NA-0187 login sessions admin routes', () => {
       expect(registry.revoke).toHaveBeenCalledWith(7, 20, ref, sid)
       const audit = users.logAdminEvent.mock.calls[0]![0] as { action: string; details: string }
       expect(audit).toMatchObject({ adminId: 11, action: 'LOGIN_SESSION_REVOKED', targetType: 'User', targetId: 20 })
-      expect(JSON.parse(audit.details)).toEqual({ ip: '203.0.113.10', lastIp: '198.51.100.7', authMethod: 'local' })
+      expect(JSON.parse(audit.details)).toEqual({ ip: '203.0.113.10', lastIp: '198.51.100.7', authMethod: 'local', terminalsClosed: 0 })
       registry.revoke.mockResolvedValueOnce({ state: 'missing' })
       expect((await app.inject({ method: 'DELETE', url: `/20/login-sessions/${ref}` })).statusCode).toBe(404)
       registry.revoke.mockResolvedValueOnce({ state: 'current' })

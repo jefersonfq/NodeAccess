@@ -41,7 +41,7 @@ async function main() {
   let pending
 
   stage='configure-tls'
-  pending=response('integrations/radius','GET');await page.goto(c.browserUrl+'/admin/integrations')
+  pending=response('integrations/radius','GET');await page.goto(c.browserUrl+'/admin/integrations?section=radius')
   ensure((await (await pending).json()).source==='none')
   const card=page.getByTestId('radius-integration-card'),field=name=>card.getByLabel(name,{exact:true})
   const adminToken=()=>page.evaluate(()=>localStorage.getItem('na_access_token'))

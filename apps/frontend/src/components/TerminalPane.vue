@@ -18,6 +18,7 @@ import { canSuggestRemotePaths, clearRemotePathAutocomplete, suggestRemotePathsD
 import { positionTerminalAutocomplete, type TerminalAutocompleteAnchor } from '@/services/terminal-autocomplete-position.service'
 import { TerminalSessionEntityIndex } from '@/services/terminal-session-entity-index.service'
 import { TerminalOscCommandTracker } from '@/services/terminal-osc-command.service'
+import { saveTerminalOutput, terminalOutputFilename } from '@/services/terminal-output-export.service'
 import { createHighlightClient, HighlightError, highlightErrorMessage } from '@/terminal/terminal-highlight-client'
 
 const props = defineProps<{
@@ -27,6 +28,8 @@ const props = defineProps<{
   connectInBackground?: boolean
   connectionToken?: string
   endedActions?: boolean
+  /** O host permite corrigir credenciais por esta tela (PEM ou edição do host). */
+  credentialAction?: boolean
   aiPrefixEnabled?: boolean
   autocompleteEnabled?: boolean
   compact?: boolean
@@ -35,6 +38,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   closeEnded:             []
+  editCredentials:        []
   connected:              [hostName: string]
   sessionChange:          [sessionId: number | null]
   statusChange:           [status: string]
@@ -326,6 +330,48 @@ async function reconnect(hostId = props.hostId, connectionToken = props.connecti
     if (!await prepareJiraAuthorization()) return
     await rawReconnect(hostId, connectionToken, tabInfo.value?.jiraSessionGrant ?? undefined)
   } finally { reconnectPending = false }
+}
+
+// ── Ações após término/falha da sessão (R/E/X/S e faixa flutuante) ─────────
+// O desafio de host key tem modal próprio; R/X/S não competem com ele.
+const sessionEnded = computed(() => !!props.endedActions && !hostKeyChallenge.value && (status.value === 'error' || status.value === 'closed'))
+const canEditCredentials = computed(() => sessionEnded.value && !!props.credentialAction && errorCode.value === 'AUTH_FAILED')
+const endedActionsDismissed = ref(false)
+const outputSaveFeedback = ref<string | null>(null)
+let outputSaveFeedbackTimer: ReturnType<typeof setTimeout> | null = null
+watch(status, (value) => {
+  if (value === 'connecting' || value === 'connected') endedActionsDismissed.value = false
+})
+
+function endedActionsHintText(): string {
+  // errorCode já está definido quando o erro é escrito no terminal.
+  return props.credentialAction && errorCode.value === 'AUTH_FAILED'
+    ? t('terminal.endedActions.hintWithEdit')
+    : t('terminal.endedActions.hint')
+}
+
+function showOutputSaveFeedback(text: string | null): void {
+  outputSaveFeedback.value = text
+  if (outputSaveFeedbackTimer) clearTimeout(outputSaveFeedbackTimer)
+  outputSaveFeedbackTimer = text ? setTimeout(() => { outputSaveFeedback.value = null }, 5000) : null
+}
+
+async function saveOutputToFile(): Promise<void> {
+  const label = tabInfo.value?.customName || tabInfo.value?.hostName || hostName.value || `host-${props.hostId}`
+  try {
+    const result = await saveTerminalOutput(getBufferText(), terminalOutputFilename(label))
+    if (result === 'saved') showOutputSaveFeedback(t('terminal.endedActions.saved'))
+    else if (result === 'downloaded') showOutputSaveFeedback(t('terminal.endedActions.downloaded'))
+  } catch {
+    showOutputSaveFeedback(t('terminal.endedActions.saveFailed'))
+  }
+}
+
+function runEndedAction(key: string): void {
+  if (key === 'r') void reconnect()
+  else if (key === 'x') emit('closeEnded')
+  else if (key === 's') void saveOutputToFile()
+  else if (key === 'e' && canEditCredentials.value) emit('editCredentials')
 }
 const detectedPlatformLabel = computed(() => {
   if (platform === 'macos') return 'macOS'
@@ -680,16 +726,17 @@ onMounted(() => {
   if (terminalEl.value) {
     mount(terminalEl.value, {
       endedActions: props.endedActions,
+      endedActionsHint: endedActionsHintText,
       onOpenSearch: () => {
         if (props.visible) toggleSearch()
       },
       onShortcutKey: (event) => {
         if (!props.visible) return false
-        if (props.endedActions && status.value === 'closed' && !event.ctrlKey && !event.altKey && !event.metaKey && !event.repeat && !event.isComposing && /^[a-z]$/i.test(event.key)) {
+        if (sessionEnded.value && !event.ctrlKey && !event.altKey && !event.metaKey && !event.repeat && !event.isComposing && /^[a-z]$/i.test(event.key)) {
           event.preventDefault()
           event.stopImmediatePropagation()
-          if (event.key.toLowerCase() === 'r') void reconnect()
-          else emit('closeEnded')
+          // Só R/E/X/S agem; as demais letras são ignoradas para não fechar a aba por engano.
+          runEndedAction(event.key.toLowerCase())
           return true
         }
         const plainKey = !event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey
@@ -871,7 +918,7 @@ function onGlobalKey(e: KeyboardEvent): void {
 }
 
 onMounted(()   => window.addEventListener('keydown', onGlobalKey))
-onUnmounted(() => { window.removeEventListener('keydown', onGlobalKey); stopJiraPolicyRefresh(); cancelRemoteAutocomplete() })
+onUnmounted(() => { window.removeEventListener('keydown', onGlobalKey); stopJiraPolicyRefresh(); cancelRemoteAutocomplete(); if (outputSaveFeedbackTimer) clearTimeout(outputSaveFeedbackTimer) })
 
 watch(() => termSettings.fontSize, () => { if (showInlineAutocomplete.value) void nextTick(updateAutocompletePosition) })
 watch(() => autocompleteItems.value.length, () => { if (showInlineAutocomplete.value) void nextTick(updateAutocompletePosition) })
@@ -1655,6 +1702,84 @@ function reportTerminalUiError(error: unknown): void {
       >
         Zoom do terminal: {{ zoomFeedback }}
       </div>
+
+      <!-- Ações da sessão encerrada: sempre visíveis, com ou sem barra de ferramentas -->
+      <Transition name="fade">
+        <div
+          v-if="sessionEnded && !endedActionsDismissed && !showCopyMode"
+          class="absolute bottom-3 right-3 flex max-w-[calc(100%-1.5rem)] flex-wrap items-center gap-1.5 rounded-md px-2 py-1.5 text-xs text-gray-200"
+          style="background:rgba(24,24,28,0.9);backdrop-filter:blur(4px);z-index:11;border:1px solid rgba(255,255,255,0.1);"
+          role="group"
+          :aria-label="t('terminal.endedActions.label')"
+          data-terminal-ended-actions="true"
+          @mousedown.stop
+        >
+          <span
+            class="mr-1 font-medium"
+            :class="status === 'error' ? 'text-red-300' : 'text-amber-300'"
+          >
+            {{ status === 'error' ? t('terminal.endedActions.failed') : t('terminal.endedActions.ended') }}
+          </span>
+          <NButton
+            size="tiny"
+            type="warning"
+            data-terminal-ended-action="reconnect"
+            @click="reconnect(hostId, props.connectionToken)"
+          >
+            ↺ {{ t('terminal.endedActions.reconnect') }}&nbsp;<kbd class="opacity-70">R</kbd>
+          </NButton>
+          <NButton
+            v-if="canEditCredentials"
+            size="tiny"
+            secondary
+            data-terminal-ended-action="edit-credentials"
+            @click="emit('editCredentials')"
+          >
+            🔑 {{ t('terminal.endedActions.editCredentials') }}&nbsp;<kbd class="opacity-70">E</kbd>
+          </NButton>
+          <NTooltip
+            trigger="hover"
+            placement="top"
+          >
+            <template #trigger>
+              <NButton
+                size="tiny"
+                secondary
+                data-terminal-ended-action="save-output"
+                @click="saveOutputToFile"
+              >
+                {{ t('terminal.endedActions.save') }}&nbsp;<kbd class="opacity-70">S</kbd>
+              </NButton>
+            </template>
+            {{ t('terminal.endedActions.localOnly') }}
+          </NTooltip>
+          <NButton
+            size="tiny"
+            secondary
+            data-terminal-ended-action="close"
+            @click="emit('closeEnded')"
+          >
+            {{ t('terminal.endedActions.close') }}&nbsp;<kbd class="opacity-70">X</kbd>
+          </NButton>
+          <NButton
+            size="tiny"
+            text
+            style="color:#9ca3af;padding:0 4px;"
+            :aria-label="t('terminal.endedActions.dismiss')"
+            :title="t('terminal.endedActions.dismiss')"
+            data-terminal-ended-action="dismiss"
+            @click="endedActionsDismissed = true"
+          >
+            ✕
+          </NButton>
+          <span
+            v-if="outputSaveFeedback"
+            class="basis-full text-[11px] text-gray-300"
+            role="status"
+            data-terminal-ended-feedback="true"
+          >{{ outputSaveFeedback }}</span>
+        </div>
+      </Transition>
 
       <!-- Floating controls when toolbar is hidden -->
       <Transition name="fade">

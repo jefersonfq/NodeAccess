@@ -11,6 +11,11 @@ import type { OnePasswordService } from '../integrations/onepassword.service.js'
 import { decrypt, encrypt, type EncryptedPayload } from '../../shared/crypto.js'
 import { AppError, ConflictError, ForbiddenError, NotFoundError } from '../../shared/errors.js'
 import { logger } from '../../config/logger.js'
+import type { Duplex } from 'node:stream'
+import { SftpAgentProvider, sftpHostFingerprint, type SftpTransportRoute } from './sftp-agent-provider.js'
+import { sftpPrincipal } from './sftp-principal.js'
+import { assertCurrentUserSession } from '../auth/current-session.js'
+import type { JwtPayload } from '../../shared/guards.js'
 
 export interface SftpEntry {
   name:        string
@@ -61,12 +66,23 @@ interface ActiveSftpConnection {
   revoked: boolean
   conn?: Client
   bastionConn?: Client
+  agentSocket?: Duplex
 }
 
 interface OpenSftpResult {
   sftp:        SFTPWrapper
   conn:        Client
   bastionConn: Client | null
+  route?: SftpTransportRoute
+  hostFingerprint?: string
+}
+
+export interface SftpTransferChannel {
+  sftp: SFTPWrapper
+  route: { type: SftpTransportRoute['type']; hostFingerprint: string; agentId?: number; generation?: string; owner?: string }
+  signal: AbortSignal
+  abort(): void
+  authorize(): Promise<void>
 }
 
 // ---------------------------------------------------------------------------
@@ -131,19 +147,75 @@ function openSftpOnConn(conn: Client): Promise<SFTPWrapper> {
 // ---------------------------------------------------------------------------
 
 export class SftpService {
+  private transferChannels = 0
   private readonly connections = new Set<ActiveSftpConnection>()
   private readonly connectionState = new WeakMap<Client, ActiveSftpConnection>()
   constructor(
     private readonly sshRepo:     SshRepository,
     private readonly onePassword: OnePasswordService,
     appEventBus?: AppEventBus,
+    private readonly transport: SftpAgentProvider = new SftpAgentProvider(),
   ) { appEventBus?.onEvent((event) => this.handleAccessEvent(event)) }
+
+  async authorizeTransferHost(hostId: number, userId: number, tenantId: number, role: string): Promise<void> {
+    const host = await this.sshRepo.findHostWithCredentials(hostId, tenantId)
+    if (!host) throw new NotFoundError('Host')
+    const trial = await assertTrialHostAccess(tenantId, host)
+    if (trial) { await assertTrialResource(tenantId, 'sftp'); await assertTrialUserAccess(tenantId, userId) }
+    if (!deviceCapabilities(host.deviceProfile).sftp
+      || !await this.sshRepo.hasEffectiveHostPermission(hostId, tenantId, userId, 'connect', role.toLowerCase() === 'admin' ? 'ADMIN' : 'USER')) throw new ForbiddenError()
+  }
+
+  async withTransferChannel<T>(hostId: number, userId: number, tenantId: number, role: string,
+    work: (channel: SftpTransferChannel) => Promise<T>): Promise<T> {
+    const principal = sftpPrincipal.getStore()
+    if (!principal || principal.tenantId !== tenantId || Number(principal.sub) !== userId) throw new ForbiddenError()
+    if (this.transferChannels >= 8) throw new AppError('Limite de transferências ativas nesta instância', 429, 'SFTP_CAPACITY_EXCEEDED')
+    this.transferChannels += 1
+    let result: OpenSftpResult
+    try { result = await this.openSftp(hostId, userId, tenantId, role) }
+    catch (error) { this.transferChannels -= 1; throw error }
+    const abort = new AbortController()
+    const closed = (): void => abort.abort()
+    result.conn.once('close', closed)
+    const stop = (): void => { abort.abort(); result.conn.destroy(); result.bastionConn?.destroy() }
+    const timer = setTimeout(stop, 5 * 60_000)
+    timer.unref()
+    try {
+      const host = await this.sshRepo.findHostWithCredentials(hostId, tenantId)
+      if (!host || !result.route) throw new ForbiddenError()
+      const fingerprint = result.hostFingerprint
+      if (!fingerprint || sftpHostFingerprint(host) !== fingerprint) throw new ForbiddenError('A configuração do host mudou')
+      const route = { ...result.route }
+      delete route.openSocket
+      const channel: SftpTransferChannel = { sftp: result.sftp, route: { ...route, hostFingerprint: fingerprint },
+        signal: abort.signal, abort: stop,
+        authorize: async () => {
+          abort.signal.throwIfAborted()
+          await assertCurrentUserSession({ ...principal, email: '', forcePasswordChange: false, stage: 'authenticated' } as JwtPayload)
+          await this.authorizeTransferHost(hostId, userId, tenantId, role)
+          const current = await this.sshRepo.findHostWithCredentials(hostId, tenantId)
+          if (!current || sftpHostFingerprint(current) !== fingerprint) throw new ForbiddenError('A configuração do host mudou')
+          abort.signal.throwIfAborted()
+          this.assertTransferActive(result.conn)
+        } }
+      await channel.authorize()
+      return await work(channel)
+    } finally {
+      clearTimeout(timer)
+      result.conn.removeListener('close', closed)
+      this.closeAll(result)
+      result.conn.destroy(); result.bastionConn?.destroy()
+      this.transferChannels -= 1
+    }
+  }
 
   private revoke(connection: ActiveSftpConnection): void {
     if (connection.revoked) return
     connection.revoked = true
     connection.conn?.destroy()
     connection.bastionConn?.destroy()
+    connection.agentSocket?.destroy()
   }
 
   private async canConnect(connection: ActiveSftpConnection): Promise<boolean> {
@@ -170,8 +242,12 @@ export class SftpService {
   private async openSftp(hostId: number, userId: number, tenantId: number, role: string): Promise<OpenSftpResult> {
     const connection: ActiveSftpConnection = { hostId, userId, tenantId, role, revoked: false }
     this.connections.add(connection)
+    let timer: ReturnType<typeof setTimeout> | undefined
     try {
-      const result = await this.openSftpConnection(hostId, userId, tenantId, role, connection)
+      const result = await Promise.race([
+        this.openSftpConnection(hostId, userId, tenantId, role, connection),
+        new Promise<never>((_, reject) => { timer = setTimeout(() => { this.revoke(connection); reject(new AppError('Tempo limite ao abrir SFTP', 504, 'SFTP_CONNECT_TIMEOUT')) }, 60_000) }),
+      ])
       if (connection.revoked || !await this.canConnect(connection) || connection.revoked) {
         throw new ForbiddenError('Acesso SFTP revogado')
       }
@@ -180,13 +256,13 @@ export class SftpService {
       this.revoke(connection)
       this.connections.delete(connection)
       throw error
-    }
+    } finally { clearTimeout(timer) }
   }
 
   private track(connection: ActiveSftpConnection, client: Client, bastion = false): boolean {
     if (bastion) connection.bastionConn = client
     else { connection.conn = client; this.connectionState.set(client, connection) }
-    client.once('close', () => this.connections.delete(connection))
+    client.once('close', () => { this.connections.delete(connection); connection.agentSocket?.destroy() })
     if (connection.revoked) { client.destroy(); return false }
     return true
   }
@@ -217,6 +293,9 @@ export class SftpService {
       throw new ForbiddenError('Sem permissão para conectar a este host')
     }
 
+    // Resolve the owner before secrets or TCP. A sessionId used for audit cannot select a socket.
+    const route = await this.transport.select(host, userId, tenantId)
+
     // 3. Resolve 1Password credential if configured (mirrors ssh.gateway.ts lines 66-84)
     let passwordEncrypted = host.passwordEncrypted
     let pemKey            = host.pemKey
@@ -244,7 +323,17 @@ export class SftpService {
       host.trustedHostKeyFingerprint, 'target', rememberVerification,
     )
 
+    if (connection.revoked) throw new ForbiddenError('Acesso SFTP revogado')
+    if (route.openSocket) {
+      const socket = await route.openSocket()
+      connection.agentSocket = socket
+      if (connection.revoked || socket.destroyed) { socket.destroy(); throw new ForbiddenError('Acesso SFTP revogado') }
+      targetConfig.sock = socket
+    }
+
     const protect = async (result: OpenSftpResult): Promise<OpenSftpResult> => {
+      result.route = route
+      result.hostFingerprint = sftpHostFingerprint(host)
       if (!trial) return result
       try {
         const current = await assertTrialUserAccess(tenantId, userId)
@@ -259,7 +348,7 @@ export class SftpService {
     }
 
     // 5. Open SSH connection (with optional bastion, same pattern as ssh.session.ts)
-    if (host.bastion) {
+    if (host.bastion && !route.openSocket) {
       const bastionConfig = buildConnectConfig(
         host.bastion.ip,
         host.bastion.port,
@@ -322,6 +411,7 @@ export class SftpService {
     if (connection) this.connections.delete(connection)
     try { conn.end() }         catch { /* ignore */ }
     try { bastionConn?.end() } catch { /* ignore */ }
+    connection?.agentSocket?.destroy()
   }
 
   // ── Public SFTP operations ────────────────────────────────────────────────

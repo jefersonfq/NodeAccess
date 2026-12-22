@@ -25,4 +25,5 @@ USER 999:999
 
 FROM redis:8.2.10-alpine@sha256:b51665e66f00759be7c3152ad5ac3c66fb2f619c13ef62dea7cc1f9914524635 AS redis
 RUN sed -i 's/dl-cdn.alpinelinux.org/dl-4.alpinelinux.org/g' /etc/apk/repositories \
-    && apk upgrade --no-cache
+    && apk upgrade --no-cache \
+    && apk add --no-cache "busybox>=1.37.0-r24" "libssl3>=3.5.10-r0" "libcrypto3>=3.5.10-r0"

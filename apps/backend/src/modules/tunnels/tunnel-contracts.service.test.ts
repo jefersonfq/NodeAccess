@@ -91,13 +91,37 @@ describe('tunnel target and connection route contracts', () => {
     if (['forward', 'timeout'].includes(reason)) expect(f.ssh.end).toHaveBeenCalledOnce()
     else expect(io.connect).not.toHaveBeenCalled()
   })
-  it.each(['USER_AGENT', 'TENANT_AGENT', 'PRIVATE_ACCESS_CONNECTOR'])('refuses missing mandatory route %s', async connectionMode => {
+  it.each(['AGENT_USER', 'AGENT', 'AGENT_TENANT_FALLBACK', 'AUTO'] as const)('uses the real %s policy for both probing and opening', async mode => {
+    const { AgentRegistry } = await vi.importActual<typeof import('../agents/agent.registry.js')>('../agents/agent.registry.js')
+    const routes = new AgentRegistry()
+    const register = (agentId: number, agentMode: 'USER_BOUND' | 'SERVICE_BOUND') => routes.register({
+      agentId, userId: 7, tenantId: 3, name: 'test', agentType: 'PROXY_AGENT', agentMode,
+      isDefault: true, ws: new EventEmitter() as import('ws').WebSocket, connectedAt: new Date(),
+    })
+    register(1, 'USER_BOUND')
+    register(2, 'SERVICE_BOUND')
+    registry.resolveForConnectionMode.mockImplementation(routes.resolveForConnectionMode.bind(routes))
+    const f = fixture()
+    f.host.connectionMode = mode
+    expect(await f.testTarget()).toMatchObject({ success: true, connectionMethod: 'user_agent' })
+    expect(await f.create()).toMatchObject({ connectionMethod: 'user_agent' })
+    routes.setMaintenance(1, true)
+    if (mode === 'AGENT_USER') {
+      expect(await f.testTarget()).toMatchObject({ success: false })
+      await expect(f.create()).rejects.toMatchObject({ code: 'AGENT_REQUIRED' })
+      expect(registry.createAuthorizedConnection).toHaveBeenCalledTimes(2)
+    } else {
+      expect(await f.testTarget()).toMatchObject({ success: true, connectionMethod: 'tenant_agent' })
+      expect(await f.create()).toMatchObject({ connectionMethod: 'tenant_agent' })
+    }
+  })
+  it.each(['AGENT', 'AGENT_USER', 'AGENT_TENANT_FALLBACK', 'PRIVATE_ACCESS_CONNECTOR'])('refuses missing mandatory route %s', async connectionMode => {
     const f = fixture(); f.host.connectionMode = connectionMode
     expect(await f.testTarget()).toMatchObject({ success: false })
     await expect(f.create()).rejects.toMatchObject({ code: connectionMode === 'PRIVATE_ACCESS_CONNECTOR' ? 'CONNECTOR_UNAVAILABLE' : 'AGENT_REQUIRED' })
     expect(io.connect).not.toHaveBeenCalled()
   })
-  it.each([['USER_AGENT', 'user', 'user_agent'], ['TENANT_AGENT', 'tenant', 'tenant_agent'], ['PRIVATE_ACCESS_CONNECTOR', 'tenant', 'private_access_connector']] as const)('routes %s through authorized agent socket and closes it', async (mode, source, connectionMethod) => {
+  it.each([['AGENT_USER', 'user', 'user_agent'], ['AGENT_TENANT_FALLBACK', 'tenant', 'tenant_agent'], ['PRIVATE_ACCESS_CONNECTOR', 'tenant', 'private_access_connector']] as const)('routes %s through authorized agent socket and closes it', async (mode, source, connectionMethod) => {
     const f = fixture(); f.host.connectionMode = mode
     const agent = { agentId: 'fixture-agent' }, socket = new PassThrough(), destroy = vi.spyOn(socket, 'destroy')
     registry.resolveForConnectionMode.mockReturnValue({ agent, source }); registry.resolvePrivateAccessConnector.mockReturnValue({ agent, source })
@@ -117,7 +141,7 @@ describe('tunnel target and connection route contracts', () => {
     else expect(await f.create()).toMatchObject({ connectionMethod: 'direct' })
   })
   it('reports mandatory-agent bridge failure without falling back to direct', async () => {
-    const f = fixture(); f.host.connectionMode = 'USER_AGENT'
+    const f = fixture(); f.host.connectionMode = 'AGENT_USER'
     registry.resolveForConnectionMode.mockReturnValue({ agent: {}, source: 'user' }); registry.createAuthorizedConnection.mockRejectedValue(new Error('bridge unavailable'))
     expect(await f.testTarget()).toMatchObject({ success: false, connectionMethod: 'user_agent' })
     await expect(f.create()).rejects.toMatchObject({ code: 'AGENT_TUNNEL_CONNECT_FAILED' })
@@ -144,6 +168,21 @@ function hostAddress() { return '192.0.2.42' }
 
 describe('tunnel local publication and lifecycle contracts', () => {
   function personalAgent() { return { id: 10, agentId: 'personal-fixture', userId: 7, tenantId: 3, agentMode: 'USER_BOUND', version: '1.5.0', name: 'Personal fixture' } }
+  it('withdraws only the owner publication and keeps the same SSH tunnel for a new publication', async () => {
+    const f = fixture(), tunnel = await f.create(), agent = personalAgent()
+    registry.getActiveById.mockReturnValue(agent); registry.getForUser.mockReturnValue(agent)
+    const close = vi.fn()
+    io.listener.mockImplementation((_agent, _port, _server, onClose: () => void) => Promise.resolve({ close: close.mockImplementation(onClose) }))
+    await f.service.publishOnPersonalAgent(tunnel.id, 7, 3, 10, 18080)
+    await expect(f.service.unpublishOnPersonalAgent(tunnel.id, 8, 3)).rejects.toMatchObject({ statusCode: 404 })
+    await expect(f.service.unpublishOnPersonalAgent(tunnel.id, 7, 4)).rejects.toMatchObject({ statusCode: 404 })
+    expect(close).not.toHaveBeenCalled()
+    await expect(f.service.unpublishOnPersonalAgent(tunnel.id, 7, 3)).resolves.not.toHaveProperty('localAgent')
+    await expect(f.service.unpublishOnPersonalAgent(tunnel.id, 7, 3)).resolves.toMatchObject({ id: tunnel.id })
+    expect(close).toHaveBeenCalledOnce()
+    expect(io.release).toHaveBeenCalledOnce()
+    await expect(f.service.publishOnPersonalAgent(tunnel.id, 7, 3, 10, 18081)).resolves.toMatchObject({ localAgent: { port: 18081 } })
+  })
   it('publishes only to the actor personal agent after repeated ACL check and releases on close', async () => {
     const f = fixture(), tunnel = await f.create(), agent = personalAgent(), listener = { close: vi.fn() }
     registry.getActiveById.mockReturnValue(agent); registry.getForUser.mockReturnValue(agent); io.listener.mockResolvedValue(listener)
@@ -185,12 +224,23 @@ describe('tunnel local publication and lifecycle contracts', () => {
     let reject!: (error: Error) => void
     io.listener.mockImplementationOnce(() => new Promise((_resolve, fail) => { reject = fail }))
     const pending = f.service.publishOnPersonalAgent(tunnel.id, 7, 3, 10, 18080)
+    await expect(f.service.unpublishOnPersonalAgent(tunnel.id, 7, 3)).rejects.toMatchObject({ code: 'TUNNEL_PUBLISHING' })
     await vi.waitFor(() => expect(reject).toBeTypeOf('function'))
     await expect(f.service.publishOnPersonalAgent(tunnel.id, 7, 3, 10, 18081)).rejects.toMatchObject({ code: 'TUNNEL_ALREADY_PUBLISHED' })
     reject(new Error('listener refused'))
     await expect(pending).rejects.toThrow('listener refused')
     io.listener.mockResolvedValue({ close: vi.fn() })
     await expect(f.service.publishOnPersonalAgent(tunnel.id, 7, 3, 10, 18081)).resolves.toMatchObject({ localAgent: { port: 18081 } })
+  })
+  it('routes remote publication commands without looking up a local agent on the API', async () => {
+    const f = fixture()
+    const publication = vi.fn().mockResolvedValue({ id: 'remote' })
+    f.service.runtimeRegistry = { publication } as never
+    await f.service.publishOnPersonalAgent('remote', 7, 3, 10, 18080)
+    await f.service.unpublishOnPersonalAgent('remote', 7, 3)
+    expect(publication).toHaveBeenNthCalledWith(1, 'remote', 7, 3, { type: 'publish', agentId: 10, port: 18080 })
+    expect(publication).toHaveBeenNthCalledWith(2, 'remote', 7, 3, { type: 'unpublish' })
+    expect(registry.getActiveById).not.toHaveBeenCalled()
   })
   it('delegates cross-runtime list/close and rolls back new tunnel when presence publication fails', async () => {
     const f = fixture(), runtime = { list: vi.fn().mockResolvedValue([]), close: vi.fn().mockResolvedValue(undefined), publish: vi.fn().mockRejectedValue(new Error('registry down')) }
@@ -298,6 +348,31 @@ describe('global principal tunnel revocation', () => {
     expect(f.service.listForUser(9).map(item => item.id)).toEqual([other.id])
     expect(f.logs.logAdminEvent.mock.calls.some(([event]) => event.action === 'USER_TUNNEL_CLOSED' && event.details?.includes('session_revoked'))).toBe(true)
     expect(first.id).not.toBe(delegated.id)
+  })
+  it('NA-0226 closes only the tunnels opened by the disconnected login session and hides the ref', async () => {
+    const f = fixture()
+    const a = 'a'.repeat(32), b = 'b'.repeat(32)
+    const fromA = await f.create({ loginSessionRef: a })
+    io.connect.mockResolvedValue(new Ssh())
+    const fromB = await f.create({ loginSessionRef: b })
+    io.connect.mockResolvedValue(new Ssh())
+    const legacy = await f.create()
+    expect(JSON.stringify(fromA)).not.toContain(a)
+    expect(f.service.listForUser(7).some(item => 'loginSessionRef' in item)).toBe(false)
+    expect(await f.service.closeByLoginSessions(1, 9, [a])).toBe(0) // another user never matches
+    expect(await f.service.closeByLoginSessions(1, 7, [a])).toBe(1)
+    expect(f.service.listForUser(7).map(item => item.id).sort()).toEqual([fromB.id, legacy.id].sort())
+  })
+  it('NA-0226 refuses a tunnel whose login session is disconnected while SSH is connecting', async () => {
+    const f = fixture()
+    let release!: () => void
+    io.connect.mockImplementationOnce(() => new Promise(resolve => { release = () => resolve(f.ssh) }))
+    const outcome = f.create({ loginSessionRef: 'c'.repeat(32) }).then(() => null, (error: unknown) => error)
+    await vi.waitFor(() => expect(io.connect).toHaveBeenCalled())
+    await f.service.closeByLoginSessions(1, 7, ['c'.repeat(32)])
+    release()
+    expect(await outcome).toMatchObject({ code: 'SESSION_REVOKED' })
+    expect(f.service.listForUser(7)).toEqual([])
   })
   it('does not publish a tunnel revoked while SSH is connecting', async () => {
     const f = fixture()

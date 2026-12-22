@@ -15,13 +15,20 @@ const { securityCenterPlugin } = createRequire(import.meta.url)('../security-cen
 const { resolveExecutable } = createRequire(import.meta.url)('../shared/trusted-executable.cjs')
 export const requiredBrowserHarnesses = [
   ['frontend', 'tools/frontend/sonar-frontend-review.cjs'], ['table', 'tools/sonarqube/table-review.cjs'],
-  ['terminal', 'tools/frontend/terminal-experience-playwright.cjs'], ['platform', 'tools/frontend/platform-settings-playwright.cjs'],
+  ['terminal', 'tools/frontend/terminal-experience-playwright.cjs'],
+  ['terminal-presence', 'tools/frontend/terminal-presence-playwright.cjs'], ['platform', 'tools/frontend/platform-settings-playwright.cjs'],
   ['flows', 'tools/frontend/sonar-flow-coverage.cjs'],
   ['sftp-transfers', 'tools/frontend/sftp-transfer-playwright.cjs'],
+  ['forwardings', 'tools/frontend/forwardings-resilience-playwright.cjs'],
+  ['forwarding-lifecycle', 'tools/frontend/forwardings-lifecycle-playwright.cjs'],
+  ['oidc-admin', 'tools/frontend/oidc-admin-playwright.cjs'],
+  ['jira-integration', 'tools/frontend/jira-integration-playwright.cjs'],
+  ['sftp-manager', 'tools/frontend/sftp-file-manager-harness.cjs'],
   ['ha', 'tools/frontend/ha-playwright-smoke.cjs'],
   ['audit-input', 'tools/frontend/audit-input-safety-playwright.cjs'],
   ['tacacs-tls', 'tools/network-access/tls-ux.test.cjs'],
   ['security-center', 'tools/frontend/security-center-playwright.cjs'],
+  ['connected-devices', 'tools/frontend/connected-devices-playwright.cjs'],
   ['highlight-budget', 'tools/frontend/terminal-highlight-budget.mjs'],
   ['vault-extension', 'tools/vault-extension/extension-smoke.mjs'],
   ['vault-sites', 'tools/vault-extension/sites-smoke.mjs'],
@@ -140,6 +147,10 @@ export async function collectBrowserCoverage({ root = projectRoot, env = process
       for (const key of Object.keys(childEnv)) if (key.endsWith('_REVIEW') || key.endsWith('_SMOKE')) delete childEnv[key]
       for (const key of ['REPORT_PATH', 'SCREENSHOT_PATH', 'AUTOCOMPLETE_SCREENSHOT_PATH', 'AUTOCOMPLETE_MOBILE_SCREENSHOT_PATH', 'THEME_SCREENSHOT_PATH', 'HIGHLIGHT_SCREENSHOT_PATH']) childEnv[key] = join(directory, key === 'REPORT_PATH' ? 'report.json' : key.toLowerCase() + '.png')
       delete childEnv.SFTP_TRANSFER_REPORT_DIR
+      if (name === 'sftp-manager') {
+        childEnv.REPORT_PATH = join(directory, 'manager.json')
+        childEnv.SFTP_TRANSFER_REPORT_DIR = directory
+      }
       if (name === 'sftp-transfers') {
         childEnv.SFTP_TRANSFER_REPORT_DIR = directory
         rmSync(join(directory, 'report.json'), { force: true })
@@ -166,7 +177,7 @@ export async function collectBrowserCoverage({ root = projectRoot, env = process
       }
       childEnv.PLAYWRIGHT_EXECUTABLE_PATH = executablePath
       childEnv.CHROMIUM_PATH = executablePath
-      if (name === 'flows' || name === 'terminal') rmSync(join(directory, 'report.json'), { force: true })
+      if (name === 'flows' || name === 'terminal' || name === 'terminal-presence') rmSync(join(directory, 'report.json'), { force: true })
       // This additional lab builds an isolated backend and provisions disposable
       // database/SSH containers. Existing browser deadlines remain unchanged.
       if (name === 'vault-site-terminal') ensurePinnedImages(join(root, script))
@@ -186,6 +197,12 @@ export async function collectBrowserCoverage({ root = projectRoot, env = process
         const terminal = JSON.parse(readFileSync(join(directory, 'report.json'), 'utf8'))
         if (terminal?.result !== 'passed' || terminal.snippets?.refreshedOnOpen !== true || terminal.snippets?.transientFailureRecovered !== true || !terminal.resilience) {
           throw new Error('Browser coverage harness incomplete: terminal')
+        }
+      }
+      if (name === 'terminal-presence') {
+        const presence = JSON.parse(readFileSync(join(directory, 'report.json'), 'utf8'))
+        if (presence?.ok !== true || presence.focusAndInputPreserved !== true || presence.recoverySilent !== true || presence.mobile !== true) {
+          throw new Error('Browser coverage harness incomplete: terminal-presence')
         }
       }
       if (name === 'tacacs-tls') {
