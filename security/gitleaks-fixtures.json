@@ -1,5 +1,5 @@
 {
-  "reviewedAt": "2026-12-20",
+  "reviewedAt": "2026-12-22",
   "policy": "Exceções exatas por regra, linha e hash integral. Mudança no arquivo exige nova revisão. Nenhum segredo armazenado aqui.",
   "findings": [
     {
@@ -349,15 +349,15 @@
       "path": "apps/frontend/src/locales/en.json",
       "rule": "private-key",
       "line": 1055,
-      "fileSha256": "cd7ee275d7f69075e08b8fe61089ff239d22a8416f759c0a9717fef9059500a2",
-      "reason": "NA-0226: Texto de ajuda da interface com delimitadores PEM e reticências; não contém corpo de chave privada. Revisado de novo após deslocamento de linha pelas chaves de dispositivos conectados; renovação restrita ao novo hash integral."
+      "fileSha256": "5a1f6c5336c3816ad1c5fd448af7ff3817a1689cd94395d2d099206c42c8c2fa",
+      "reason": "NA-0230: Exemplo de formato OpenSSH com reticências, sem corpo de chave. Texto inalterado após a integração. Revisão independente do arquivo completo."
     },
     {
       "path": "apps/frontend/src/locales/pt-BR.json",
       "rule": "private-key",
       "line": 1058,
-      "fileSha256": "c239452c1d044c76654a76068f7472c998622adde292d384957d303c3cdab523",
-      "reason": "NA-0226: Texto de ajuda da interface com delimitadores PEM e reticências; não contém corpo de chave privada. Revisado de novo após deslocamento de linha pelas chaves de dispositivos conectados; renovação restrita ao novo hash integral."
+      "fileSha256": "357b6693d720773eecad5b0fb521910d983e6a75364d5a0331444c9f742a0126",
+      "reason": "NA-0230: Exemplo de formato OpenSSH com reticências, sem corpo de chave. Texto inalterado após a integração. Revisão independente do arquivo completo."
     },
     {
       "path": "docs/changes/2026/12/NA-0223-radius-login/admin-validation.json",
@@ -678,8 +678,8 @@
       "path": "tools/vault-extension/site-terminal-real.mjs",
       "rule": "generic-api-key",
       "line": 241,
-      "fileSha256": "331c5f72c09458fec9722c5c89e2fe776d39cb4154dcf4ed3a3c46b83c247644",
-      "reason": "NA-0226 revisado (inclui 20261220120000_user_devices); NA-0223: Lista literal de nomes de migrações Prisma auditáveis no repositório, usada para validar histórico do banco descartável; nenhum material de autenticação."
+      "fileSha256": "c227c3e7b6c8702c615c101cf135d832b70a7528965ef2e5a457d2693ec8e1b1",
+      "reason": "NA-0230: Lista de dez migrações Prisma reais do laboratório descartável, incluindo controle e blocos de SFTP. Revisão independente confirmou que não contém uma credencial."
     }
   ]
 }

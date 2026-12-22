@@ -18,3 +18,14 @@ Revisão independente favorável aos 14 realinhamentos. Cada trecho foi comparad
 | SQ-0438 | javascript:S1313 | terminal-experience-playwright.cjs | 40 → 41 |
 | SQ-0439 | javascript:S1313 | terminal-experience-playwright.cjs | 41 → 42 |
 | SQ-0127 | Web:S6845 | TerminalPane.vue | 1777 → 1902 |
+
+## PR #119 — Formatação do aviso de presença
+
+Nova revisão independente sobre 36d67af07. O conteúdo integral dos quatro intervalos e os offsets nas linhas permanecem idênticos. A formatação acrescentou 34 linhas antes dos três últimos trechos. Renovado somente o hash de TerminalView.vue e as posições, mantendo motivos, regras e identificadores.
+
+| ID | Anterior | Atual | Evidência |
+|---|---|---|---|
+| SQ-0258 | 1931 | 1931 | Correlação de snippet sem mudança |
+| SQ-0259 | 4507–4521 | 4541–4555 | Mesmo elemento e atributos |
+| SQ-0260 | 4524–4538 | 4558–4572 | Mesmo elemento e atributos |
+| SQ-0262 | 6126–6132 | 6160–6166 | Mesmo controle e rotulagem |

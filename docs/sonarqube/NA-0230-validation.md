@@ -12,3 +12,7 @@ A análise inicial a21daaf9-4762-4c16-97be-3668c2063182 teve quatro ocorrências
 Foram 5.732 testes Vitest aprovados e 212 omitidos, 1.243 Node aprovados e 12 omitidos, 266 testes da ferramenta aprovados e um omitido. Os 25 roteiros de navegador passaram. Os registros da [revisão independente](../changes/2026/12/NA-0230-local-integration/sonar-review.md) preservam as decisões históricas.
 
 **Fechamento pendente.** npm run validate:sonar retornou 1 exclusivamente por REVIEWED_FINDINGS_NOT_VERIFIED com REVIEW_CHECKOUT_CHANGED. A cópia de trabalho sobre 55b831859bc1f7bda57e8dca6550b41388c96873 contém alterações sem commit. A reconciliação verifica os arquivos do commit em checkout limpo. Não atribuir esta análise a um futuro SHA. Nenhuma regra, exclusão ou baseline foi alterada.
+
+## PR #119 — Nova validação necessária
+
+O SHA 36d67af07 passou na reconciliação e nas análises local e remota. A correção posterior do lint muda o hash de TerminalView.vue. A [revisão por ocorrência](../changes/2026/12/NA-0230-local-integration/sonar-review.md) registra a comparação das quatro regiões. A validação anterior não se transfere para este commit.

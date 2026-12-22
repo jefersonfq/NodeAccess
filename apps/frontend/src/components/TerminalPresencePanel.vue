@@ -30,32 +30,75 @@ function elapsed(value: string, now: number): string {
 </script>
 
 <template>
-  <section data-terminal-presence-panel class="presence-panel" :aria-label="t('terminal.presence.title')">
-    <p class="presence-hint">{{ t('terminal.presence.scope') }}</p>
-    <div v-if="unavailable" role="status">
+  <section
+    data-terminal-presence-panel
+    class="presence-panel"
+    :aria-label="t('terminal.presence.title')"
+  >
+    <p class="presence-hint">
+      {{ t('terminal.presence.scope') }}
+    </p>
+    <div
+      v-if="unavailable"
+      role="status"
+    >
       <p>{{ t('terminal.presence.error') }}</p>
-      <NButton size="small" @click="$emit('retry')">{{ t('terminal.presence.retry') }}</NButton>
+      <NButton
+        size="small"
+        @click="$emit('retry')"
+      >
+        {{ t('terminal.presence.retry') }}
+      </NButton>
     </div>
-    <p v-else-if="loading" role="status">{{ t('terminal.presence.loading') }}</p>
-    <p v-else-if="!people.length" role="status">{{ t('terminal.presence.empty') }}</p>
-    <ul v-else class="presence-list">
-      <li v-for="person in people" :key="person.user.id" :data-terminal-presence-user="person.user.id">
+    <p
+      v-else-if="loading"
+      role="status"
+    >
+      {{ t('terminal.presence.loading') }}
+    </p>
+    <p
+      v-else-if="!people.length"
+      role="status"
+    >
+      {{ t('terminal.presence.empty') }}
+    </p>
+    <ul
+      v-else
+      class="presence-list"
+    >
+      <li
+        v-for="person in people"
+        :key="person.user.id"
+        :data-terminal-presence-user="person.user.id"
+      >
         <div class="presence-person">
-          <UserAvatar :user="person.user" :size="30" />
+          <UserAvatar
+            :user="person.user"
+            :size="30"
+          />
           <div class="presence-name">
             <strong>{{ person.user.name }}</strong>
             <span v-if="person.user.id === userId"> · {{ t('terminal.presence.you') }}</span>
-            <div class="presence-hint">{{ t('terminal.presence.sessions', { count: person.sessions.length }) }}</div>
+            <div class="presence-hint">
+              {{ t('terminal.presence.sessions', { count: person.sessions.length }) }}
+            </div>
           </div>
         </div>
         <details v-if="person.sessions.length > 1">
           <summary>{{ t('terminal.presence.sessionDetails') }}</summary>
-          <p v-for="session in person.sessions" :key="session.id" :data-terminal-presence-session="session.id">
+          <p
+            v-for="session in person.sessions"
+            :key="session.id"
+            :data-terminal-presence-session="session.id"
+          >
             {{ t('terminal.presence.since', { time: since(session.startedAt) }) }}
             · {{ elapsed(session.startedAt, now) }}
           </p>
         </details>
-        <p v-else :data-terminal-presence-session="person.sessions[0].id">
+        <p
+          v-else
+          :data-terminal-presence-session="person.sessions[0].id"
+        >
           {{ t('terminal.presence.since', { time: since(person.sessions[0].startedAt) }) }}
           · {{ elapsed(person.sessions[0].startedAt, now) }}
         </p>

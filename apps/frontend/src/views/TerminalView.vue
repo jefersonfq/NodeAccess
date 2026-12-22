@@ -3861,7 +3861,12 @@ function reportTerminalUiError(error: unknown): void {
             </div>
           </NTooltip>
 
-          <NTooltip v-if="canViewPresence && activeHostId !== null" trigger="hover" placement="right" :delay="300">
+          <NTooltip
+            v-if="canViewPresence && activeHostId !== null"
+            trigger="hover"
+            placement="right"
+            :delay="300"
+          >
             <template #trigger>
               <button
                 data-terminal-rail-action="presence"
@@ -3872,8 +3877,14 @@ function reportTerminalUiError(error: unknown): void {
                 :aria-expanded="showPresence"
                 @click="toggleSidebarPanel('presence')"
               >
-                <TerminalRailIcon name="people" class="h-4 w-4" />
-                <span class="absolute right-0 top-0 rounded bg-blue-700 px-1 text-[10px] text-white" aria-hidden="true">{{ presenceReady ? presencePeople.length : '—' }}</span>
+                <TerminalRailIcon
+                  name="people"
+                  class="h-4 w-4"
+                />
+                <span
+                  class="absolute right-0 top-0 rounded bg-blue-700 px-1 text-[10px] text-white"
+                  aria-hidden="true"
+                >{{ presenceReady ? presencePeople.length : '—' }}</span>
               </button>
             </template>
             {{ $t('terminal.presence.title') }} · {{ presenceReady ? presencePeople.length : '—' }}
@@ -4232,14 +4243,37 @@ function reportTerminalUiError(error: unknown): void {
         @dragleave="onTerminalDragLeave"
         @drop="onTerminalDrop"
       >
-        <aside v-if="presenceNotice.length" data-terminal-presence-notice class="terminal-presence-notice" aria-live="polite" aria-atomic="true">
-          <UserAvatar :user="presenceNotice[0].user" :size="30" />
+        <aside
+          v-if="presenceNotice.length"
+          data-terminal-presence-notice
+          class="terminal-presence-notice"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          <UserAvatar
+            :user="presenceNotice[0].user"
+            :size="30"
+          />
           <div class="min-w-0 flex-1">
             <strong>{{ $t('terminal.presence.entered', { names: presenceNotice.map(person => person.user.name).join(', ') }) }}</strong>
-            <div class="text-xs opacity-75">{{ activeHostName }}</div>
-            <button data-terminal-presence-open class="mt-2 text-xs underline" @click="openPresence">{{ $t('terminal.presence.view') }}</button>
+            <div class="text-xs opacity-75">
+              {{ activeHostName }}
+            </div>
+            <button
+              data-terminal-presence-open
+              class="mt-2 text-xs underline"
+              @click="openPresence"
+            >
+              {{ $t('terminal.presence.view') }}
+            </button>
           </div>
-          <button data-terminal-presence-dismiss :aria-label="$t('terminal.presence.dismiss')" @click="presence.dismissNotice">✕</button>
+          <button
+            data-terminal-presence-dismiss
+            :aria-label="$t('terminal.presence.dismiss')"
+            @click="presence.dismissNotice"
+          >
+            ✕
+          </button>
         </aside>
 
         <div

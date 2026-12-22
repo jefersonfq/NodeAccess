@@ -2188,7 +2188,7 @@
         "startOffset": 26,
         "endOffset": 39
       },
-      "sourceSha256": "e2cb5d9e4715bca64ed4337aa2a37a50b06bae40432e22ee13935b990e9e44cc",
+      "sourceSha256": "f3a79cbbc22f1b440b6777d5792f005ce56cbdedc4f2bb7efba6afbf8bac5f16",
       "ruleSha256": "e422b9814d51e96d55945aa08aa57681537fee348490e5bc23306846bc159f91",
       "rationale": "O fallback combina relógio e Math.random para correlação de execução de snippet; o caminho preferido já usa crypto.randomUUID. O identificador não é credencial nem concede autorização ao SSH. A definição se refere a valores aleatórios usados em contexto de segurança. A rastreabilidade deste identificador mostrou correlação, sem decisão de privilégio dependente de sua imprevisibilidade.",
       "evidence": [
@@ -2205,12 +2205,12 @@
       "file": "apps/frontend/src/views/TerminalView.vue",
       "hash": "d90c26198ff23a5c54f81269ceed5c01",
       "range": {
-        "startLine": 4507,
-        "endLine": 4521,
+        "startLine": 4541,
+        "endLine": 4555,
         "startOffset": 8,
         "endOffset": 9
       },
-      "sourceSha256": "e2cb5d9e4715bca64ed4337aa2a37a50b06bae40432e22ee13935b990e9e44cc",
+      "sourceSha256": "f3a79cbbc22f1b440b6777d5792f005ce56cbdedc4f2bb7efba6afbf8bac5f16",
       "ruleSha256": "751a2a221f92ba0642e73690cc8ec3f000bb3c0588925108ea4df77bc35826b5",
       "rationale": "O elemento é um separador interativo de colunas/vertical, com role=separator, orientação, valor atual/mínimo/máximo e handler de teclado. Não é um div decorativo colocado indevidamente na ordem de Tab. O handler usa setas da orientação correspondente e ajusta a proporção; o papel separator é efetivamente interativo.",
       "evidence": [
@@ -2225,12 +2225,12 @@
       "file": "apps/frontend/src/views/TerminalView.vue",
       "hash": "d90c26198ff23a5c54f81269ceed5c01",
       "range": {
-        "startLine": 4524,
-        "endLine": 4538,
+        "startLine": 4558,
+        "endLine": 4572,
         "startOffset": 8,
         "endOffset": 9
       },
-      "sourceSha256": "e2cb5d9e4715bca64ed4337aa2a37a50b06bae40432e22ee13935b990e9e44cc",
+      "sourceSha256": "f3a79cbbc22f1b440b6777d5792f005ce56cbdedc4f2bb7efba6afbf8bac5f16",
       "ruleSha256": "751a2a221f92ba0642e73690cc8ec3f000bb3c0588925108ea4df77bc35826b5",
       "rationale": "O elemento é um separador interativo de linhas/horizontal, com role=separator, orientação, valor atual/mínimo/máximo e handler de teclado. Não é um div decorativo colocado indevidamente na ordem de Tab. O handler usa setas da orientação correspondente e ajusta a proporção; o papel separator é efetivamente interativo.",
       "evidence": [
@@ -2245,12 +2245,12 @@
       "file": "apps/frontend/src/views/TerminalView.vue",
       "hash": "cdc25cdd05ee25c9ea83a53a4aa750dd",
       "range": {
-        "startLine": 6126,
-        "endLine": 6132,
+        "startLine": 6160,
+        "endLine": 6166,
         "startOffset": 16,
         "endOffset": 17
       },
-      "sourceSha256": "e2cb5d9e4715bca64ed4337aa2a37a50b06bae40432e22ee13935b990e9e44cc",
+      "sourceSha256": "f3a79cbbc22f1b440b6777d5792f005ce56cbdedc4f2bb7efba6afbf8bac5f16",
       "ruleSha256": "364063b4ce150ed114c1a468ac33e4685efcba303096bd136991b75e4031bd4a",
       "rationale": "O input pemFixFileInput de seleção de chave para corrigir a sessão do terminal usa class hidden (display:none) e não é o controle apresentado ao usuário. A seleção é aberta por acionador visível nomeado; adicionar label ao elemento oculto não corrige uma falta de nome na interface. A regra exige nome/associação para controles apresentados ao usuário; este controle com display:none não participa da árvore de acessibilidade. Não se usa tabindex=-1 isoladamente como justificativa.",
       "evidence": [

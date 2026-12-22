@@ -101,3 +101,9 @@ Testes focais de SFTP e dispositivos com 323 aprovados e 36 omitidos. Manual e a
 ### 2026-12-22T14:26:57-03:00 — Consolidação para master
 
 A branch feature/NA-0230-20261222-consolidated reúne a árvore de c592dee91 sobre master fc86acad2 em uma mudança NA-0230. Corrigidos o cabeçalho de validação exigido pela governança e a base do plano. Ran: pré-validação offline das revisões e PTY real top/htop passaram na candidata anterior. Planned: testes de terminal e Sonar no SHA consolidado. Manual: homologação pendente.
+
+### 2026-12-22T17:20:47-03:00 — Correção dos três checks do PR #119
+
+Pedido de corrigir static-quality, static-and-secrets e csp-browser. Reproduzidos os 46 avisos do lint. Ajustados três templates e o retorno de useTerminalPresence. Renovados três hashes do Gitleaks após revisão independente, sem alterar as regras ou linhas aceitas. O relatório do GitHub registra MONACO_LOAD_FAILED e uma falha de requisição classificada como OTHER. A causa exata não foi reproduzida localmente. A prova continua usando o CDN real. Pode recarregar uma vez em falhas de transporte conhecidas ou HTTP 429/502/503/504 do Monaco, sem violação adicional de política. Falhas desconhecidas, permanentes ou repetidas continuam bloqueantes.
+
+Ran: lint dos arquivos alterados sem avisos, typecheck, build, 9 testes de prova CSP, Nginx HTTP e HTTPS com edição e worker reais, WebSocket, teste negativo de CDN, terminal de produção e test:terminal-experience:web passaram. Gitleaks com 91 ocorrências conferidas e Semgrep com 1.079 alvos sem achados na varredura local. O procedimento do terminal permanece igual. Planned: conferir os checks e o Sonar do novo SHA. Sem merge, homologação ou implantação.

@@ -1,7 +1,7 @@
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const vm = require('node:vm')
-const { probeScript, waitForEditor, safeErrorCode, resourceCategory, networkFailure } = require('./csp-probe.cjs')
+const { probeScript, loadEditor, waitForEditor, safeErrorCode, resourceCategory, networkFailure } = require('./csp-probe.cjs')
 const vs = 'https://cdn.jsdelivr.net/npm/monaco-editor@0.55.1/min/vs'
 const methods = { focus() {}, getValue() {}, getModel() {} }
 function fixture({ loader = true, fail = false, createFails = false } = {}) {
@@ -61,4 +61,48 @@ test('diagnostics classify resources and never include supplied URLs or arbitrar
   assert.equal(networkFailure(undefined), 'OTHER')
   assert.equal(safeErrorCode('private secret'), 'UNKNOWN')
   assert.equal(safeErrorCode('MONACO_LOAD_FAILED'), 'MONACO_LOAD_FAILED')
+})
+
+function editorPage(states, violation = false) {
+  let navigation = 0
+  let checked = false
+  return {
+    goto: async () => {},
+    reload: async () => { navigation++ },
+    waitForFunction: async () => { checked = false },
+    evaluate: async () => {
+      if (checked) return violation
+      checked = true
+      return states[navigation]
+    },
+    reloads: () => navigation,
+  }
+}
+
+const unavailable = { ready: false, errorCode: 'MONACO_LOAD_FAILED' }
+const transport = { kind: 'request-failed', resource: 'monaco', code: 'ERR_HTTP2_PROTOCOL_ERROR' }
+
+test('one transient CDN failure reloads a real document and still requires a valid editor', async () => {
+  const page = editorPage([unavailable, { ready: true, validEditor: true }])
+  const events = [{ ...transport, code: networkFailure('net::ERR_HTTP2_PROTOCOL_ERROR') }]
+  await loadEditor(page, '/probe', events)
+  assert.equal(page.reloads(), 1)
+  assert.equal(events[1].kind, 'monaco-reload')
+  for (const state of [unavailable, { ready: true, validEditor: false }]) {
+    const broken = editorPage([unavailable, state])
+    await assert.rejects(loadEditor(broken, '/probe', [transport]))
+    assert.equal(broken.reloads(), 1)
+  }
+})
+
+test('policy, certificate, permanent and unrelated failures never retry', async () => {
+  for (const [events, violation] of [
+    [[], false], [Array(32).fill(transport), false], [[transport], true], [[{ ...transport, code: 'ERR_CERT_AUTHORITY_INVALID' }], false],
+    [[{ ...transport, code: 'OTHER' }], false], [[{ ...transport, resource: 'same-origin' }], false],
+    [[transport, { kind: 'page-error' }], false], [[{ kind: 'http-error', resource: 'monaco', status: 404 }], false],
+  ]) {
+    const page = editorPage([unavailable], violation)
+    await assert.rejects(loadEditor(page, '/probe', events), error => error.code === 'MONACO_LOAD_FAILED')
+    assert.equal(page.reloads(), 0)
+  }
 })

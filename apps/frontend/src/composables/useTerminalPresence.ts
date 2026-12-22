@@ -1,9 +1,20 @@
-import { computed, onScopeDispose, ref, watch, type Ref } from 'vue'
+import { computed, onScopeDispose, ref, watch, type ComputedRef, type Ref } from 'vue'
 import { sessionsService, type AccessMapSession } from '@/services/sessions.service'
 
 export interface PresencePerson {
   user: AccessMapSession['user']
   sessions: AccessMapSession[]
+}
+
+interface TerminalPresence {
+  people: ComputedRef<PresencePerson[]>
+  notice: Ref<PresencePerson[]>
+  loading: Ref<boolean>
+  unavailable: Ref<boolean>
+  ready: Ref<boolean>
+  now: Ref<number>
+  refresh: () => Promise<void>
+  dismissNotice: () => void
 }
 
 export function useTerminalPresence(options: {
@@ -12,7 +23,7 @@ export function useTerminalPresence(options: {
   userId: Ref<number | undefined>
   allowed: Ref<boolean>
   active: Ref<boolean>
-}) {
+}): TerminalPresence {
   const sessions = ref<AccessMapSession[]>([])
   const loading = ref(false)
   const unavailable = ref(false)

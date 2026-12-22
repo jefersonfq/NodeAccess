@@ -11,7 +11,11 @@ defineProps<{ name: 'people' | 'searchTabs' | 'fullscreen' | 'hosts' | 'snippets
     stroke-linecap="round"
     stroke-linejoin="round"
   >
-    <template v-if="name === 'people'"><circle cx="9" cy="8" r="3" /><path d="M3 21v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6M21 21v-2a6 6 0 0 0-4-5.65" /></template>
+    <template v-if="name === 'people'"><circle
+      cx="9"
+      cy="8"
+      r="3"
+    /><path d="M3 21v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6M21 21v-2a6 6 0 0 0-4-5.65" /></template>
     <template v-else-if="name === 'searchTabs'"><circle
       cx="11"
       cy="11"

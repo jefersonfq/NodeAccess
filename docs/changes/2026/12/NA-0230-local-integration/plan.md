@@ -68,3 +68,7 @@ Backup e migrações locais, revisão individual das imagens, correções de tes
 ### 2026-12-22T14:26:57-03:00 — Consolidação para master
 
 O usuário autorizou o fechamento após a avaliação das três frentes. A candidata c592dee91 sobre NA-0226 foi preservada. O PR direto dessa branch não passa na governança porque contém seis commits de outro Change ID. Consolidar a mesma árvore sobre master fc86acad2 em uma única mudança NA-0230. Homologação humana e CI do novo SHA ainda necessárias.
+
+### 2026-12-22T17:20:47-03:00 — Correções solicitadas no PR #119
+
+Corrigir os três checks com falha sobre 36d67af07. Limitar as mudanças a formatação Vue, tipo do retorno do composable, reconciliação individual de achados e diagnóstico e recuperação de falhas transitórias da prova CSP. Validar com lint sem avisos, typecheck, scanners, testes CSP positivos e negativos, terminal e gates da versão. Não alterar a política do Nginx, o editor do produto, a autorização ou o transporte. Risco de mascarar falha do CDN mitigado por uma única recarga condicionada e pelas mesmas verificações finais. Reversão por commit, sem migração.
