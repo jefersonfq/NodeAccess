@@ -76,3 +76,7 @@ Corrigir os três checks com falha sobre 36d67af07. Limitar as mudanças a forma
 ### 2026-12-22T18:57:40-03:00 — Dependências do PR #119
 
 Autorizada a atualização após novos alertas no npm audit do GitHub e local. Alterar apenas a resolução permitida pelo manifesto para axios 1.23.0 e postcss-selector-parser 7.2.1. Conferir instalação limpa, auditoria, build, serviços, laboratórios e CI. Reversão pelo lockfile anterior, que voltaria a apresentar os alertas.
+
+### 2026-12-22T19:35:27-03:00 — Paginação no PR #119
+
+Corrigir a sincronização do teste de Todos os hosts com a resposta da segunda página de 25 itens. Preservar a verificação da nova consulta e os limites dos gates. Reversão conjunta do teste e dos três hashes.

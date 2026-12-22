@@ -3176,7 +3176,7 @@
         "startOffset": 182,
         "endOffset": 193
       },
-      "sourceSha256": "55bb6cf6bb5b94301a6c0e503f776893b7a19906ba9126a44d85e47fe87dc5a8",
+      "sourceSha256": "210076871de9563d075ff7549cb714b00e2d5a17fb737632b4834bb634c4018e",
       "ruleSha256": "47a5ad141f589cc10929bc37af67e1b72748bafba5026868b88f10f0dc5977a0",
       "rationale": "Literal representa host do terminal com FakeWebSocket. Não é endereço de infraestrutura configurado pelo produto: o consumidor recebe dado sintético através da fronteira de simulação verificada.",
       "evidence": [
@@ -3198,7 +3198,7 @@
         "startOffset": 63,
         "endOffset": 74
       },
-      "sourceSha256": "55bb6cf6bb5b94301a6c0e503f776893b7a19906ba9126a44d85e47fe87dc5a8",
+      "sourceSha256": "210076871de9563d075ff7549cb714b00e2d5a17fb737632b4834bb634c4018e",
       "ruleSha256": "47a5ad141f589cc10929bc37af67e1b72748bafba5026868b88f10f0dc5977a0",
       "rationale": "Literal representa host de retry com FakeWebSocket. Não é endereço de infraestrutura configurado pelo produto: o consumidor recebe dado sintético através da fronteira de simulação verificada.",
       "evidence": [
@@ -3220,7 +3220,7 @@
         "startOffset": 67,
         "endOffset": 78
       },
-      "sourceSha256": "55bb6cf6bb5b94301a6c0e503f776893b7a19906ba9126a44d85e47fe87dc5a8",
+      "sourceSha256": "210076871de9563d075ff7549cb714b00e2d5a17fb737632b4834bb634c4018e",
       "ruleSha256": "47a5ad141f589cc10929bc37af67e1b72748bafba5026868b88f10f0dc5977a0",
       "rationale": "Literal representa host bloqueado com FakeWebSocket. Não é endereço de infraestrutura configurado pelo produto: o consumidor recebe dado sintético através da fronteira de simulação verificada.",
       "evidence": [

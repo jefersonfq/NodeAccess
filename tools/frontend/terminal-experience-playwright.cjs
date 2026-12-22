@@ -754,9 +754,16 @@ async function main() {
   await allHostsDialog.getByText(/237 host/).waitFor()
   const allRequest = hostListRequests.find((request) => request.limit === 25 && request.page === 1 && !request.folderId)
   if (!allRequest) throw new Error('Todos os hosts não utilizou paginação server-side com 25 itens')
-  await allHostsDialog.locator('.n-pagination').getByText('2', { exact: true }).click()
-  await page.waitForFunction(() => document.querySelector('[data-terminal-all-hosts-dialog="true"]'))
-  if (!hostListRequests.some((request) => request.limit === 25 && request.page === 2)) throw new Error('Mudança de página não consultou a segunda página server-side')
+  const previousRequests = hostListRequests.length
+  await Promise.all([
+    page.waitForResponse(response => {
+      const url = new URL(response.url())
+      return response.request().method() === 'GET' && url.pathname === '/api/v1/hosts'
+        && url.searchParams.get('page') === '2' && url.searchParams.get('limit') === '25'
+    }),
+    allHostsDialog.locator('.n-pagination').getByText('2', { exact: true }).click(),
+  ])
+  if (!hostListRequests.slice(previousRequests).some(request => request.limit === 25 && request.page === 2)) throw new Error('Mudança de página não consultou a segunda página server-side')
   await page.keyboard.press('Escape')
   await allHostsDialog.waitFor({ state: 'hidden' })
   if (!await sessionsNavigator.locator('[data-terminal-all-hosts="true"]').evaluate((element) => document.activeElement === element)) throw new Error('Fechar Todos os hosts não devolveu o foco ao acionador')

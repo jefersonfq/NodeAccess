@@ -115,3 +115,7 @@ No PR #119 os três checks solicitados passaram em 260194993. A formatação exi
 ### 2026-12-22T18:57:40-03:00 — Atualização autorizada de dependências
 
 A CI de 702174b79 aprovou os três checks originais e o manual. npm audit encontrou GHSA-6746-99mh-37fc e GHSA-67xj-gfww-g738. Atualizados axios 1.20.0 para 1.23.0 e postcss-selector-parser 7.1.6 para 7.2.1 no lockfile. Sem alteração dos intervalos ou política de auditoria. Ran: instalação limpa, builds shared/frontend, 73 testes focais, auditoria sem alertas, RADIUS, terminal e dispositivos passaram. Falhas de tempo no laboratório TLS antes e depois da atualização, na carga saudável e na recuperação. Asserções e limites preservados. Planned: validação consolidada do novo SHA.
+
+### 2026-12-22T19:35:27-03:00 — Teste de terminal no PR #119
+
+A CI de 9ebb601a2 aprovou lint, segredos, CSP, manual, dependências e TLS. agent-ui-e2e e sonar-real verificavam a consulta antes da resposta. O Playwright agora aguarda o GET da página 2 e valida apenas consultas novas. Sem mudança de produto. Ran: test:terminal-experience:web aprovado em cópia e na worktree com cobertura. Na validação local, TLS e RADIUS passaram, mas o teste OIDC expirou no controle LDAP. Planned: conferir CI e Sonar integral do candidato.

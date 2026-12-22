@@ -29,3 +29,7 @@ Nova revisão independente sobre 36d67af07. O conteúdo integral dos quatro inte
 | SQ-0259 | 4507–4521 | 4541–4555 | Mesmo elemento e atributos |
 | SQ-0260 | 4524–4538 | 4558–4572 | Mesmo elemento e atributos |
 | SQ-0262 | 6126–6132 | 6160–6166 | Mesmo controle e rotulagem |
+
+### 2026-12-22T19:35:27-03:00 — SQ-0437, SQ-0438 e SQ-0439
+
+Revisão independente confirmou que a espera da paginação em tools/frontend/terminal-experience-playwright.cjs preserva os trechos das linhas 24, 41 e 42. Atualizado somente o SHA-256 do arquivo para 210076871de9563d075ff7549cb714b00e2d5a17fb737632b4834bb634c4018e nos três registros existentes. Sem novas exceções.
