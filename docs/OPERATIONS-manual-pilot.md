@@ -518,3 +518,7 @@ Capítulo Terminal ampliado com contador, pessoas/sessões, horários, aviso de 
 ### NA-0230 — Integração local das frentes em 21/12/2026
 
 Revisados Hosts, Terminal e SFTP com presença, ações ao encerrar, túneis e fila de transferências. Cinco capturas automáticas em laboratório. Atualizadas as de Hosts, Terminal e SFTP e incorporada a de presença da NA-0220. Preservadas as imagens anteriores de Empresas e Compartilhamento, sem mudança de procedimento. A nova captura de Compartilhamento exibia um aviso de falha da simulação. Ver [validações da integração](changes/2026/12/NA-0230-local-integration/implementation.md).
+
+### NA-0230 · 22/12/2026 · PR #119
+
+O lint alterou a formatação do terminal e a declaração de retorno de useTerminalPresence. O aviso e as ações de abrir o painel e dispensar o aviso continuam iguais. Em 260194993, conferidos os passos do capítulo e as capturas de demonstração em Chromium com a versão esperada. As cinco capturas foram geradas em cópia temporária e revisadas. Preservadas as imagens já publicadas, pois o procedimento não mudou. Passaram manual:capture, test:manual (3 Node e 18 Vitest), a experiência de terminal e o teste do terminal compilado. Recalculados apenas a data e o hash de revisão do capítulo terminal com loadManual().

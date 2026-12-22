@@ -101,7 +101,7 @@
     "id": "terminal",
     "title": "Terminal e organização das abas",
     "summary": "Trabalhe com várias conexões mantendo o destino e o estado de cada aba claros.",
-    "reviewedAt": "2026-12-22T03:35:43.535Z",
+    "reviewedAt": "2026-12-22T20:30:45.922Z",
     "sourceFiles": [
       "apps/frontend/src/views/TerminalView.vue",
       "apps/frontend/src/components/TerminalPresencePanel.vue",
@@ -152,7 +152,7 @@
       "Organizar as abas",
       "Retomar o trabalho"
     ],
-    "reviewedSourceHash": "90e4ec0f2135cd4e472ae12f8470f40887f13a42e622e5635a18bc157c08cb74"
+    "reviewedSourceHash": "20cdd312a07f6d871c223360a7efd70dfcaaf6174545e71fd83e18081374ad05"
   },
   {
     "id": "sharing",
