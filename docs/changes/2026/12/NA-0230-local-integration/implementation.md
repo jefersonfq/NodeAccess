@@ -111,3 +111,7 @@ Ran: lint dos arquivos alterados sem avisos, typecheck, build, 9 testes de prova
 ### 2026-12-22T18:05:43-03:00 — Revalidação do manual
 
 No PR #119 os três checks solicitados passaram em 260194993. A formatação exigiu revisar o capítulo de terminal. Ran: capturas em cópia isolada, teste negativo de CDN, terminal e 21 testes do manual aprovados. Sem mudança de procedimento. Manifesto e evidência editorial atualizados. O Sonar remoto passou. A execução local falhou no timeout da fixture de clone e no fechamento do navegador durante a coleta. Os dois testes passaram isoladamente com cobertura do navegador ativa no segundo. Planned: validar novamente no SHA consolidado. Sem merge ou implantação.
+
+### 2026-12-22T18:57:40-03:00 — Atualização autorizada de dependências
+
+A CI de 702174b79 aprovou os três checks originais e o manual. npm audit encontrou GHSA-6746-99mh-37fc e GHSA-67xj-gfww-g738. Atualizados axios 1.20.0 para 1.23.0 e postcss-selector-parser 7.1.6 para 7.2.1 no lockfile. Sem alteração dos intervalos ou política de auditoria. Ran: instalação limpa, builds shared/frontend, 73 testes focais, auditoria sem alertas, RADIUS, terminal e dispositivos passaram. Falhas de tempo no laboratório TLS antes e depois da atualização, na carga saudável e na recuperação. Asserções e limites preservados. Planned: validação consolidada do novo SHA.

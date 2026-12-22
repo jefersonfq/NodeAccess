@@ -72,3 +72,7 @@ O usuário autorizou o fechamento após a avaliação das três frentes. A candi
 ### 2026-12-22T17:20:47-03:00 — Correções solicitadas no PR #119
 
 Corrigir os três checks com falha sobre 36d67af07. Limitar as mudanças a formatação Vue, tipo do retorno do composable, reconciliação individual de achados e diagnóstico e recuperação de falhas transitórias da prova CSP. Validar com lint sem avisos, typecheck, scanners, testes CSP positivos e negativos, terminal e gates da versão. Não alterar a política do Nginx, o editor do produto, a autorização ou o transporte. Risco de mascarar falha do CDN mitigado por uma única recarga condicionada e pelas mesmas verificações finais. Reversão por commit, sem migração.
+
+### 2026-12-22T18:57:40-03:00 — Dependências do PR #119
+
+Autorizada a atualização após novos alertas no npm audit do GitHub e local. Alterar apenas a resolução permitida pelo manifesto para axios 1.23.0 e postcss-selector-parser 7.2.1. Conferir instalação limpa, auditoria, build, serviços, laboratórios e CI. Reversão pelo lockfile anterior, que voltaria a apresentar os alertas.
