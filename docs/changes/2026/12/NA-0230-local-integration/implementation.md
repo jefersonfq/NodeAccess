@@ -145,3 +145,15 @@ Base bb8dd2b69. Usuário informou homologação funcional desse SHA e autorizou 
 Pré-verificação da VPS somente leitura. Versão 2.2.0-na0216.1, 158 migrações sem divergência, duas de SFTP e uma de dispositivos pendentes. Procedimento local atualizado para 161 migrações, 26 testes sintéticos. Após a primeira gravação NEW_DEVICE_LOGIN, bloquear retorno ao Prisma antigo e preservar a auditoria. A prova de restauração e os artefatos assinados continuam pendentes.
 
 Rodadas locais sob contenção tiveram timeout em flows e na fase saudável do TLS. O cofre completou cenários, mas o lock mudou durante o teste, invalidando a evidência. Revalidar isoladamente e depois executar npm run validate:sonar e CI no candidato consolidado. Sem aprovação técnica ou implantação.
+
+### 2026-12-23T10:03:19-03:00 — Correção de clique duplo e isolamento do laboratório TLS
+
+Base 62376a23b. CI com 18 aprovações e publicação Windows omitida após o GitHub disponibilizar runner macOS. Localmente, validate:sonar encerrou sem LCOV. Vitest com um processo e Node excederam 20 minutos cada, houve falhas de navegador e migração TLS. A carga chegou a superar 50 para 16 CPUs. Os 78 testes focais Node passaram depois.
+
+Reproduzido clique duplo abrindo duas abas com o segundo evento processado 650 ms depois do primeiro. Os quatro botões de TerminalSessionsNavigator ignoram repetições nativas, preservando teclado e a proteção temporal do pai. Para cumprir lint:changed no componente, explicitados retornos, removido async sem espera e aplicado o formatador de template. Nenhuma mudança de layout ou transporte. Prova temporária verificou primeira abertura, segundo evento ignorado, Enter e clique independente. Após uma falha de autocomplete na rodada inicial, passaram test:terminal-experience:web com Vite 7.3.8, ESLint, vue-tsc, test:manual, manual:check-reviewed e cinco capturas revisadas. Procedimento inalterado.
+
+O MySQL descartável do laboratório TLS usa tmpfs limitado a 512 MiB dentro do limite de 1 GiB, sem alterar testes ou prazos. Após colisão de python.xml numa execução focal, o novo diretório exclusivo permitiu verificar exportação, limpeza, live, health, soak e watchdog. Três testes aprovados. Revisão independente focal com ressalvas. O cofre do usuário passou. No administrativo, Chromium registrou ERR_NETWORK_CHANGED durante carregamento de módulos locais. O fluxo de diagnóstico ultrapassou o limite global em execução sob carga. Revalidar isoladamente e no consolidado. Sem merge ou implantação.
+
+### 2026-12-23T10:11:20-03:00 — Retorno ao painel e candidato consolidado
+
+O administrativo passou isolado (2/2). O diagnóstico ultrapassou 120 s nas recargas completas do painel e na finalização. Após os quatro destinos de teclado, voltar pelo histórico e confirmar rota e operador, mantendo a abertura direta inicial. Passaram os seis cenários sem erros de página ou timeout, 95 testes do coletor, node --check e ESLint do componente sem avisos. Revisão independente estática sem bloqueio. Revalidar o novo SHA local e remotamente antes da implantação.

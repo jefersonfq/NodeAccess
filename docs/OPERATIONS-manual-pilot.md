@@ -522,3 +522,7 @@ Revisados Hosts, Terminal e SFTP com presença, ações ao encerrar, túneis e f
 ### NA-0230 · 22/12/2026 · PR #119
 
 O lint alterou a formatação do terminal e a declaração de retorno de useTerminalPresence. O aviso e as ações de abrir o painel e dispensar o aviso continuam iguais. Em 260194993, conferidos os passos do capítulo e as capturas de demonstração em Chromium com a versão esperada. As cinco capturas foram geradas em cópia temporária e revisadas. Preservadas as imagens já publicadas, pois o procedimento não mudou. Passaram manual:capture, test:manual (3 Node e 18 Vitest), a experiência de terminal e o teste do terminal compilado. Recalculados apenas a data e o hash de revisão do capítulo terminal com loadManual().
+
+### NA-0230 · 23/12/2026 · Seleção de host
+
+Revalidado o capítulo Terminal. Um clique no navegador de sessões continua abrindo uma aba e Enter continua disponível. A repetição do clique duplo já identificada pelo navegador não deve abrir uma segunda aba, mesmo com atraso no processamento. Procedimento e aparência preservados. O componente não integra a lista de fontes do capítulo. Capturas demonstrativas da versão 2.3.0 geradas em diretório isolado e conferidas, sem substituir as ilustrações existentes. Passaram test:manual, manual:check-reviewed, manual:capture e test:terminal-experience:web com o frontend do workspace. A prova adicional simulou um intervalo de 650 ms e verificou separadamente o primeiro clique, a repetição, Enter e um novo clique.

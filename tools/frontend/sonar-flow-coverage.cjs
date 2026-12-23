@@ -155,7 +155,11 @@ async function main() {
     for (let i = 0; i < destinations.length; i++) {
       stage = ['users-destination', 'hosts-destination', 'sessions-destination', 'sessions-destination'][i]
       await cards.nth(i).focus(); await page.keyboard.press('x'); assert.equal(new URL(page.url()).pathname, '/admin/dashboard')
-      await page.keyboard.press(i % 2 ? 'Space' : 'Enter'); await page.waitForURL(url => url.pathname === destinations[i]); await destinationReady(page, destinations[i]); assert.deepEqual(errors, []); await page.goto(`${base}/admin/dashboard`, { waitUntil: 'networkidle' })
+      await page.keyboard.press(i % 2 ? 'Space' : 'Enter'); await page.waitForURL(url => url.pathname === destinations[i]); await destinationReady(page, destinations[i]); assert.deepEqual(errors, [])
+      // Return through the SPA history and verify the dashboard is ready for the next keyboard action.
+      await page.goBack({ waitUntil: 'networkidle' })
+      assert.equal(new URL(page.url()).pathname, '/admin/dashboard')
+      await visible(page, 'Operador de teste')
     }
     evidence.scenarios.push('dashboard rendered aggregates and four keyboard navigation contracts')
     stage = 'dashboard-recovery'

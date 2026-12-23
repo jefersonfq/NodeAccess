@@ -110,6 +110,8 @@ export async function runTlsCoverageLab(environment = process.env) {
     const labels = ['--label', 'nodeaccess.change=NA-0169', '--label', `nodeaccess.tls-lab=${runId}`]
     attempted.push(names[0])
     success(await invokeDocker(['run', '-d', '--name', names[0], ...labels, '--cpus', '1', '--memory', '1g',
+      // Keep disposable lab writes off the host disk during the timed recovery probes.
+      '--tmpfs', '/var/lib/mysql:rw,noexec,nosuid,size=512m',
       '--env-file', mysqlEnv, '-p', '127.0.0.1::3306', images.mysql]), 'MYSQL_START')
     attempted.push(names[1])
     success(await invokeDocker(['run', '-d', '--name', names[1], ...labels, '--cpus', '0.5', '--memory', '128m',

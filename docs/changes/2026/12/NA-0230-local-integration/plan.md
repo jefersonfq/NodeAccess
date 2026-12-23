@@ -100,3 +100,15 @@ Correção autorizada sobre b32fc547e. GO_WITH_RISKS. Publicar lotes compatívei
 ### 2026-12-23T08:22:43-03:00 — Preparação da versão 2.3.0 e VPS
 
 Base bb8dd2b69. Pedido de resolver falhas, fechar a versão e atualizar a VPS. Reproduzir em série o cofre, o diagnóstico e o laboratório TLS. Corrigir causas confirmadas sem alterar os critérios. Atualizar o empacotador do agente dentro da faixa existente para entregar Node 24.24.0 em Linux, macOS e Windows. Verificar lock, hashes, testes do agente e riscos da distribuição. Reverter o lock se houver incompatibilidade. Exigir Sonar local do candidato consolidado, CI, revisão, homologação humana, artefatos assinados, backup e restauração verificados antes da ativação. Preservar a versão ativa para rollback.
+
+### 2026-12-23T09:40:57-03:00 — Seleção de host com clique duplo
+
+Base 62376a23b. Gate local detectou duas abas para um clique duplo. Reproduzir com segundo click de detail 2 processado após 500 ms. Se confirmado, ignorar repetições nativas na lista de sessões sem alterar a proteção temporal existente, teclado, layout nem transporte. Testar a regressão, abertura intencional, manual, terminal web, lint e tipos. Reversão isolada no componente.
+
+### 2026-12-23T09:45:45-03:00 — Validação do navegador e laboratório TLS
+
+Corrigir apenas no componente tocado os avisos e o erro preexistentes exigidos por lint:changed. Avaliar tmpfs para MySQL descartável seguindo o laboratório de auditoria TLS, isolando latência de disco sem mudar clientes, carga, falhas, limites nem provas de recuperação. Descartar a experiência se não resolver. Sem alteração em produção.
+
+### 2026-12-23T10:08:53-03:00 — Navegação no ensaio de cobertura
+
+Após o cofre administrativo passar isolado, o ensaio de diagnóstico ainda ultrapassou 120 s. Validar retorno por histórico após cada destino acionado pelo teclado, conferindo rota e dados do painel. Preservar o primeiro carregamento, destinos, asserções, isolamento do cofre, coleta e prazos. Reverter a alteração se o retorno não produzir estado equivalente.
