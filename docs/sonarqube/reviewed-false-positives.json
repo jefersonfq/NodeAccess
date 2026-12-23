@@ -2580,7 +2580,7 @@
         "startOffset": 14,
         "endOffset": 29
       },
-      "sourceSha256": "78fb9c89c7d68409458d1518274001a2a4f20623c31a3216368b6424265142a9",
+      "sourceSha256": "5849d3708f64a34c327b60134137db5237d2a7ca58518b3d1d30c823d98e81f3",
       "ruleSha256": "47a5ad141f589cc10929bc37af67e1b72748bafba5026868b88f10f0dc5977a0",
       "rationale": "Literal representa endpoint standby da simulação HA. Não é endereço de infraestrutura configurado pelo produto: o consumidor recebe dado sintético através da fronteira de simulação verificada.",
       "evidence": [
@@ -2599,7 +2599,7 @@
         "startOffset": 15,
         "endOffset": 30
       },
-      "sourceSha256": "78fb9c89c7d68409458d1518274001a2a4f20623c31a3216368b6424265142a9",
+      "sourceSha256": "5849d3708f64a34c327b60134137db5237d2a7ca58518b3d1d30c823d98e81f3",
       "ruleSha256": "47a5ad141f589cc10929bc37af67e1b72748bafba5026868b88f10f0dc5977a0",
       "rationale": "Literal representa VIP standby da simulação HA. Não é endereço de infraestrutura configurado pelo produto: o consumidor recebe dado sintético através da fronteira de simulação verificada.",
       "evidence": [
@@ -2618,7 +2618,7 @@
         "startOffset": 14,
         "endOffset": 29
       },
-      "sourceSha256": "78fb9c89c7d68409458d1518274001a2a4f20623c31a3216368b6424265142a9",
+      "sourceSha256": "5849d3708f64a34c327b60134137db5237d2a7ca58518b3d1d30c823d98e81f3",
       "ruleSha256": "47a5ad141f589cc10929bc37af67e1b72748bafba5026868b88f10f0dc5977a0",
       "rationale": "Literal representa endpoint primary da simulação HA. Não é endereço de infraestrutura configurado pelo produto: o consumidor recebe dado sintético através da fronteira de simulação verificada.",
       "evidence": [
@@ -2637,7 +2637,7 @@
         "startOffset": 15,
         "endOffset": 30
       },
-      "sourceSha256": "78fb9c89c7d68409458d1518274001a2a4f20623c31a3216368b6424265142a9",
+      "sourceSha256": "5849d3708f64a34c327b60134137db5237d2a7ca58518b3d1d30c823d98e81f3",
       "ruleSha256": "47a5ad141f589cc10929bc37af67e1b72748bafba5026868b88f10f0dc5977a0",
       "rationale": "Literal representa VIP primary da simulação HA. Não é endereço de infraestrutura configurado pelo produto: o consumidor recebe dado sintético através da fronteira de simulação verificada.",
       "evidence": [

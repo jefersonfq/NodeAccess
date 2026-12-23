@@ -123,3 +123,7 @@ A CI de 9ebb601a2 aprovou lint, segredos, CSP, manual, dependências e TLS. agen
 ### 2026-12-22T23:47:54-03:00 — Correção dos dados de teste em oidc-admin
 
 Base 26585207e. O teste fornecia uma lista para LDAP e omitia o estado de prontidão de OpenAI. Ajustados Google, LDAP e OpenAI aos esquemas públicos, exigindo os três cartões no teste de teclado. Sem alteração no produto ou no lockfile. Ran: node --check, ESLint, três esquemas e revisão independente estática passaram. Em cópia limpa do candidato com Axios 1.23.0, Playwright com cobertura passou, falhou no controle LDAP ao retirar somente readinessStatus desse provedor e passou após restaurá-lo. Cópia inicial com dependências reaproveitadas teve falhas de carregamento e foi descartada como evidência positiva. Planned: validar CI e npm run validate:sonar no SHA consolidado.
+
+### 2026-12-23T00:26:19-03:00 — HA no PR #119
+
+Base d504a3615. OIDC aprovado local e remotamente. Sonar parou em HA, cobertura local do novo código 76,3%, gate reprovado. As verificações imediatas falhavam em resultados distintos de seis operações assíncronas no desktop e celular. Aguardar a visibilidade com os mesmos seletores antes da verificação. Sem alteração de produto. Ran: Playwright HA completo em cópia limpa com cobertura, node --check, ESLint e revisão independente. Planned: nova CI e npm run validate:sonar. No SHA anterior o registro Docker limitou downloads e o runner macOS não iniciou.

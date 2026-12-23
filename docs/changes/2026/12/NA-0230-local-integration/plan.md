@@ -84,3 +84,7 @@ Corrigir a sincronização do teste de Todos os hosts com a resposta da segunda 
 ### 2026-12-22T23:45:20-03:00 — Desbloquear oidc-admin no PR #119
 
 Reproduzir a falha LDAP e corrigir os dados de teste conforme os contratos públicos das integrações. Exigir os cartões carregados e preservar as verificações de teclado e políticas de autenticação. Validar com Playwright e cobertura, teste negativo, CI e Sonar. Sem mudança na aplicação. Reversão pelo teste anterior.
+
+### 2026-12-23T00:25:41-03:00 — Sincronização do teste de HA no PR #119
+
+Após aprovação do teste OIDC, a CI e a cobertura local pararam em HA. Aguardar os seis resultados assíncronos com os seletores existentes. Preservar as condições, prazos, cenários e contratos. Conferir Playwright desktop e móvel, revisão das quatro impressões e validação integral. Reversão conjunta do teste e impressões.

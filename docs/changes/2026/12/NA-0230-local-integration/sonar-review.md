@@ -33,3 +33,7 @@ Nova revisão independente sobre 36d67af07. O conteúdo integral dos quatro inte
 ### 2026-12-22T19:35:27-03:00 — SQ-0437, SQ-0438 e SQ-0439
 
 Revisão independente confirmou que a espera da paginação em tools/frontend/terminal-experience-playwright.cjs preserva os trechos das linhas 24, 41 e 42. Atualizado somente o SHA-256 do arquivo para 210076871de9563d075ff7549cb714b00e2d5a17fb737632b4834bb634c4018e nos três registros existentes. Sem novas exceções.
+
+### 2026-12-23T00:26:19-03:00 — SQ-0339, SQ-0340, SQ-0341 e SQ-0342
+
+Em tools/frontend/ha-playwright-smoke.cjs a alteração começa após a linha 330. Os quatro endereços simulados e os trechos das regras javascript:S1313 permanecem idênticos. Conferência independente dos quatro registros existentes. Apenas sourceSha256 atualizado para 5849d3708f64a34c327b60134137db5237d2a7ca58518b3d1d30c823d98e81f3.
