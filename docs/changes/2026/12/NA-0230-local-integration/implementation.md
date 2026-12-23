@@ -157,3 +157,9 @@ O MySQL descartável do laboratório TLS usa tmpfs limitado a 512 MiB dentro do 
 ### 2026-12-23T10:11:20-03:00 — Retorno ao painel e candidato consolidado
 
 O administrativo passou isolado (2/2). O diagnóstico ultrapassou 120 s nas recargas completas do painel e na finalização. Após os quatro destinos de teclado, voltar pelo histórico e confirmar rota e operador, mantendo a abertura direta inicial. Passaram os seis cenários sem erros de página ou timeout, 95 testes do coletor, node --check e ESLint do componente sem avisos. Revisão independente estática sem bloqueio. Revalidar o novo SHA local e remotamente antes da implantação.
+
+### 2026-12-23T11:22:17-03:00 — Regressões automatizadas da seleção de hosts
+
+Base 0cb9a7197 homologada pelo usuário para merge condicionado aos gates. Todos os testes da CI passaram, mas a cobertura nova ficou em 79,83%. Localmente validate:sonar verificou a análise sem achados inesperados, com cobertura de 79,56% e falha geral. Passaram 1.245 testes Node com TLS real. Falharam a navegação de catálogo do cofre e a compilação TypeScript antes da criação de recursos do cenário OpenSSH de extensão. Na repetição focal do cofre, duas falhas de rede e TypeError no navegador. Sem aprovação de testes.
+
+Seis regressões Vue exercitam repetição atrasada, teclado, autorização, falhas, cache, paginação e busca obsoleta no componente real. Revisão estática e reforço de asserções, 6/6 Vitest, ESLint sem avisos e typecheck frontend passaram. Somente testes e registro, sem mudança no produto homologado. Revalidar CI, ensaios locais isolados e Sonar antes do merge. Sem implantação.

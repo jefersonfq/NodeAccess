@@ -112,3 +112,7 @@ Corrigir apenas no componente tocado os avisos e o erro preexistentes exigidos p
 ### 2026-12-23T10:08:53-03:00 — Navegação no ensaio de cobertura
 
 Após o cofre administrativo passar isolado, o ensaio de diagnóstico ainda ultrapassou 120 s. Validar retorno por histórico após cada destino acionado pelo teclado, conferindo rota e dados do painel. Preservar o primeiro carregamento, destinos, asserções, isolamento do cofre, coleta e prazos. Reverter a alteração se o retorno não produzir estado equivalente.
+
+### 2026-12-23T11:14:18-03:00 — Cobertura do navegador de sessões
+
+Base 0cb9a7197 homologada pelo usuário. O PR falhou na cobertura nova (79,83%). Verificar o componente Vue real com Vitest e renderização no servidor. Exercitar cliques e teclado, permissões, reabertura, paginação, recuperação de erros e busca obsoleta. Sem alteração de produto ou de limites. Revalidar os dois testes locais interrompidos e o candidato completo.
