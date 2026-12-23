@@ -96,3 +96,7 @@ O canvas existe antes da conexão gráfica simulada. Aguardar o botão exclusivo
 ### 2026-12-23T06:18:35-03:00 — Revogação por sessão da NA-0226
 
 Correção autorizada sobre b32fc547e. GO_WITH_RISKS. Publicar lotes compatíveis com o consumidor e percorrer o índice do tenant para as consultas individuais, preservando identidade, ordenação e sessão atual. Risco de custo de leitura em índices grandes. Verificar 101 referências, mais de 5000 registros, isolamento, Redis descartável, lint, tipos, Sonar e CI. Reversão pelo commit da correção. Sem mudança de contrato, migração ou implantação.
+
+### 2026-12-23T08:22:43-03:00 — Preparação da versão 2.3.0 e VPS
+
+Base bb8dd2b69. Pedido de resolver falhas, fechar a versão e atualizar a VPS. Reproduzir em série o cofre, o diagnóstico e o laboratório TLS. Corrigir causas confirmadas sem alterar os critérios. Atualizar o empacotador do agente dentro da faixa existente para entregar Node 24.24.0 em Linux, macOS e Windows. Verificar lock, hashes, testes do agente e riscos da distribuição. Reverter o lock se houver incompatibilidade. Exigir Sonar local do candidato consolidado, CI, revisão, homologação humana, artefatos assinados, backup e restauração verificados antes da ativação. Preservar a versão ativa para rollback.
