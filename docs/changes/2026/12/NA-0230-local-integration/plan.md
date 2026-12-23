@@ -92,3 +92,7 @@ Após aprovação do teste OIDC, a CI e a cobertura local pararam em HA. Aguarda
 ### 2026-12-23T01:09:14-03:00 — Pré-condição do teclado gráfico no teste local
 
 O canvas existe antes da conexão gráfica simulada. Aguardar o botão exclusivo da sessão conectada antes de enviar Tab. Preservar todas as asserções e a implementação de teclado. Validar o teste focal, rever a posição da evidência NA0157-DOCUMENTATION-IP e repetir os gates. Reversão conjunta do teste e referência.
+
+### 2026-12-23T06:18:35-03:00 — Revogação por sessão da NA-0226
+
+Correção autorizada sobre b32fc547e. GO_WITH_RISKS. Publicar lotes compatíveis com o consumidor e percorrer o índice do tenant para as consultas individuais, preservando identidade, ordenação e sessão atual. Risco de custo de leitura em índices grandes. Verificar 101 referências, mais de 5000 registros, isolamento, Redis descartável, lint, tipos, Sonar e CI. Reversão pelo commit da correção. Sem mudança de contrato, migração ou implantação.

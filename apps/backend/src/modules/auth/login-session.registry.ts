@@ -13,6 +13,7 @@ const REFRESH_PREFIX = 'refresh:'
 const TOUCH_INTERVAL_MS = 60_000
 const INDEX_RETENTION_MS = 31 * 24 * 60 * 60 * 1000
 const INDEX_SCAN_LIMIT = 5000
+const USER_SCAN_COUNT = 1000
 const USER_AGENT_MAX = 256
 export const ONLINE_WINDOW_MS = 15 * 60_000
 const JTI = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
@@ -96,10 +97,37 @@ export class LoginSessionRegistry {
     return isLoginSessionId(jti) && await this.redis.exists(`${REFRESH_PREFIX}${jti}`) === 1
   }
 
+  /** A tenant-wide top-N window can omit every session of a less active user.
+   * Finish the scan before pruning. Redis may repeat members or return empty pages.
+   */
+  private async userMembers(index: string, userId: number, minScore: number): Promise<string[]> {
+    const scores = new Map<string, number>()
+    let cursor = '0'
+    do {
+      const [next, page] = await this.redis.zscan(index, cursor, 'MATCH', `${userId}:*`, 'COUNT', USER_SCAN_COUNT)
+      cursor = next
+      for (let i = 0; i < page.length; i += 2) {
+        const score = Number(page[i + 1])
+        if (score >= minScore) scores.set(page[i]!, score)
+      }
+    } while (cursor !== '0')
+    return [...scores].sort(([a, x], [b, y]) => y - x || b.localeCompare(a)).map(([member]) => member)
+  }
+
   /** Live entries of the tenant, pruning those whose refresh token or record is gone. */
   private async live(tenantId: number, minScore: number, userId?: number): Promise<Array<{ jti: string; record: LoginSessionRecord }>> {
     const index = `${INDEX_PREFIX}${tenantId}`
-    const members = await this.redis.zrevrangebyscore(index, '+inf', minScore, 'LIMIT', 0, INDEX_SCAN_LIMIT)
+    const members = userId === undefined
+      ? await this.redis.zrevrangebyscore(index, '+inf', minScore, 'LIMIT', 0, INDEX_SCAN_LIMIT)
+      : await this.userMembers(index, userId, minScore)
+    const result: Array<{ jti: string; record: LoginSessionRecord }> = []
+    for (let start = 0; start < members.length; start += INDEX_SCAN_LIMIT) {
+      result.push(...await this.liveBatch(index, tenantId, members.slice(start, start + INDEX_SCAN_LIMIT), userId))
+    }
+    return result
+  }
+
+  private async liveBatch(index: string, tenantId: number, members: string[], userId?: number): Promise<Array<{ jti: string; record: LoginSessionRecord }>> {
     const entries = members.map(member => {
       const at = member.indexOf(':')
       return { member, userId: Number(member.slice(0, at)), jti: member.slice(at + 1) }

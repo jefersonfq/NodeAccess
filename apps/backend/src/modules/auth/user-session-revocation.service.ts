@@ -1,5 +1,5 @@
 import { isSessionRevocationCurrent } from './current-session.js'
-import type { AppEventBus, LoginSessionsRevokedEvent, UserSessionsRevokedEvent } from '../app-events/app-event.bus.js'
+import { LOGIN_SESSION_REFS_PER_EVENT, type AppEventBus, type LoginSessionsRevokedEvent, type UserSessionsRevokedEvent } from '../app-events/app-event.bus.js'
 import type { SessionsRepository } from '../sessions/sessions.repository.js'
 import type { SessionRuntimeControlBus } from '../sessions/session-runtime-control.bus.js'
 import { logger } from '../../config/logger.js'
@@ -42,8 +42,12 @@ export class UserSessionRevocationService {
    */
   async closeLoginSessions(authTenantId: number, userId: number, refs: string[]): Promise<number> {
     // Port forwardings live in whichever runtime opened them: every runtime closes its own through the bus.
-    if (refs.length) {
-      const event: LoginSessionsRevokedEvent = { type: 'login_sessions_revoked', tenantId: authTenantId, userId, refs, changedAt: new Date().toISOString() }
+    const changedAt = new Date().toISOString()
+    for (let offset = 0; offset < refs.length; offset += LOGIN_SESSION_REFS_PER_EVENT) {
+      const event: LoginSessionsRevokedEvent = {
+        type: 'login_sessions_revoked', tenantId: authTenantId, userId, changedAt,
+        refs: refs.slice(offset, offset + LOGIN_SESSION_REFS_PER_EVENT),
+      }
       await this.appEventBus.publish(event).catch(async (error: unknown) => {
         logger.warn({ err: error, tenantId: authTenantId, userId }, 'Falha ao publicar encerramento de túneis da sessão de login')
         // Without the bus, at least this runtime closes the tunnels it holds.

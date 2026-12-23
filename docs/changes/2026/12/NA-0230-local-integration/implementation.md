@@ -131,3 +131,9 @@ Base d504a3615. OIDC aprovado local e remotamente. Sonar parou em HA, cobertura 
 ### 2026-12-23T01:09:59-03:00 — Teclado remoto no teste de auditoria
 
 Base 07783db61. HA e Sonar remoto passaram. O gate local parou em audit-input com cobertura nova de 76,6%. O teste enviava Tab logo após a criação do canvas. Aguardar Ctrl+Alt+Del, visível apenas em sessão gráfica conectada. Nenhuma alteração em WebSocket, teclado ou aplicação. Ran: erro de keydown 65289 reproduzido em teste focal e resolvido em cópia isolada com a espera antes do foco. Revisão independente, ESLint e node --check aprovados. Planned: validar novamente o SHA consolidado.
+
+### 2026-12-23T06:25:01-03:00 — NA-0226, revogação em lotes e leitura de sessões por usuário
+
+Base b32fc547e. Autorizada correção dos dois achados da revisão. AppEventBus e UserSessionRevocationService compartilham o limite de referências e preservam o tratamento de falha por lote. LoginSessionRegistry percorre o índice com ZSCAN para consultas individuais, antes de remover entradas, elimina duplicatas e limita as consultas de metadados. As consultas gerais de presença e contagem por dispositivo continuam limitadas. Sem alteração de API, esquema ou interface. Custo residual proporcional ao tamanho do índice.
+
+Ran: três regressões reproduzidas antes da mudança. Após a correção, 157 testes passaram em 13 arquivos, incluindo Redis, MySQL descartável com migrações e túneis SSH. Experimento sintético com 10103 entradas no Redis, consulta de 102 sessões em 127 ms em uma execução, 101 revogadas, atual e de outro usuário preservadas. ESLint, typecheck do backend e revisão independente estática aprovados. Planned: validar o candidato consolidado com npm run validate:sonar e CI do PR #119. Sem merge ou implantação.

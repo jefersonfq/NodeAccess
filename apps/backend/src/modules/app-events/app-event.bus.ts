@@ -6,6 +6,7 @@ import { env } from '../../config/env.js'
 import { logger } from '../../config/logger.js'
 import type { JwtPayload } from '../../shared/guards.js'
 
+export const LOGIN_SESSION_REFS_PER_EVENT = 100
 const CHANNEL = 'nodeaccess:app-events'
 
 export interface InventoryAclChangedEvent {
@@ -126,7 +127,7 @@ function isValidAppEvent(event: Partial<AppEvent>): event is AppEvent {
 
   if (event.type === 'login_sessions_revoked') {
     return Number.isSafeInteger(event.userId) && event.userId! > 0
-      && Array.isArray(event.refs) && event.refs.length > 0 && event.refs.length <= 100
+      && Array.isArray(event.refs) && event.refs.length > 0 && event.refs.length <= LOGIN_SESSION_REFS_PER_EVENT
       && event.refs.every(ref => typeof ref === 'string' && /^[0-9a-f]{32}$/.test(ref))
   }
 
