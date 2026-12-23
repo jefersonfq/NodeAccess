@@ -119,3 +119,7 @@ A CI de 702174b79 aprovou os três checks originais e o manual. npm audit encont
 ### 2026-12-22T19:35:27-03:00 — Teste de terminal no PR #119
 
 A CI de 9ebb601a2 aprovou lint, segredos, CSP, manual, dependências e TLS. agent-ui-e2e e sonar-real verificavam a consulta antes da resposta. O Playwright agora aguarda o GET da página 2 e valida apenas consultas novas. Sem mudança de produto. Ran: test:terminal-experience:web aprovado em cópia e na worktree com cobertura. Na validação local, TLS e RADIUS passaram, mas o teste OIDC expirou no controle LDAP. Planned: conferir CI e Sonar integral do candidato.
+
+### 2026-12-22T23:47:54-03:00 — Correção dos dados de teste em oidc-admin
+
+Base 26585207e. O teste fornecia uma lista para LDAP e omitia o estado de prontidão de OpenAI. Ajustados Google, LDAP e OpenAI aos esquemas públicos, exigindo os três cartões no teste de teclado. Sem alteração no produto ou no lockfile. Ran: node --check, ESLint, três esquemas e revisão independente estática passaram. Em cópia limpa do candidato com Axios 1.23.0, Playwright com cobertura passou, falhou no controle LDAP ao retirar somente readinessStatus desse provedor e passou após restaurá-lo. Cópia inicial com dependências reaproveitadas teve falhas de carregamento e foi descartada como evidência positiva. Planned: validar CI e npm run validate:sonar no SHA consolidado.

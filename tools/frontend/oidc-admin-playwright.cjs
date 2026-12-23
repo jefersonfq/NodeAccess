@@ -31,6 +31,10 @@ async function main() {
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   }]
+  const inactiveIntegration = {
+    enabled: false, updatedAt: null, healthStatus: 'unknown', healthMessage: null, lastCheckedAt: null,
+    readinessStatus: 'not_configured', operational: false, readinessMessage: null, healthExpiresAt: null,
+  }
   const anomalies = []
   await context.route('**/api/v1/**', async (route) => {
     const request = route.request()
@@ -87,8 +91,15 @@ async function main() {
       body = { ...payload, licensed: true, clientSecret: undefined, hasClientSecret: true, updatedAt: new Date().toISOString() }
     } else if (path === '/api/v1/integrations/oidc') {
       body = { licensed: true, enabled: false, name: 'Entra ID', issuer: 'https://login.example.test/tenant/v2.0', clientId: 'nodeaccess-client', hasClientSecret: true, scopes: ['openid', 'profile', 'email'], allowedDomains: ['example.test'], autoProvision: false, requireMfaClaim: false, acceptedAmrValues: ['mfa'], acceptedAcrValues: [], updatedAt: new Date().toISOString() }
+    } else if (path === '/api/v1/integrations/google') {
+      body = { enabled: false, clientId: null, adminEmail: null, domain: null, syncIntervalMinutes: 60, autoProvision: false, hasServiceAccount: false, updatedAt: null }
+    } else if (path === '/api/v1/integrations/ldap') {
+      body = {
+        ...inactiveIntegration, url: null, bindDn: null, hasBindPassword: false, baseDn: null,
+        userSearchFilter: null, startTls: false, tlsRejectUnauthorized: true, autoProvision: false,
+      }
     } else if (path === '/api/v1/integrations/openai') {
-      body = { enabled: false, hasApiKey: false, baseUrl: null, defaultModel: null, auditInstructions: null, healthStatus: 'unknown', healthMessage: null, lastCheckedAt: null, updatedAt: null }
+      body = { ...inactiveIntegration, hasApiKey: false, baseUrl: null, defaultModel: null, auditInstructions: null }
     } else if (path === '/api/v1/integrations') body = []
     else if (path.includes('/preferences')) body = null
     else body = []
@@ -103,7 +114,9 @@ async function main() {
   const panels = page.locator('[data-integration-panel]')
   await page.getByTestId('oidc-integration-card').waitFor()
   const names = await panels.evaluateAll(items => items.map(item => item.dataset.integrationPanel))
-  if (!names.includes('scim') || !names.includes('network-access') || !names.includes('oidc')) throw new Error('Painéis de integração ausentes')
+  for (const required of ['scim', 'network-access', 'oidc', 'ldap', 'google', 'openai']) {
+    if (!names.includes(required)) throw new Error(`Painel de integração ausente: ${required}`)
+  }
   for (const name of names) {
     const toggle = page.locator(`[data-integration-toggle="${name}"]`)
     const initial = await toggle.getAttribute('aria-expanded')

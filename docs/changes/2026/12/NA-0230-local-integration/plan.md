@@ -80,3 +80,7 @@ Autorizada a atualização após novos alertas no npm audit do GitHub e local. A
 ### 2026-12-22T19:35:27-03:00 — Paginação no PR #119
 
 Corrigir a sincronização do teste de Todos os hosts com a resposta da segunda página de 25 itens. Preservar a verificação da nova consulta e os limites dos gates. Reversão conjunta do teste e dos três hashes.
+
+### 2026-12-22T23:45:20-03:00 — Desbloquear oidc-admin no PR #119
+
+Reproduzir a falha LDAP e corrigir os dados de teste conforme os contratos públicos das integrações. Exigir os cartões carregados e preservar as verificações de teclado e políticas de autenticação. Validar com Playwright e cobertura, teste negativo, CI e Sonar. Sem mudança na aplicação. Reversão pelo teste anterior.
