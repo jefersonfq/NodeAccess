@@ -19,6 +19,8 @@ import { UserSessionRevocationService } from './modules/auth/user-session-revoca
 import { configureCurrentSessionReader, configureLoginSessionChecker } from './modules/auth/current-session.js'
 import { LoginSessionRegistry } from './modules/auth/login-session.registry.js'
 import { UserLoginSessionsService } from './modules/users/user-login-sessions.service.js'
+import { UserDeviceService } from './modules/user-devices/user-device.service.js'
+import { UserDeviceRepository } from './modules/user-devices/user-device.repository.js'
 import { SessionAuditReconstructionRepository } from './modules/session-audit/session-audit-reconstruction.repository.js'
 import { TacacsHealthStore } from './modules/network-access/tacacs-health.js'
 import { NetworkAccessService } from './modules/network-access/network-access.service.js'
@@ -159,6 +161,11 @@ import { SharedSessionController } from './modules/shared-sessions/shared-sessio
 import { SharedSessionGateway } from './modules/shared-sessions/shared-session.gateway.js'
 import { UserDashboardController } from './modules/user-dashboard/user-dashboard.controller.js'
 import { SftpService }           from './modules/sftp/sftp.service.js'
+import { SftpAgentBus } from './modules/sftp/sftp-agent-bus.js'
+import { SftpAgentProvider, SftpGatewayAgentOwner } from './modules/sftp/sftp-agent-provider.js'
+import { SftpTransferRepository } from './modules/sftp/sftp-transfer.repository.js'
+import { SftpTransferService } from './modules/sftp/sftp-transfer.service.js'
+import { SftpAuditService } from './modules/sftp/sftp-audit.service.js'
 import { SftpController }        from './modules/sftp/sftp.controller.js'
 import { SnippetService }        from './modules/snippets/snippet.service.js'
 import { SnippetController }     from './modules/snippets/snippet.controller.js'
@@ -336,7 +343,6 @@ const tenantAuthPolicyService = new TenantAuthPolicyService(tenantAuthPolicyRepo
 // ---------------------------------------------------------------------------
 const totpService        = new TotpService()
 const userService        = new UserService(userRepository, webhookService, appEventBus)
-const userLoginSessionsService = new UserLoginSessionsService(userRepository, loginSessionRegistry, appEventBus)
 const onePasswordService = new OnePasswordService(integrationRepository, secretRepository)
 const openAiIntegrationService = new OpenAiIntegrationService()
 const localAiIntegrationService = new LocalAiIntegrationService()
@@ -351,9 +357,20 @@ const jitSessionRevocationBus = new JitSessionRevocationBus(redis, sshSessionRun
 const sessionRuntimeControlBus = new SessionRuntimeControlBus(redis, sshSessionRuntimeRegistry, graphicalSessionRuntimeRegistry)
 const sshTunnelEventService = new SshTunnelEventService(prisma)
 const tunnelService          = new TunnelService(sshRepository, onePasswordService, logRepository, sshTunnelEventService)
-const tunnelRuntimeRegistry = new TunnelRuntimeRegistry(redis, () => tunnelService.runtimeSnapshot(), (id, userId, tenantId) => tunnelService.closeForUser(id, userId, tenantId))
+const tunnelRuntimeRegistry = new TunnelRuntimeRegistry(
+  redis, () => tunnelService.runtimeSnapshot(),
+  (id, userId, tenantId) => tunnelService.closeForUser(id, userId, tenantId),
+  undefined,
+  (id, userId, tenantId, action) => tunnelService.changeLocalPublication(id, userId, tenantId, action),
+)
 tunnelService.runtimeRegistry = tunnelRuntimeRegistry
 const userSessionRevocationService = new UserSessionRevocationService(appEventBus, sessionsRepository, sessionRuntimeControlBus, tunnelService)
+// NA-0187/NA-0226: disconnecting one login session also closes the terminals it opened.
+const userLoginSessionsService = new UserLoginSessionsService(userRepository, loginSessionRegistry, appEventBus, userSessionRevocationService)
+const userDeviceService = new UserDeviceService(new UserDeviceRepository(prisma), loginSessionRegistry, userRepository, userSessionRevocationService, {
+  getTransportConfig: emailConfigService.getTransportConfig.bind(emailConfigService),
+  send: emailService.send.bind(emailService),
+})
 const inventoryAclSessionRevocationService = new InventoryAclSessionRevocationService(appEventBus, sessionsRepository, sshRepository, sessionRuntimeControlBus, logRepository, tunnelService)
 const googleService      = new GoogleService(integrationRepository, userRepository)
 const localIdentityProvider = new LocalIdentityProvider(userRepository)
@@ -374,7 +391,7 @@ const vaultSecurityService = new VaultService(vaultStore, vaultOrigin,
   }), vaultWebauthnVerifier)
 const vaultAdministrationService = new VaultAdministrationService(vaultSecurityService, vaultEntropy)
 const vaultWebauthnService = new VaultWebauthnService(vaultSecurityService, vaultEntropy, vaultWebauthnVerifier)
-const authService        = new AuthService(userRepository, totpService, redis, googleService, emailConfigService, emailService, localIdentityProvider, ldapIdentityProvider, tenantAuthPolicyService, appEventBus, loginSessionRegistry, radiusIdentityProvider)
+const authService        = new AuthService(userRepository, totpService, redis, googleService, emailConfigService, emailService, localIdentityProvider, ldapIdentityProvider, tenantAuthPolicyService, appEventBus, loginSessionRegistry, radiusIdentityProvider, userDeviceService)
 const authRateLimitService = new AuthRateLimitService(redis, {
   windowSeconds: env.AUTH_RATE_LIMIT_WINDOW_SECONDS,
   ip: env.AUTH_RATE_LIMIT_IP_MAX_REQUESTS,
@@ -541,7 +558,11 @@ const nativeSshGateway       = new NativeSshGatewayService({
   host: env.NATIVE_SSH_GATEWAY_HOST,
   hostKeyPath: env.NATIVE_SSH_GATEWAY_HOST_KEY_PATH,
 }, sshRepository, totpService, redis, emailConfigService, emailService, managedSshSessionService, logRepository, loadNativeSshGatewayRuntimeConfig, sshSessionRuntimeRegistry)
-const sftpService            = new SftpService(sshRepository, onePasswordService, appEventBus)
+const sftpAgentBus = new SftpAgentBus(redis, env.JWT_SECRET,
+  env.APP_MODE === 'gateway' ? new SftpGatewayAgentOwner(sshRepository, agentRegistry) : undefined)
+const sftpService            = new SftpService(sshRepository, onePasswordService, appEventBus, new SftpAgentProvider(sftpAgentBus))
+const sftpTransferService = new SftpTransferService(new SftpTransferRepository(prisma), sftpService)
+const sftpAuditService = new SftpAuditService(prisma, sftpService, env.JWT_SECRET)
 const snippetService         = new SnippetService(prisma, licenseEntitlementService)
 const snippetGroupService    = new SnippetGroupService(prisma, licenseEntitlementService)
 const aiSshActionPolicyService = new AiSshActionPolicyService(licenseEntitlementService)
@@ -653,6 +674,9 @@ const emailConfigController  = new EmailConfigController(emailConfigService)
 const networkAccessService = new NetworkAccessService(prisma, sshRepository, new TacacsHealthStore(env.REDIS_URL, env.REDIS_PASSWORD ?? undefined))
 
 export const container = {
+  sftpAgentBus,
+  sftpTransferService,
+  sftpAuditService,
   networkAccessService,
   prisma,
   redis,
@@ -677,6 +701,7 @@ export const container = {
   authController,
   userController,
   userLoginSessionsService,
+  userDeviceService,
   groupController,
   hostController,
   settingsController,

@@ -125,7 +125,7 @@ class Cdp {
     if (request.method === 'PUT' && apiPath.endsWith('/write')) captured.writePayloads.push(body)
     if (request.method === 'POST' && apiPath.endsWith('/restore-backup')) captured.restorePayloads.push(body)
     if (request.method === 'GET' && apiPath.endsWith('/read')) captured.readPaths.push(url.searchParams.get('path'))
-    if (request.method === 'GET' && apiPath === '/logs/admin') {
+    if (request.method === 'GET' && apiPath === '/sftp/audit') {
       captured.auditLogQueries.push(Object.fromEntries(url.searchParams.entries()))
     }
 
@@ -178,7 +178,11 @@ function mockApi(method, apiPath, url, body) {
   if (method === 'POST' && apiPath === '/client-ux/events') return ok({ ok: true })
   if (method === 'POST' && apiPath === '/logs/client-ux') return ok({ ok: true })
   if (method === 'POST' && apiPath === '/logs/user-productivity') return ok({ ok: true })
-  if (method === 'GET' && apiPath === '/logs/admin') return ok(mockSftpAuditLogs(url))
+  if (method === 'GET' && apiPath === '/sftp/audit') return ok(mockSftpAuditPage(url))
+  if (method === 'GET' && /^\/sftp\/audit\/legacy\/\d+$/.test(apiPath)) {
+    const row = mockSftpAuditRows().find((item) => item.id === apiPath.split('/').at(-1))
+    return row ? ok(row) : fail(404, 'SFTP_AUDIT_NOT_FOUND', 'Evento não encontrado')
+  }
   if (method === 'GET' && apiPath === `/sftp/${HOST_ID}/ping`) return ok({ ok: true, home: '/app' })
   if (method === 'GET' && apiPath === '/sessions/access-map') {
     return ok({
@@ -379,6 +383,30 @@ function mockSftpAuditLogs(url) {
   }
 }
 
+function mockSftpAuditRows() {
+  const legacy = mockSftpAuditLogs(new URL('https://sftp-audit.invalid/logs?actions=SFTP_OPERATION&targetType=Host'))
+  return legacy.data.map((log) => {
+    const fields = JSON.parse(log.details)
+    delete fields.tempPath
+    delete fields.diffPreviewMasked
+    return {
+      id: String(log.id), source: 'legacy', actorId: log.adminId,
+      actorNameCurrent: log.adminName, hostId: log.targetId, hostNameCurrent: 'Servidor Harness',
+      timestamp: log.timestamp, family: 'legacy', action: fields.action, path: fields.path,
+      result: fields.success ? 'success_recorded' : 'failure_recorded', detailsAllowed: true, fields,
+    }
+  })
+}
+
+function mockSftpAuditPage(url) {
+  const data = mockSftpAuditRows().filter((row) =>
+    (!url.searchParams.get('hostId') || row.hostId === Number(url.searchParams.get('hostId'))) &&
+    (!url.searchParams.get('actorId') || row.actorId === Number(url.searchParams.get('actorId'))) &&
+    (!url.searchParams.get('source') || row.source === url.searchParams.get('source')),
+  ).map(({ fields, ...summary }) => summary)
+  return { data, nextCursor: null, upper: '2026-12-04T23:59:59.999Z' }
+}
+
 function makeSftpLog(id, action, filePath, success, extra = {}) {
   return {
     id,
@@ -487,7 +515,7 @@ async function clickButtonContaining(cdp, text) {
 async function clickRowButton(cdp, rowText, buttonText) {
   const ok = await evaluate(cdp, `
     (() => {
-      const row = Array.from(document.querySelectorAll('tbody tr')).find((el) => el.innerText.includes(${JSON.stringify(rowText)}));
+      const row = Array.from(document.querySelectorAll('tbody tr, li.event')).find((el) => el.innerText.includes(${JSON.stringify(rowText)}));
       const button = row && Array.from(row.querySelectorAll('button')).find((el) => el.innerText.includes(${JSON.stringify(buttonText)}));
       if (!button || button.disabled) return false;
       button.click(); return true;
@@ -499,7 +527,7 @@ async function clickRowButton(cdp, rowText, buttonText) {
 async function clickDialogButton(cdp, text) {
   const ok = await evaluate(cdp, `
     (() => {
-      const dialog = document.querySelector('[role="dialog"]');
+      const dialog = Array.from(document.querySelectorAll('[role="dialog"]')).at(-1);
       const button = dialog && Array.from(dialog.querySelectorAll('button')).find((el) => el.innerText.includes(${JSON.stringify(text)}));
       if (!button || button.disabled) return false;
       button.click(); return true;
@@ -746,13 +774,36 @@ function summarizeFindings(results, auditMatrix) {
   return findings
 }
 
-async function main() {
+async function coverageSession() {
+  const { chromium } = require('playwright')
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH })
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+    await require('../coverage/playwright-coverage.cjs').attachBrowserCoverage(page, browser)
+    const session = await page.context().newCDPSession(page)
+    session.on('Fetch.requestPaused', params => Cdp.prototype.handleFetch.call(session, params))
+    session.on('Runtime.consoleAPICalled', params => captured.console.push(params))
+    session.on('Runtime.exceptionThrown', params => captured.pageErrors.push(params))
+    return { send: session.send.bind(session), close: () => browser.close() }
+  } catch (error) {
+    await browser.close()
+    throw error
+  }
+}
+
+async function connectPage() {
+  if (process.env.BROWSER_COVERAGE_DIR) return coverageSession()
   const tabs = await getJson(`${CDP_BASE}/json`)
   const tab = tabs.find((item) => item.type === 'page') || tabs[0]
   if (!tab?.webSocketDebuggerUrl) throw new Error(`No CDP page found at ${CDP_BASE}`)
 
   const cdp = new Cdp(tab.webSocketDebuggerUrl)
   await cdp.open()
+  return cdp
+}
+
+async function main() {
+  const cdp = await connectPage()
   try {
     await cdp.send('Runtime.enable')
     await cdp.send('Page.enable')
@@ -876,22 +927,31 @@ async function main() {
       scenario,
       auditTitleVisible: await textIncludes(cdp, 'Auditoria SFTP'),
       readOperationVisible: await textIncludes(cdp, 'Abertura/leitura'),
-      diffActionVisible: await textIncludes(cdp, 'Diff'),
-      downloadBackupActionVisible: await textIncludes(cdp, 'Baixar'),
-      restoreActionVisible: await textIncludes(cdp, 'Restaurar'),
+      detailsActionVisible: await textIncludes(cdp, 'Detalhes'),
+      summaryHasNoBackupActions: !(await textIncludes(cdp, 'Diff')) && !(await textIncludes(cdp, 'Restaurar')),
       successVisible: await textIncludes(cdp, 'Sucesso'),
       auditQuery: captured.auditLogQueries.at(-1),
       screenshot: await captureScreenshot(cdp, 'sftp-audit-screen'),
       performance: await getPerformanceSnapshot(cdp, 'sftp-audit-screen'),
     })
-    if (!results.at(-1).auditTitleVisible || !results.at(-1).readOperationVisible || !results.at(-1).diffActionVisible || !results.at(-1).downloadBackupActionVisible || !results.at(-1).restoreActionVisible) {
+    if (!results.at(-1).auditTitleVisible || !results.at(-1).readOperationVisible || !results.at(-1).detailsActionVisible || !results.at(-1).summaryHasNoBackupActions) {
       throw new Error('SFTP audit screen should render structured operation rows')
     }
-    if (results.at(-1).auditQuery?.actions !== 'SFTP_OPERATION') {
-      throw new Error('SFTP audit screen must query only SFTP_OPERATION logs')
+    if (!captured.apiCalls.some((call) => call.path === '/sftp/audit') || captured.apiCalls.some((call) => call.path === '/logs/admin')) {
+      throw new Error('SFTP audit must use the dedicated tenant-scoped endpoint')
     }
-
-    await clickRowButton(cdp, 'Edição/salvamento', 'Diff')
+    const detailsBefore = captured.apiCalls.filter((call) => call.path.startsWith('/sftp/audit/legacy/')).length
+    if (detailsBefore !== 0) throw new Error('Summary must not fetch details eagerly')
+    await clickRowButton(cdp, 'Edição/salvamento', 'Detalhes')
+    await waitFor(cdp, 'document.body.innerText.includes("Detalhes do evento SFTP") && document.body.innerText.includes("Diff")')
+    results.push({
+      scenario: 'audit-details-ui',
+      detailFetchedOnce: captured.apiCalls.filter((call) => call.path === '/sftp/audit/legacy/2').length === 1,
+      backupActionsVisible: (await textIncludes(cdp, 'Baixar')) && (await textIncludes(cdp, 'Restaurar')),
+      metadataContextVisible: await textIncludes(cdp, 'chown: permission denied'),
+    })
+    if (!results.at(-1).detailFetchedOnce || !results.at(-1).backupActionsVisible || !results.at(-1).metadataContextVisible) throw new Error('Detail must load authorized backup actions and metadata context')
+    await clickDialogButton(cdp, 'Diff')
     await waitFor(cdp, 'document.body.innerText.includes("Diff mascarado do backup") && document.body.innerText.includes("[MASKED]")')
     const auditBodyText = await evaluate(cdp, 'document.body.innerText')
     results.push({
@@ -902,11 +962,11 @@ async function main() {
       screenshot: await captureScreenshot(cdp, 'sftp-audit-masked-diff'),
     })
     if (!results.at(-1).modalVisible || !results.at(-1).maskedContentVisible || !results.at(-1).rawSecretsAbsent) throw new Error('Masked SFTP diff UI exposed unsafe or incomplete data')
-    await evaluate(cdp, 'document.querySelector(\'[role="dialog"] [aria-label="close"]\')?.click()')
+    await evaluate(cdp, 'Array.from(document.querySelectorAll(\'[role="dialog"] [aria-label="close"]\')).at(-1)?.click()')
     await waitFor(cdp, '!document.body.innerText.includes("Diff mascarado do backup")')
 
     const restoresBefore = captured.restorePayloads.length
-    await clickRowButton(cdp, 'Edição/salvamento', 'Restaurar')
+    await clickDialogButton(cdp, 'Restaurar')
     await waitFor(cdp, 'document.body.innerText.includes("Restaurar backup SFTP")')
     await clickDialogButton(cdp, 'Restaurar')
     await waitFor(cdp, 'document.body.innerText.includes("Backup restaurado")')
@@ -918,6 +978,9 @@ async function main() {
       payload: captured.restorePayloads.at(-1),
     })
     if (!results.at(-1).restoreCalledOnce || !results.at(-1).payload?.backupPath?.includes('/.nodeaccess-backups/')) throw new Error('SFTP restore UI did not preserve confirmation and safe backup path')
+
+    await evaluate(cdp, 'Array.from(document.querySelectorAll(\'[role="dialog"] [aria-label="close"]\')).at(-1)?.click()')
+    await waitFor(cdp, '!document.querySelector(\'[role="dialog"]\')')
 
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true })
     const mobileGeometry = await evaluate(cdp, `(() => { const body = document.body.getBoundingClientRect(); const cards = [...document.querySelectorAll('.n-card')].map((el) => el.getBoundingClientRect()); return { viewport: innerWidth, bodyWidth: body.width, cardsInside: cards.every((rect) => rect.left >= 0 && rect.right <= innerWidth + 1), dialogsOpen: document.querySelectorAll('[role="dialog"]').length }; })()`)
@@ -959,7 +1022,7 @@ async function main() {
     fs.writeFileSync(REPORT_PATH, JSON.stringify(report, null, 2))
     console.log(JSON.stringify(report, null, 2))
   } finally {
-    cdp.close()
+    await cdp.close()
   }
 }
 

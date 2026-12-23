@@ -20,7 +20,7 @@ const ROOT = resolve(import.meta.dirname, '../..'), BASE = join(ROOT, '.tmp/NA-0
 mkdirSync(BASE, { recursive: true, mode: 0o700 })
 const OUT = mkdtempSync(join(BASE, 'run-')), prefix = `na0203-terminal-${randomBytes(5).toString('hex')}`
 const PORTAL = 'https://vault.example.test', SITE = 'https://login.example.test'
-const images = { mysql: 'nodeaccess-mysql:8.4.12-1', redis: 'nodeaccess-redis:8.2.10-1', backend: 'nodeaccess-backend:security-local',
+const images = { mysql: 'nodeaccess-mysql:8.4.12-1', redis: 'nodeaccess-redis:8.2.10-1', backend: process.env.STACK_BACKEND_IMAGE || 'nodeaccess-backend:security-local',
   ssh: 'lscr.io/linuxserver/openssh-server@sha256:39ba37d50fdd6be1bf70644c871e5dcb9234ee79ac56424ea03ca08cadf1e7b0' }
 const password = randomBytes(24).toString('hex'), jwt = randomBytes(32).toString('hex'), encryptionKey = randomBytes(32).toString('hex')
 const sensitive = [password, jwt, encryptionKey], containers = []
@@ -238,7 +238,7 @@ try {
   const schema = join(OUT, 'baseline.prisma')
   writeFileSync(schema, run('git', ['show', `${schemaBase}:apps/backend/prisma/schema.prisma`]))
   writeFileSync(join(OUT, 'schema.log'), (() => { try { return execFileSync(process.execPath, ['node_modules/prisma/build/index.js', 'db', 'push', '--skip-generate', '--schema', schema], { cwd: ROOT, encoding: 'utf8', timeout: 180000, maxBuffer: 16 * 1024 * 1024, stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, DATABASE_URL: databaseUrl } }).trim() } catch (e) { throw Error(redact(`node: ${e.stderr || e.message}`)) } })()) // current Node, not a PATH lookup
-  const migrations = ['20261116030000_add_vault_security', '20261120150000_vault_extension', '20261123170000_vault_extension_trust', '20261124020000_vault_webauthn', '20261124192900_extend_vault_grants', '20261124193000_add_vault_sites', '20261124233000_vault_fill_generation']
+  const migrations = ['20261116030000_add_vault_security', '20261120150000_vault_extension', '20261123170000_vault_extension_trust', '20261124020000_vault_webauthn', '20261124192900_extend_vault_grants', '20261124193000_add_vault_sites', '20261124233000_vault_fill_generation', '20261204202000_sftp_transfer_control', '20261204212000_sftp_transfer_chunks', '20261220120000_user_devices']
   const historical = run('git', ['ls-tree', '-d', '--name-only', `${schemaBase}:apps/backend/prisma/migrations`]).split('\n').filter(Boolean)
   const expected = readdirSync(join(ROOT, 'apps/backend/prisma/migrations'), { withFileTypes: true }).filter(e => e.isDirectory()).map(e => e.name).sort((a, b) => a.localeCompare(b))
   assert.deepEqual([...new Set([...historical, ...migrations])].sort((a, b) => a.localeCompare(b)), expected, 'Every mounted migration must be accounted for')
@@ -253,7 +253,7 @@ try {
     return { name, checksum }
   }
   report.baselineHistory = { schemaBase, count: historical.length, mode: 'Imported schema; historical SQL not replayed' }
-  report.boundaries.push('Historical schema imported with db push and explicitly baselined migration history; only the seven listed later migrations execute SQL in this run. Production readiness guard remains unchanged.')
+  report.boundaries.push('Historical schema imported with db push and explicitly baselined migration history; only the listed later migrations execute SQL in this run. Production readiness guard remains unchanged.')
   for (const name of historical) {
     const content = execFileSync(resolveExecutable('git'), ['show', `${schemaBase}:apps/backend/prisma/migrations/${name}/migration.sql`], { cwd: ROOT })
     await recordMigration(name, content, `Baseline imported from schema at ${schemaBase}; historical SQL was not executed by this harness.`, 0)
@@ -264,7 +264,7 @@ try {
     docker(['exec', '-i', '-e', `MYSQL_PWD=${password}`, mysql, 'mysql', '-uroot', 'site_terminal_test'], { input: content })
     report.executedMigrations.push(await recordMigration(name, content, 'SQL executed by isolated site-terminal harness after imported baseline.', 1))
   }
-  console.log('Baseline history recorded; seven real migrations applied')
+  console.log(`Baseline history recorded; ${migrations.length} real migrations applied`)
   const tenant = await db.tenant.create({ data: { name: 'Disposable terminal', slug: prefix } })
   const totp = speakeasy.generateSecret().base32; sensitive.push(totp)
   user = await db.user.create({ data: { tenantId: tenant.id, name: 'Synthetic user', email: `${prefix}@example.test`, role: 'USER', passwordHash: await bcrypt.hash(password, 4), mfaEnabled: true, mfaSecret: totp, forcePasswordChange: false, sessionVersion: 1 } })
@@ -407,6 +407,27 @@ try {
   await db.resourceAclEntry.delete({ where: { id: acl.id } })
   const denied = await context.newPage(); await denied.goto(`${PORTAL}/hosts?hostId=${host.id}&connect=1`); await denied.waitForTimeout(1800)
   check('revoked-host-direct-link-cannot-start-ssh', await sessions() === before + 1 && !denied.url().includes('/terminal'))
+  // NA-0226: the profile's "connected apps" revokes the real paired extension, which then stops offering hosts.
+  await db.resourceAclEntry.create({ data: { tenantId: tenant.id, inventoryNodeId: inventory.id, principalType: 'USER', principalId: user.id, canView: true, canConnect: true, canEdit: true, createdById: managers[0].id } })
+  async function siteHostsText() {
+    const popup = await actionPopup()
+    try {
+      // A revoked extension may not offer the Sites view at all: that also means no host is offered.
+      const sites = await popup.click('Sites').then(() => true, () => false)
+      if (sites) await delay(3000)
+      return { sites, text: String(await popup.evaluate('document.body.innerText')) }
+    } finally { await popup.close() }
+  }
+  check('extension-offers-host-before-profile-revocation', (await siteHostsText()).text.includes('Disposable SSH'))
+  const profile = await context.newPage(); await profile.goto(`${PORTAL}/profile`)
+  await profile.getByTestId('profile-connected-apps').getByTestId('vault-extension-devices-open').click()
+  await profile.getByTestId(`vault-extension-revoke-${jkt}`).click()
+  await until(async () => (await db.$queryRaw`SELECT state FROM vault_extension_devices WHERE jkt=${jkt}`)[0]?.state !== 'ACTIVE', 'Extension device revoked from the profile')
+  check('profile-revokes-extension-device', true)
+  await profile.close()
+  const afterRevoke = await siteHostsText()
+  report.popupAfterProfileRevocation = { sites: afterRevoke.sites, text: redact(afterRevoke.text).slice(0, 2000) }
+  check('revoked-extension-stops-offering-hosts', !afterRevoke.text.includes('Disposable SSH') && await sessions() === before + 1)
   await api('/auth/logout', { refreshToken: tokens.refreshToken })
   const expiredAccess = jsonwebtoken.sign({ ...jsonwebtoken.decode(tokens.accessToken), exp: Math.floor(Date.now() / 1000) - 10 }, jwt)
   sensitive.push(expiredAccess)

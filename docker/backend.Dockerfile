@@ -9,12 +9,12 @@ RUN --network=none CGO_ENABLED=0 GOTOOLCHAIN=local GOPROXY=off GOFLAGS=-trimpath
     sh scripts/build/binary \
     && cp build/docker /usr/local/bin/docker
 
-FROM node:24.22.3-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS base
+FROM node:24.24.0-alpine3.24@sha256:0a86784c21bbebb1d901d01fcfb06659da580c0d7e81a712d93e4fa2fb3a89f0 AS base
 WORKDIR /app
 # Docker CLI is needed inside the API container by the observability collector.
 # The release CLI is rebuilt with patched Go; daemon access stays deployment-controlled.
 RUN sed -i 's/dl-cdn.alpinelinux.org/dl-4.alpinelinux.org/g' /etc/apk/repositories \
-  && apk --timeout 30 upgrade --no-cache && apk --timeout 30 add --no-cache openssl "zlib>=1.4-r0" python3 make g++
+  && apk --timeout 30 upgrade --no-cache && apk --timeout 30 add --no-cache openssl "busybox>=1.37.0-r35" "zlib>=1.4-r0" python3 make g++
 COPY --from=docker-cli /usr/local/bin/docker /usr/bin/docker
 COPY package*.json ./
 COPY scripts/dependency-patches/typedoc-minimatch.mjs ./scripts/dependency-patches/typedoc-minimatch.mjs
@@ -52,13 +52,13 @@ RUN --mount=type=secret,id=nodeaccess_release_public_key,required=true \
   node scripts/release/validate-agents.mjs
 
 # ── Prod ───────────────────────────────────────────────────────
-FROM node:24.22.3-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS runtime
+FROM node:24.24.0-alpine3.24@sha256:0a86784c21bbebb1d901d01fcfb06659da580c0d7e81a712d93e4fa2fb3a89f0 AS runtime
 ARG APP_VERSION=dev
 WORKDIR /app
 ENV NODE_ENV=production
 ENV APP_VERSION=${APP_VERSION}
 RUN sed -i 's/dl-cdn.alpinelinux.org/dl-4.alpinelinux.org/g' /etc/apk/repositories \
-  && apk --timeout 30 upgrade --no-cache && apk --timeout 30 add --no-cache openssl "zlib>=1.4-r0"
+  && apk --timeout 30 upgrade --no-cache && apk --timeout 30 add --no-cache openssl "busybox>=1.37.0-r35" "zlib>=1.4-r0"
 COPY --from=docker-cli /usr/local/bin/docker /usr/bin/docker
 # Runtime executes the installed Prisma CLI directly; package managers belong to build stages.
 RUN rm -rf /usr/local/lib/node_modules/npm /opt/yarn-* \

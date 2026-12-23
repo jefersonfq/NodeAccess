@@ -30,6 +30,9 @@ import TerminalCommandSuggestion from '@/components/TerminalCommandSuggestion.vu
 import { canInsertTerminalAiCommand } from '@/services/terminal-ai-command.service'
 import TerminalPane    from '@/components/TerminalPane.vue'
 import TerminalRailIcon from '@/components/TerminalRailIcon.vue'
+import TerminalPresencePanel from '@/components/TerminalPresencePanel.vue'
+import UserAvatar from '@/components/UserAvatar.vue'
+import { useTerminalPresence } from '@/composables/useTerminalPresence'
 import type { TerminalPaneHandle } from '@/components/terminal-pane-handle'
 import TerminalFilesPanel from '@/components/TerminalFilesPanel.vue'
 import SnippetsPanel   from '@/components/SnippetsPanel.vue'
@@ -249,6 +252,7 @@ onMounted(async () => {
       addTerminalTab({
         id: pendingHost.id,
         name: pendingHost.name,
+        description: pendingHost.description,
         ip: pendingHost.ip,
         port: pendingHost.port,
         authType: pendingHost.authType,
@@ -261,6 +265,7 @@ onMounted(async () => {
         addTerminalTab({
           id: pendingHost.id,
           name: pendingHost.name,
+          description: pendingHost.description,
           ip: pendingHost.ip,
           port: pendingHost.port,
           authType: pendingHost.authType,
@@ -505,6 +510,37 @@ const pemKeyOptions = computed(() =>
   pemKeys.value.map((k) => ({ label: k.name, value: k.id })),
 )
 
+function isPemAuthTab(tab: { hostAuthType?: string }): boolean {
+  return tab.hostAuthType === 'pem' || tab.hostAuthType === 'pem_password'
+}
+
+// Tecla E / botão "Corrigir credenciais" após AUTH_FAILED: PEM abre o modal de chave;
+// senha abre a edição do host quando o usuário pode editá-lo.
+// Não depende da aba ativa para a ajuda escrita no terminal ficar coerente com a tecla E.
+function canFixTabCredentials(tab: { hostId: number; hostAuthType?: string }): boolean {
+  if (isPemAuthTab(tab)) return true
+  if (canManageHosts.value) return true
+  return activeHostDetails.value?.id === tab.hostId && canEditActiveHost.value
+}
+
+async function fixTabCredentials(tabId: string): Promise<void> {
+  const tab = termStore.tabs.find((t) => t.id === tabId)
+  if (!tab || !canFixTabCredentials(tab)) return
+  if (isPemAuthTab(tab)) { openPemFixModal(tabId); return }
+  // A edição do host atua sobre a aba ativa: ativa a aba e garante os dados do host.
+  if (termStore.activeId !== tabId) termStore.activate(tabId)
+  if (activeHostDetails.value?.id !== tab.hostId) {
+    try {
+      activeHostDetails.value = (await hostService.get(tab.hostId)).data
+    } catch (err) {
+      reportTerminalUiError(err)
+      return
+    }
+  }
+  if (canEditActiveHost.value) openEditHostModal()
+  else message.warning(t('terminal.endedActions.editUnavailable'))
+}
+
 function openPemFixModal(tabId: string): void {
   const tab = termStore.tabs.find((t) => t.id === tabId)
   if (!tab) return
@@ -748,6 +784,7 @@ function duplicateTab(tabId: string): void {
   const duplicatedId = addTerminalTab({
     id: tab.hostId,
     name: tab.hostName,
+    description: tab.hostDescription,
     ip: tab.hostIp,
     port: tab.hostPort,
     authType: tab.hostAuthType,
@@ -1250,7 +1287,7 @@ function pickHost(host: HostPublic): void {
   pickerSearch.value = ''
   pickerSelectedIndex.value = 0
   markHostAsRecent(host.id)
-  addTerminalTab({ id: host.id, name: host.name, ip: host.ip, port: host.port, authType: host.authType, accessProtocol: host.accessProtocol })
+  addTerminalTab({ id: host.id, name: host.name, description: host.description, ip: host.ip, port: host.port, authType: host.authType, accessProtocol: host.accessProtocol })
   if (isTerminalProtocolSupported(host)) {
     autoFullscreenAttempted.value = false
     void nextTick(() => tryAutoBrowserFullscreen())
@@ -1287,8 +1324,9 @@ function onHostPickerKey(event: KeyboardEvent): void {
 
 // ── Side panels ───────────────────────────────────────────────────────────
 
-type TerminalSidebarPanel = 'files' | 'snippets' | 'tunnels'
+type TerminalSidebarPanel = 'files' | 'snippets' | 'tunnels' | 'presence'
 
+const showPresence = ref(false)
 const showFiles    = ref(false)
 const sidebarPanelWidth = ref(360)
 const showSnippets = ref(false)
@@ -1916,6 +1954,30 @@ const activeHostName = computed(() => {
   return tab?.hostName ?? ''
 })
 
+const canViewPresence = computed(() => auth.isAdmin || !!auth.user?.canViewLiveSessions)
+const presence = useTerminalPresence({
+  hostId: activeHostId,
+  tenantId: computed(() => auth.user?.tenantId),
+  userId: computed(() => auth.user?.id),
+  allowed: canViewPresence,
+  active: isTerminalActive,
+})
+const presencePeople = presence.people
+const presenceNotice = presence.notice
+const presenceLoading = presence.loading
+const presenceUnavailable = presence.unavailable
+const presenceReady = presence.ready
+const presenceNow = presence.now
+watch([canViewPresence, activeHostId], ([allowed, hostId]) => {
+  if (!allowed || hostId === null) showPresence.value = false
+}, { flush: 'sync' })
+
+function openPresence(): void {
+  if (!canViewPresence.value || activeHostId.value === null) return
+  presence.dismissNotice()
+  setActiveSidebarPanel('presence')
+}
+
 const activeAssociatedLinks = computed(() =>
   (activeHostDetails.value?.associatedLinks ?? []).filter((link) => link.enabled),
 )
@@ -2024,7 +2086,7 @@ watch(activeHostId, async (hostId) => {
   try {
     const { data } = await hostService.get(hostId)
     activeHostDetails.value = data
-    for (const tab of termStore.tabs.filter(tab => tab.hostId === data.id)) termStore.updateHostInfo(tab.id, { id: data.id, deviceProfile: data.deviceProfile })
+    for (const tab of termStore.tabs.filter(tab => tab.hostId === data.id)) termStore.updateHostInfo(tab.id, { id: data.id, description: data.description, deviceProfile: data.deviceProfile })
   } catch {
     activeHostDetails.value = null
   } finally {
@@ -2077,10 +2139,11 @@ async function saveHostFromTerminal(): Promise<void> {
   try {
     const { data } = await hostService.update(host.id, { name, ip, port, sshUser })
     activeHostDetails.value = data
-    for (const tab of termStore.tabs.filter(tab => tab.hostId === data.id)) termStore.updateHostInfo(tab.id, { id: data.id, deviceProfile: data.deviceProfile })
+    for (const tab of termStore.tabs.filter(tab => tab.hostId === data.id)) termStore.updateHostInfo(tab.id, { id: data.id, description: data.description, deviceProfile: data.deviceProfile })
     termStore.updateHostInfo(tabId, {
       id: data.id,
       name: data.name,
+      description: data.description,
       ip: data.ip,
       port: data.port,
       authType: data.authType,
@@ -2387,6 +2450,7 @@ function openDedicatedFiles(): void {
 }
 
 const activeSidebarPanel = computed<TerminalSidebarPanel | null>(() => {
+  if (showPresence.value && canViewPresence.value) return 'presence'
   if (showFiles.value) return 'files'
   if (showSnippets.value) return 'snippets'
   if (showTunnels.value) return 'tunnels'
@@ -2394,6 +2458,7 @@ const activeSidebarPanel = computed<TerminalSidebarPanel | null>(() => {
 })
 
 const activeSidebarPanelTitle = computed(() => {
+  if (activeSidebarPanel.value === 'presence') return t('terminal.presence.title')
   if (activeSidebarPanel.value === 'files') return t('terminal.files')
   if (activeSidebarPanel.value === 'snippets') return t('snippets.title')
   if (activeSidebarPanel.value === 'tunnels') return t('tunnels.title')
@@ -2407,12 +2472,14 @@ const resolvedSidebarPanelWidth = computed(() => {
 const isSidebarRailOnRight = computed(() => termSettings.sidebarRailPosition === 'right')
 
 function setActiveSidebarPanel(panel: TerminalSidebarPanel | null): void {
+  showPresence.value = panel === 'presence'
   showFiles.value = panel === 'files'
   showSnippets.value = panel === 'snippets'
   showTunnels.value = panel === 'tunnels'
 }
 
 function toggleSidebarPanel(panel: TerminalSidebarPanel): void {
+  if (panel === 'presence' && (!canViewPresence.value || activeHostId.value === null)) return
   if (panel === 'tunnels' && !tunnelsAvailable.value) return
   if (panel === 'snippets' && !snippetsAvailable.value) return
   if (panel === 'files' && !activeSupportsSftp.value) return
@@ -2855,7 +2922,7 @@ const canAddSplitPane = computed(
   () => canUseSplitPanes.value && termStore.tabs.length > 1,
 )
 
-function addTerminalTab(host: { id: number; name?: string; ip?: string; port?: number; authType?: string; accessProtocol?: HostPublic['accessProtocol']; deviceProfile?: HostPublic['deviceProfile'] }): string {
+function addTerminalTab(host: { id: number; name?: string; description?: string | null; ip?: string; port?: number; authType?: string; accessProtocol?: HostPublic['accessProtocol']; deviceProfile?: HostPublic['deviceProfile'] }): string {
   return termStore.add(host)
 }
 
@@ -3080,6 +3147,7 @@ function reportTerminalUiError(error: unknown): void {
                   ? 'terminal-tab-active na-selection-active'
                   : 'text-gray-400 hover:text-white hover:bg-[#1e1e22]'"
                 :aria-label="terminalTabLabel(tab)"
+                :aria-description="tab.hostDescription || undefined"
                 :title="terminalTabLabel(tab)"
                 :data-terminal-tab-host="tab.hostId"
                 :data-terminal-tab-id="tab.id"
@@ -3196,6 +3264,13 @@ function reportTerminalUiError(error: unknown): void {
             >
               <div class="font-semibold text-white">
                 {{ terminalTabLabel(tab) }}
+              </div>
+              <div
+                v-if="tab.hostDescription"
+                class="max-w-[280px] whitespace-pre-line break-words text-gray-300"
+                data-terminal-tab-description="true"
+              >
+                {{ tab.hostDescription }}
               </div>
               <div class="text-gray-400">
                 {{ protocolLabel(tab.hostAccessProtocol) }}
@@ -3787,6 +3862,35 @@ function reportTerminalUiError(error: unknown): void {
           </NTooltip>
 
           <NTooltip
+            v-if="canViewPresence && activeHostId !== null"
+            trigger="hover"
+            placement="right"
+            :delay="300"
+          >
+            <template #trigger>
+              <button
+                data-terminal-rail-action="presence"
+                class="relative flex h-10 w-10 items-center justify-center rounded-xl border transition-colors"
+                style="order: 3"
+                :class="showPresence ? 'border-blue-500/30 bg-blue-500/12 text-blue-300' : 'border-transparent text-gray-400 hover:border-gray-700 hover:bg-[#1c1d21] hover:text-white'"
+                :aria-label="$t('terminal.presence.title') + (presenceReady ? ': ' + presencePeople.length : '')"
+                :aria-expanded="showPresence"
+                @click="toggleSidebarPanel('presence')"
+              >
+                <TerminalRailIcon
+                  name="people"
+                  class="h-4 w-4"
+                />
+                <span
+                  class="absolute right-0 top-0 rounded bg-blue-700 px-1 text-[10px] text-white"
+                  aria-hidden="true"
+                >{{ presenceReady ? presencePeople.length : '—' }}</span>
+              </button>
+            </template>
+            {{ $t('terminal.presence.title') }} · {{ presenceReady ? presencePeople.length : '—' }}
+          </NTooltip>
+
+          <NTooltip
             v-if="activeSupportsSftp"
             trigger="hover"
             placement="right"
@@ -4051,7 +4155,7 @@ function reportTerminalUiError(error: unknown): void {
                 {{ activeSidebarPanelTitle }}
               </div>
               <div class="text-[11px] text-gray-400">
-                <template v-if="activeSidebarPanel === 'files'">
+                <template v-if="activeSidebarPanel === 'files' || activeSidebarPanel === 'presence'">
                   {{ activeHostName }}
                 </template>
                 <template v-else-if="activeSidebarPanel === 'snippets'">
@@ -4092,8 +4196,19 @@ function reportTerminalUiError(error: unknown): void {
             </div>
           </div>
 
+          <TerminalPresencePanel
+            v-if="activeSidebarPanel === 'presence'"
+            :people="presencePeople"
+            :user-id="auth.user?.id"
+            :loading="presenceLoading"
+            :unavailable="presenceUnavailable"
+            :now="presenceNow"
+            class="flex-1 min-h-0"
+            @retry="presence.refresh"
+          />
+
           <TerminalFilesPanel
-            v-if="activeSidebarPanel === 'files' && activeHostId !== null && activeSupportsSftp"
+            v-else-if="activeSidebarPanel === 'files' && activeHostId !== null && activeSupportsSftp"
             :host-id="activeHostId"
             :session-id="activeSessionId"
             class="flex-1 min-h-0"
@@ -4128,6 +4243,39 @@ function reportTerminalUiError(error: unknown): void {
         @dragleave="onTerminalDragLeave"
         @drop="onTerminalDrop"
       >
+        <aside
+          v-if="presenceNotice.length"
+          data-terminal-presence-notice
+          class="terminal-presence-notice"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          <UserAvatar
+            :user="presenceNotice[0].user"
+            :size="30"
+          />
+          <div class="min-w-0 flex-1">
+            <strong>{{ $t('terminal.presence.entered', { names: presenceNotice.map(person => person.user.name).join(', ') }) }}</strong>
+            <div class="text-xs opacity-75">
+              {{ activeHostName }}
+            </div>
+            <button
+              data-terminal-presence-open
+              class="mt-2 text-xs underline"
+              @click="openPresence"
+            >
+              {{ $t('terminal.presence.view') }}
+            </button>
+          </div>
+          <button
+            data-terminal-presence-dismiss
+            :aria-label="$t('terminal.presence.dismiss')"
+            @click="presence.dismissNotice"
+          >
+            ✕
+          </button>
+        </aside>
+
         <div
           v-if="isPopoutDropActive"
           class="pointer-events-none absolute inset-2 z-30 flex items-center justify-center rounded-md border border-blue-400/70 bg-blue-500/10 text-sm font-medium text-blue-100"
@@ -4360,6 +4508,7 @@ function reportTerminalUiError(error: unknown): void {
               :ref="(el: unknown) => { paneRefs[tab.id] = el as TerminalPaneHandle | null }"
               :tab-id="tab.id"
               :ended-actions="true"
+              :credential-action="canFixTabCredentials(tab)"
               :host-id="tab.hostId"
               :connect-in-background="tab.connectInBackground"
               :visible="isTerminalPaneVisible(tab.id)"
@@ -4368,7 +4517,8 @@ function reportTerminalUiError(error: unknown): void {
               :ai-prefix-enabled="deviceCapabilities(tab.deviceProfile).serverAutomation && terminalAiAvailable"
               :autocomplete-enabled="deviceCapabilities(tab.deviceProfile).serverAutomation && terminalAutocompleteLicensed && termSettings.autocompleteEnabled"
               class="absolute inset-0"
-              @close-ended="closeTab(tab.id); router.push({ name: 'dashboard' })"
+              @close-ended="closeTab(tab.id)"
+              @edit-credentials="void fixTabCredentials(tab.id)"
               @connected="(name) => onConnected(tab.id, name)"
               @session-change="(value) => onSessionChange(tab.id, value)"
               @status-change="(s) => onPaneStatusChange(tab.id, s)"
@@ -6037,6 +6187,15 @@ function reportTerminalUiError(error: unknown): void {
 </template>
 
 <style scoped>
+.terminal-presence-notice {
+  position: absolute; top: 12px; right: 12px; z-index: 50;
+  display: flex; align-items: flex-start; gap: 10px; padding: 14px;
+  width: min(350px, calc(100% - 24px)); box-sizing: border-box;
+  border: 1px solid var(--na-border, #475569); border-radius: 12px;
+  background: var(--na-surface-raised, #25262b); color: var(--na-text, #f3f4f6);
+  box-shadow: 0 8px 24px #0003; font-size: 12px; overflow-wrap: anywhere;
+}
+
 .terminal-tab {
   position: relative;
   flex: 1 1 150px;

@@ -36,6 +36,17 @@ describe('UserSessionRevocationService', () => {
     expect(f.runtime.closeSession).toHaveBeenCalledTimes(2)
     expect(f.resources.closeRevokedByUser).toHaveBeenCalledOnce()
   })
+  it('falls back locally for the failed batch only and still publishes the next one', async () => {
+    const publish = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(undefined)
+    const closeByLoginSessions = vi.fn().mockResolvedValue(0)
+    const service = new UserSessionRevocationService({ onEvent: vi.fn(), publish } as never,
+      { findActiveByLoginSessionRefs: vi.fn().mockResolvedValue([]) } as never,
+      {} as never, { closeRevokedByUser: vi.fn(), closeByLoginSessions })
+    const refs = Array.from({ length: 101 }, (_, i) => i.toString(16).padStart(32, '0'))
+    await service.closeLoginSessions(1, 7, refs)
+    expect(closeByLoginSessions).toHaveBeenCalledExactlyOnceWith(1, 7, refs.slice(0, 100))
+    expect(publish).toHaveBeenNthCalledWith(2, expect.objectContaining({ refs: refs.slice(100) }))
+  })
   it('fails closed when persisted identity cannot be read', async () => {
     const f = fixture()
     configureCurrentSessionReader(() => Promise.reject(new Error('storage unavailable')))

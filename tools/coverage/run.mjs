@@ -120,7 +120,7 @@ export async function runCoverage({ root = projectRoot, base, execute = executeC
     result.collectors.node.pythonCoverageVerified = verifiedPythonCoverage(root, output, lab?.pythonCoverage)
     if (!result.collectors.node.pythonCoverageVerified) result.failures.push('PYTHON_COVERAGE_NOT_VERIFIED')
     const browserExit = execute(root, [join(root, 'tools/coverage/browser.mjs')],
-      { ...nativeEnv, NODEACCESS_COVERAGE_SESSION: coverageSession }, join(output, 'browser.log'))
+      { ...nativeEnv, NODEACCESS_COVERAGE_SESSION: coverageSession }, join(output, 'browser.log'), 30 * 60_000)
     const browserReport = JSON.parse(readFileSync(join(output, 'browser/summary.json'), 'utf8'))
     result.collectors.browser = { exitCode: browserExit, ...browserReport }
     if (browserExit !== 0) result.failures.push('BROWSER_TESTS_FAILED')

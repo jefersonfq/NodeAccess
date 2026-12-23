@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { NAlert, NButton, NCard, NFormItem, NInput, NInputNumber, NModal, NSpin, NSwitch, NTag, useMessage } from 'naive-ui'
+import { NAlert, NButton, NDivider, NFormItem, NInput, NInputNumber, NModal, NSpin, NSwitch, NTag, NText, useMessage } from 'naive-ui'
+import IntegrationPanel from './IntegrationPanel.vue'
 import { radiusIntegrationService, type RadiusConfigPublic, type RadiusTestResult, type RadiusHistoryEntry } from '@/services/radius-integration.service'
 const { t, locale } = useI18n()
 const message = useMessage()
@@ -32,6 +33,8 @@ const readOnly = computed(() => saved.value?.readOnly === true || corrupt.value)
 const dirty = computed(() => !!saved.value && (enabled.value !== saved.value.enabled || address.value !== (saved.value.address ?? '') || port.value !== saved.value.port || timeoutMs.value !== saved.value.timeoutMs || secret.value !== '' || extraDirty.value))
 const configured = computed(() => saved.value?.transport === 'tls' ? !!(saved.value.tls?.hasCaCert && saved.value.tls.hasClientCert && saved.value.tls.hasClientKey) : saved.value?.labUdpAllowed === true && saved.value.hasSecret === true)
 const canEnable = computed(() => saved.value?.recoveryReady && !saved.value.ssoRequired)
+// Abre o cartão quando há algo a resolver ou o liga/desliga foi alterado sem salvar.
+const attention = computed(() => failed.value || migrationRequired.value || recoveryRequired.value || (!!saved.value && enabled.value !== saved.value.enabled))
 function apply(data: RadiusConfigPublic): void {
   const migrate = data.transport === 'udp' && !data.labUdpAllowed
   transport.value = migrate ? 'tls' : data.transport ?? 'tls'; secondaryAddress.value = data.secondary?.address ?? ''; secondaryPort.value = migrate ? 2083 : data.secondary?.port ?? (transport.value === 'tls' ? 2083 : 1812); secondaryName.value = data.secondary?.serverName ?? ''; serverName.value = data.tls?.serverName ?? ''; caCert.value = ''; clientCert.value = ''; clientKey.value = '';
@@ -65,25 +68,50 @@ async function test(): Promise<void> {
 onMounted(() => { void load(); void loadHistory() })
 </script>
 <template>
-  <NCard
+  <IntegrationPanel
+    panel-id="radius"
+    :name="key('title')"
+    :attention="attention"
     data-testid="radius-integration-card"
-    :bordered="false"
-    class="mb-4"
-    style="background: var(--na-surface-raised)"
   >
-    <div class="flex items-center gap-3 flex-wrap mb-2">
-      <h3 class="font-semibold">
-        {{ key('title') }}
-      </h3><NTag
-        v-if="saved"
-        :type="recoveryRequired || migrationRequired ? 'warning' : saved.enabled ? 'success' : 'default'"
-      >
-        {{ key(recoveryRequired ? 'recoveryRequired' : migrationRequired ? 'migrationRequired' : saved.enabled ? 'enabled' : 'disabled') }}
-      </NTag>
-    </div>
-    <p class="mb-4 text-sm">
-      {{ key('description') }}
-    </p>
+    <template #header>
+      <div class="flex items-start justify-between gap-4">
+        <div class="flex items-center gap-4 min-w-0">
+          <div
+            class="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 text-xs font-semibold"
+            style="background:#2a2140;color:#ddd6fe;"
+            aria-hidden="true"
+          >
+            RAD
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-semibold text-white">{{ key('title') }}</span>
+              <NTag
+                v-if="saved"
+                size="small"
+                :type="recoveryRequired || migrationRequired ? 'warning' : saved.enabled ? 'success' : 'default'"
+              >
+                {{ key(recoveryRequired ? 'recoveryRequired' : migrationRequired ? 'migrationRequired' : saved.enabled ? 'enabled' : 'disabled') }}
+              </NTag>
+            </div>
+            <NText
+              depth="3"
+              class="text-xs"
+            >
+              {{ key('description') }}
+            </NText>
+          </div>
+        </div>
+        <NSwitch
+          v-if="saved && !failed"
+          v-model:value="enabled"
+          :aria-label="key('enable')"
+          :disabled="busy || readOnly || (!enabled && !canEnable)"
+        />
+      </div>
+    </template>
+    <NDivider style="margin: 16px 0;" />
     <NSpin :show="loading">
       <NAlert
         v-if="failed"
@@ -141,7 +169,7 @@ onMounted(() => { void load(); void loadHistory() })
             v-model="transport"
             :aria-label="key('transport')"
             :disabled="busy || readOnly"
-            class="rounded p-2 bg-transparent border"
+            class="radius-transport-select"
             @change="changeTransport"
           >
             <option
@@ -155,7 +183,7 @@ onMounted(() => { void load(); void loadHistory() })
           </select>
         </NFormItem>
         <section v-if="transport === 'tls'">
-          <p class="mb-3">
+          <p class="radius-section-help mb-3">
             {{ key('tlsHelp') }}
           </p>
           <NFormItem :label="key('serverName')">
@@ -181,7 +209,11 @@ onMounted(() => { void load(); void loadHistory() })
           </NFormItem>
         </section>
         <section class="mb-4">
-          <h4>{{ key('secondary') }}</h4><p>{{ key('secondaryHelp') }}</p>
+          <h4 class="radius-section-title">
+            {{ key('secondary') }}
+          </h4><p class="radius-section-help">
+            {{ key('secondaryHelp') }}
+          </p>
           <NFormItem :label="key('secondaryAddress')">
             <NInput
               v-model:value="secondaryAddress"
@@ -239,13 +271,6 @@ onMounted(() => { void load(); void loadHistory() })
         >
           {{ key('policy') }}
         </NAlert>
-        <NFormItem :label="key('enable')">
-          <NSwitch
-            v-model:value="enabled"
-            :aria-label="key('enable')"
-            :disabled="busy || readOnly || (!enabled && !canEnable)"
-          />
-        </NFormItem>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-x-4">
           <NFormItem :label="key('address')">
             <NInput
@@ -297,10 +322,11 @@ onMounted(() => { void load(); void loadHistory() })
         >
           {{ key('save') }}
         </NButton>
-        <section class="mt-6">
-          <h4 class="font-semibold mb-2">
+        <NDivider style="margin: 24px 0 16px;" />
+        <section>
+          <h4 class="radius-section-title">
             {{ key('testTitle') }}
-          </h4><p class="text-sm mb-4">
+          </h4><p class="radius-section-help mb-4">
             {{ key('testHelp') }}
           </p>
           <NAlert
@@ -347,8 +373,11 @@ onMounted(() => { void load(); void loadHistory() })
         </section>
       </template>
     </NSpin>
-    <section class="mt-6">
-      <h4>{{ key('history') }}</h4><p class="text-sm mb-2">
+    <NDivider style="margin: 24px 0 16px;" />
+    <section>
+      <h4 class="radius-section-title">
+        {{ key('history') }}
+      </h4><p class="radius-section-help mb-2">
         {{ key('historyRetention') }}
       </p><NButton
         :loading="historyLoading"
@@ -390,5 +419,22 @@ onMounted(() => { void load(); void loadHistory() })
       :negative-text="key('cancel')"
       @positive-click="save"
     />
-  </NCard>
+  </IntegrationPanel>
 </template>
+
+<style scoped>
+.radius-transport-select {
+  min-width: 180px;
+  padding: 6px 10px;
+  border-radius: 3px;
+  /* Mesmo preenchimento translúcido dos campos Naive UI, nos temas claro e escuro. */
+  border: 1px solid transparent;
+  background: rgba(128, 128, 128, 0.16);
+  color: var(--na-text);
+}
+.radius-transport-select:hover:not(:disabled) { border-color: var(--na-border-strong); }
+.radius-transport-select:focus-visible { outline: 2px solid var(--na-border-strong); outline-offset: 1px; }
+.radius-transport-select option { background: var(--na-surface-raised); color: var(--na-text); }
+.radius-section-title { font-weight: 500; color: var(--na-text-strong); margin-bottom: 4px; }
+.radius-section-help { font-size: 12px; color: var(--na-text-muted); }
+</style>

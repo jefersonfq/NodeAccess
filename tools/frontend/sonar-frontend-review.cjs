@@ -52,6 +52,22 @@ function treesFor(file) {
  })
  return reviewedTrees.get(file)
 }
+// NA-0227 moved the personal agent selector out of ForwardingsView.
+function localAgentFixture(issue, view) {
+ const file = 'apps/frontend/src/components/TunnelLocalPublish.vue'
+ assert(view.all.some(node => node.tag === 'TunnelLocalPublish'), 'forwardings still mounts the publisher')
+ const current = tree(fs.readFileSync(path.join(root,file),'utf8'))
+ const selects = current.all.filter(node => node.tag === 'NSelect' && model(node) === 'selected')
+ assert.equal(selects.length, 1, 'unique personal agent selector')
+ const control = selects[0]
+ const label = parent.get(control).children.find(node => node.tag === 'label' && value(prop(node,'for')) === 'selectId')
+ assert(label, 'personal agent label')
+ const field = spec(control)
+ assert.equal(field.props.inputProps.id, 'fixture-selectId')
+ assert.equal(field.props.inputProps['aria-label'], 'localPublication.agent')
+ return {key:issue.key,file,line:control.loc.start.line + current.offset,baselineLine:issue.line,control:control.tag,
+  spec:{tag:'div',props:{},children:[spec(label),field]}}
+}
 const fixtures = []
 for (const issue of issues.filter(i => i.rule === 'Web:S6853')) {
  const file = issue.component.split(':').slice(1).join(':')
@@ -61,6 +77,10 @@ for (const issue of issues.filter(i => i.rule === 'Web:S6853')) {
  let oldControl = nodes(oldLabel,[]).find(n => /^N(Input|Select|Checkbox|Switch)/.test(n.tag))
  if (!oldControl) oldControl = nodes(parent.get(oldLabel),[]).find(n => /^N(Input|Select|Checkbox|Switch)/.test(n.tag))
  assert(oldControl, `control ${file}:${issue.line}`)
+ if (file === 'apps/frontend/src/views/ForwardingsView.vue' && model(oldControl) === 'localAgentId' && !after.all.some(n => model(n) === 'localAgentId')) {
+  fixtures.push(localAgentFixture(issue, after))
+  continue
+ }
  const matches = n => n.tag === oldControl.tag && identity(n) === identity(oldControl)
  const candidates = after.all.filter(matches)
  const occurrence = before.all.filter(matches).indexOf(oldControl)
@@ -140,7 +160,7 @@ async function main() {
    await control.focus()
    assert(await control.evaluate(el=>document.activeElement===el),`focus ${f.key}`)
    await page.keyboard.press('Escape')
-   results.push({key:f.key,file:f.file,baselineLine:f.line,role,named:true,focusable:true,explicitLabels,snapshot})
+   results.push({key:f.key,file:f.file,baselineLine:f.baselineLine ?? f.line,role,named:true,focusable:true,explicitLabels,snapshot})
  }
  await page.evaluate(()=>scrollTo(0,0))
  await page.screenshot({path:path.join(output,'screenshots/labels-desktop.png')})

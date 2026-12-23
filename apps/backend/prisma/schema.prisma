@@ -7,11 +7,91 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// NA-0222: additive durable transfer control; historical tenant/actor never follows a user relation.
+model SftpTransfer {
+  id                  String   @id @db.Char(36)
+  tenantId            Int      @map("tenant_id")
+  actorId             Int      @map("actor_id")
+  hostId              Int      @map("host_id")
+  authBinding         String   @map("auth_binding") @db.Char(64)
+  idempotencyKeyHash   String   @map("idempotency_key_hash") @db.Char(64)
+  requestFingerprint  String   @map("request_fingerprint") @db.Char(64)
+  directory           String   @db.Text
+  requestedName       String   @map("requested_name") @db.VarChar(255)
+  finalPath           String?  @map("final_path") @db.Text
+  size                Int
+  state               String   @default("created") @db.VarChar(16)
+  revision            Int      @default(0)
+  cancelRequested     Boolean  @default(false) @map("cancel_requested")
+  tempDirectory       String?  @map("temp_directory") @db.Text
+  markerHash          String?  @map("marker_hash") @db.Char(64)
+  contentHash         String?  @map("content_hash") @db.Char(64)
+  confirmedBytes      Int      @default(0) @map("confirmed_bytes")
+  route               Json?
+  cleanup             String   @default("none") @db.VarChar(16)
+  writerState         String   @default("none") @map("writer_state") @db.VarChar(16)
+  claimOwner          String?  @map("claim_owner") @db.Char(36)
+  slotHeld            Boolean  @default(false) @map("slot_held")
+  reservationReleasedAt DateTime? @map("reservation_released_at") @db.DateTime(3)
+  errorCode           String?  @map("error_code") @db.VarChar(96)
+  expiresAt           DateTime @map("expires_at") @db.DateTime(3)
+  createdAt           DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt           DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+  events              SftpTransferEvent[]
+  chunks              SftpTransferChunk[]
+
+  @@unique([tenantId, actorId, idempotencyKeyHash])
+  @@index([tenantId, actorId, createdAt, id])
+  @@map("sftp_transfers")
+}
+
+model SftpTransferChunk {
+  transferId String @map("transfer_id") @db.Char(36)
+  transfer SftpTransfer @relation(fields: [transferId], references: [id], onDelete: Restrict)
+  index Int
+  offset Int
+  size Int
+  hash String @db.Char(64)
+  @@id([transferId, index])
+  @@map("sftp_transfer_chunks")
+}
+
+model SftpTransferEvent {
+  id          String   @id @db.Char(36)
+  transferId  String   @map("transfer_id") @db.Char(36)
+  transfer    SftpTransfer @relation(fields: [transferId], references: [id], onDelete: Restrict)
+  revision    Int
+  tenantId    Int      @map("tenant_id")
+  actorId     Int      @map("actor_id")
+  hostId      Int      @map("host_id")
+  state       String   @db.VarChar(16)
+  payload     Json
+  createdAt   DateTime @default(now()) @map("created_at") @db.DateTime(3)
+
+  @@unique([transferId, revision])
+  @@index([tenantId, createdAt, id])
+  @@index([tenantId, transferId])
+  @@map("sftp_transfer_events")
+}
+
+model SftpTransferQuota {
+  tenantId       Int    @map("tenant_id")
+  actorId        Int    @map("actor_id") // 0 is the tenant bucket; positive IDs are actors.
+  operations     Int    @default(0)
+  reservedBytes  BigInt @default(0) @map("reserved_bytes")
+  activeEffects  Int    @default(0) @map("active_effects")
+
+  @@id([tenantId, actorId])
+  @@map("sftp_transfer_quotas")
+}
+
 // ---------------------------------------------------------------------------
 // Multi-tenant
 // ---------------------------------------------------------------------------
 
 model Tenant {
+  userDevices UserDevice[]
+  devicePolicy TenantDevicePolicy?
   vaultPolicy VaultSecurityPolicy?
   vaultEntitlements VaultSecurityEntitlement[]
   vaultItems VaultSecurityItem[]
@@ -261,6 +341,7 @@ model NativeSshGatewayConfig {
 // ---------------------------------------------------------------------------
 
 model User {
+  userDevices UserDevice[]
   vaultEntitlements VaultSecurityEntitlement[] @relation("VaultBeneficiary")
   vaultGrants VaultSecurityEntitlement[] @relation("VaultGrantor")
   vaultApprovals VaultSecurityEntitlement[] @relation("VaultApprover")
@@ -1121,6 +1202,7 @@ model Session {
   endedReason             String?   @map("ended_reason")
   errorCode               String?   @map("error_code")
   errorMessage            String?   @map("error_message") @db.Text
+  loginSessionRef         String?   @map("login_session_ref") @db.Char(32)
 
   user                   User                    @relation(fields: [userId], references: [id])
   host                   Host                    @relation(fields: [hostId], references: [id])
@@ -1145,6 +1227,7 @@ model Session {
   @@index([jitLinkId, active])
   @@index([agentRemoteIp, startedAt])
   @@index([errorCode, startedAt])
+  @@index([userId, active, loginSessionRef], map: "sessions_user_active_login_ref_idx")
   @@map("sessions")
 }
 
@@ -1655,6 +1738,7 @@ enum AuthEventType {
   SSO_LOGIN
   PASSWORD_RESET
   PASSWORD_CHANGED
+  NEW_DEVICE_LOGIN
 }
 
 model AdminLog {
@@ -2972,4 +3056,43 @@ model VaultExtensionToken {
   @@index([expiresAt], map: "vault_extension_token_expiry")
   @@index([tenantId,userId], map: "vault_extension_token_owner")
   @@map("vault_extension_tokens")
+}
+
+/// NA-0226 — browser recognised by an opaque HttpOnly cookie; only its SHA-256 is stored.
+model UserDevice {
+  id             Int       @id @default(autoincrement())
+  tenantId       Int       @map("tenant_id")
+  userId         Int       @map("user_id")
+  deviceHash     String    @map("device_hash") @db.Char(64)
+  browser        String?   @db.VarChar(40)
+  os             String?   @db.VarChar(40)
+  label          String?   @db.VarChar(60)
+  firstIp        String?   @map("first_ip") @db.VarChar(64)
+  lastIp         String?   @map("last_ip") @db.VarChar(64)
+  lastAuthMethod String?   @map("last_auth_method") @db.VarChar(20)
+  loginCount     Int       @default(1) @map("login_count")
+  firstSeenAt    DateTime  @default(now()) @map("first_seen_at") @db.DateTime(3)
+  lastSeenAt     DateTime  @default(now()) @map("last_seen_at") @db.DateTime(3)
+  acknowledgedAt DateTime? @map("acknowledged_at") @db.DateTime(3)
+  alerted        Boolean   @default(false)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, deviceHash], map: "user_devices_user_hash_key")
+  @@index([tenantId, lastSeenAt], map: "user_devices_tenant_seen_idx")
+  @@index([tenantId, firstSeenAt], map: "user_devices_tenant_first_idx")
+  @@map("user_devices")
+}
+
+/// NA-0226 — per-tenant device history retention and new-device alert.
+model TenantDevicePolicy {
+  tenantId              Int      @id @map("tenant_id")
+  retentionDays         Int      @default(90) @map("retention_days")
+  newDeviceAlertEnabled Boolean  @default(true) @map("new_device_alert_enabled")
+  updatedAt             DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("tenant_device_policies")
 }

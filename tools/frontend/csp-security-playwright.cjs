@@ -4,7 +4,7 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 const { chromium } = require('playwright')
-const { probeScript, waitForEditor, resourceCategory, networkFailure, safeErrorCode } = require('./csp-probe.cjs')
+const { diagnosticLimit, probeScript, loadEditor, resourceCategory, networkFailure, safeErrorCode } = require('./csp-probe.cjs')
 
 async function main() {
   const base = process.env.FRONTEND_BASE || 'http://127.0.0.1:18556'
@@ -12,7 +12,7 @@ async function main() {
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH || '/usr/bin/chromium-browser', headless: true })
   const probeFiles = []
   const diagnostics = []
-  const record = event => { if (diagnostics.length < 32) diagnostics.push(event) }
+  const record = event => { if (diagnostics.length < diagnosticLimit) diagnostics.push(event) }
   let phase = 'policy'
   try {
     const context = await browser.newContext({ ignoreHTTPSErrors: process.env.CSP_SELF_SIGNED === '1' })
@@ -45,8 +45,7 @@ async function main() {
       window.cspViolations = []
       window.addEventListener('securitypolicyviolation', event => window.cspViolations.push({ directive: event.effectiveDirective, blocked: ['inline', 'eval'].includes(event.blockedURI) ? event.blockedURI : 'other', disposition: event.disposition }))
     })
-    await page.goto(`${base}/csp-security-probe.html`)
-    await waitForEditor(page)
+    await loadEditor(page, `${base}/csp-security-probe.html`, diagnostics)
     phase = 'editor-input'
     await page.evaluate(() => window.__nodeaccessCspProbe.editor.focus())
     await page.keyboard.press('Control+End')

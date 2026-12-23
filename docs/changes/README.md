@@ -4,6 +4,12 @@ Planos e registros versionados por implementação. PRs e checkpoints identifica
 
 | Mudança | Plano | Registro IA |
 |---|---|---|
+| NA-0230 — Integração local das doze frentes | [plano](2026/12/NA-0230-local-integration/plan.md) | [registro](2026/12/NA-0230-local-integration/implementation.md) |
+| NA-0229 — Dependências e imagens de execução | [plano](2026/12/NA-0229-runtime-images/plan.md) | [registro](2026/12/NA-0229-runtime-images/implementation.md) |
+| NA-0228 — SQLite no guacd e no agente TLS | [plano](2026/12/NA-0228-sqlite-apk/plan.md) | [registro](2026/12/NA-0228-sqlite-apk/implementation.md) |
+| NA-0227 — Túneis SSH e agentes (LOCAL_WIP, T08/T09 corrigidos e revalidados localmente) | [plano](2026/12/NA-0227-ssh-tunnels/plan.md) | [registro](2026/12/NA-0227-ssh-tunnels/implementation.md) · [testes](2026/12/NA-0227-ssh-tunnels/test-results.md) |
+| NA-0225 — Painéis de integrações | [plano](2026/12/NA-0225-integrations-drilldown/plan.md) | [registro](2026/12/NA-0225-integrations-drilldown/implementation.md) |
+| NA-0224 — Ações de sessão do terminal | [plano](2026/12/NA-0224-terminal-session-actions/plan.md) | [registro](2026/12/NA-0224-terminal-session-actions/implementation.md) |
 | NA-0207-extension-manifest-description (MERGED/MASTER_SYNCED via #95 (`29b930462`, 2026-11-30); extensão 0.1.1 publicada; homologação pendente) | [plano](2026/11/NA-0207-extension-manifest-description/plan.md) | [registro](2026/11/NA-0207-extension-manifest-description/implementation.md) |
 | NA-0206-extension-distribution-guide (MERGED/MASTER_SYNCED via #95 (`29b930462`, 2026-11-30); homologação pendente) | [plano](2026/11/NA-0206-extension-distribution-guide/plan.md) | [registro](2026/11/NA-0206-extension-distribution-guide/implementation.md) |
 | NA-0205-extension-popup-ux (MERGED/MASTER_SYNCED via #95 (`29b930462`, 2026-11-30)) | [plano](2026/11/NA-0205-extension-popup-ux/plan.md) | [registro](2026/11/NA-0205-extension-popup-ux/implementation.md) |
@@ -105,6 +111,12 @@ Planos e registros de frentes não integradas permanecem como histórico, sem co
 
 - [NA-0179 — Revelar/copiar no portal VaultNAccess](2026/11/NA-0179-vault-reveal/plan.md) — implementação e validação local; dependente da PR68.
 
-- [NA-0221 — Transferências SFTP](2026/12/NA-0221-sftp-transfers/plan.md) — implementação e validação funcional locais, gate integral pendente; [registro](2026/12/NA-0221-sftp-transfers/implementation.md) e [melhorias propostas](2026/12/NA-0221-sftp-transfers/improvements.md).
+- [NA-0220 — Presença no terminal](2026/12/NA-0220-terminal-presence/plan.md) — implementação local e validação; [registro](2026/12/NA-0220-terminal-presence/implementation.md).
 
-- [NA-0223 — Login via RADIUS](2026/12/NA-0223-radius-login/plan.md) — TLS operacional obrigatório, UDP só laboratório; candidato validado localmente e commit local autorizado; gate Sonar final e homologação pendentes; META-049; [registro](2026/12/NA-0223-radius-login/implementation.md).
+- [NA-0221 — Transferências SFTP](2026/12/NA-0221-sftp-transfers/plan.md) — MERGED e MASTER_SYNCED via PR114 (`888474f73`); gates aprovados; [registro](2026/12/NA-0221-sftp-transfers/implementation.md) e [melhorias propostas](2026/12/NA-0221-sftp-transfers/improvements.md).
+
+- [NA-0222 — Confiabilidade SFTP e relatório operacional](2026/12/NA-0222-sftp-reliability-report/plan.md) — candidato em consolidação sobre RADIUS integrado; merge, release e VPS autorizados após gates próprios; limite32MiB e homologação distintos; [registro](2026/12/NA-0222-sftp-reliability-report/implementation.md).
+
+- [NA-0223 — Login via RADIUS](2026/12/NA-0223-radius-login/plan.md) — MERGED/MASTER_SYNCED, PR115 e merge fc86acad2; gates locais/CI aprovados e revisados; TLS operacional, UDP só laboratório; homologação PKI distinta; [registro](2026/12/NA-0223-radius-login/implementation.md).
+
+- [NA-0226 — Dispositivos conectados](2026/12/NA-0226-connected-devices/plan.md) — PR #117 aberto, Sonar remoto aprovado (86,0%), CI bloqueada no build de guacd, homologação e Sonar local da versão pendentes; [registro](2026/12/NA-0226-connected-devices/implementation.md)

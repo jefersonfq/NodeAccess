@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
+const crypto = require('node:crypto')
 const { chromium } = require('playwright')
 const { artifactPath } = require('../shared/private-artifacts.cjs')
 const { attachBrowserCoverage } = require('../coverage/playwright-coverage.cjs')
@@ -23,6 +24,8 @@ module.exports = async function reviewSftpTransfers({ frontend = process.env.FRO
   let freshCount = 0
   const errors = []
   const uploads = []
+  const transfers = new Map()
+  const durableCalls = []
   const downloads = []
   let downloadEvents = 0
   page.on('pageerror', error => errors.push(error.message))
@@ -67,6 +70,63 @@ module.exports = async function reviewSftpTransfers({ frontend = process.env.FRO
     const match = path.match(/^\/sftp\/(\d+)\/(.+)$/)
     if (!match) return json(route, 200, [])
     const hostId = Number(match[1]), operation = match[2], filePath = url.searchParams.get('path') || '/'
+    if (operation === 'transfers' && request.method() === 'POST') {
+      const input = request.postDataJSON()
+      assert.ok(request.headers()['idempotency-key'], 'Durable creation requires idempotency')
+      const row = { transferId: crypto.randomUUID(), revision: 0, state: 'created', expectedBytes: input.size, confirmedBytes: 0,
+        requestedPath: input.directory.replace(/\/$/, '') + '/' + input.name, finalPath: null, errorCode: null,
+        cleanupStatus: 'pending', sameSession: true, actions: { send: true, resume: false, publish: false, cancel: true, cleanup: false, inspect: true } }
+      transfers.set(row.transferId, { row, hostId, bytes: Buffer.alloc(0), chunks: [] })
+      return json(route, 201, row)
+    }
+    if (operation.startsWith('transfers/')) {
+      const [, id, action, index] = operation.split('/')
+      const transfer = transfers.get(id)
+      assert.ok(transfer && transfer.hostId === hostId, 'Transfer belongs to the destination host')
+      const { row } = transfer
+      durableCalls.push({ id, action: action || 'get', method: request.method() })
+      if (request.method() === 'GET') return json(route, 200, action === 'chunks' ? { chunks: transfer.chunks } : row)
+      if (denyUpload && (action === 'content' || action === 'prepare')) return json(route, 403, { code: 'SFTP_PERMISSION_DENIED', message: 'Permissão negada pelo servidor SFTP.' })
+      if (action === 'content' || action === 'chunks') {
+        assert.equal(Number(url.searchParams.get('revision')), row.revision)
+        const body = request.postDataBuffer()
+        let bytes = body
+        if (action === 'content') {
+          assert.match(request.headers()['content-type'], /^multipart\/form-data;.*boundary=/, 'Durable relay must send multipart, not JSON')
+          const boundary = request.headers()['content-type'].match(/boundary=(.+)$/)[1]
+          const start = body.indexOf(Buffer.from('\r\n\r\n')) + 4
+          const end = body.lastIndexOf(Buffer.from('\r\n--' + boundary))
+          assert.ok(start >= 4 && end >= start)
+          bytes = body.subarray(start, end)
+        } else {
+          assert.equal(Number(index), transfer.chunks.length)
+          assert.equal(Number(url.searchParams.get('offset')), transfer.bytes.length)
+          assert.equal(url.searchParams.get('hash'), crypto.createHash('sha256').update(bytes).digest('hex'))
+          assert.ok(bytes.length <= 1024 * 1024)
+          transfer.chunks.push({ index: Number(index), offset: transfer.bytes.length, size: bytes.length, hash: url.searchParams.get('hash') })
+        }
+        assert.ok(!files.has(hostId + ':' + row.requestedPath), 'Receiving must not publish final destination')
+        transfer.bytes = Buffer.concat([transfer.bytes, bytes]); row.confirmedBytes = transfer.bytes.length
+        row.state = action === 'content' ? 'ready' : 'paused'; row.actions.publish = action === 'content'; row.actions.resume = true
+      } else {
+        const input = request.postDataJSON()
+        assert.equal(input.revision, row.revision)
+        if (action === 'prepare') { row.state = 'paused'; row.actions.resume = true }
+        if (action === 'finish') { assert.equal(transfer.bytes.length, row.expectedBytes); row.state = 'ready'; row.actions.publish = true }
+        if (action === 'publish') {
+          assert.equal(input.conflictPolicy, 'fail', 'Publication must forbid overwrite')
+          assert.equal(row.state, 'ready')
+          if (files.has(hostId + ':' + row.requestedPath)) return json(route, 409, { message: 'Arquivo já existe' })
+          files.set(hostId + ':' + row.requestedPath, Buffer.from(transfer.bytes))
+          uploads.push({ hostId, path: row.requestedPath, bytes: Buffer.from(transfer.bytes), exclusive: 'true', durable: true })
+          row.state = 'completed'; row.finalPath = row.requestedPath; row.actions.publish = false; row.actions.cleanup = true
+        }
+        if (action === 'cancel') { row.state = 'cancelled'; row.actions.cleanup = true }
+        if (action === 'cleanup') { row.cleanupStatus = 'removed'; row.actions.cleanup = false }
+      }
+      row.revision++
+      return json(route, 200, row)
+    }
     if (operation === 'ping') return json(route, 200, { ok: true, home: '/' })
     if (operation === 'list') return json(route, 200, { path: filePath, entries: entries(hostId, filePath) })
     if (operation === 'download') {
@@ -77,20 +137,7 @@ module.exports = async function reviewSftpTransfers({ frontend = process.env.FRO
       if (!bytes) return json(route, 404, { message: 'Arquivo não encontrado' })
       return route.fulfill({ status: 200, contentType: 'application/octet-stream', headers: { 'content-disposition': "attachment; filename*=UTF-8''" + encodeURIComponent(filePath.split('/').at(-1)) }, body: bytes })
     }
-    if (operation === 'upload') {
-      const body = request.postDataBuffer()
-      const boundary = request.headers()['content-type'].match(/boundary=(.+)$/)[1]
-      const start = body.indexOf(Buffer.from('\r\n\r\n')) + 4
-      const end = body.lastIndexOf(Buffer.from('\r\n--' + boundary))
-      assert.ok(start >= 4 && end >= start, 'Expected a multipart file body')
-      const bytes = body.subarray(start, end)
-      const exclusive = url.searchParams.get('exclusive')
-      uploads.push({ hostId, path: filePath, bytes: Buffer.from(bytes), exclusive })
-      if (denyUpload) return json(route, 403, { code: 'SFTP_PERMISSION_DENIED', message: 'Permissão negada pelo servidor SFTP.' })
-      if (exclusive === 'true' && files.has(hostId + ':' + filePath)) return json(route, 409, { message: 'Arquivo já existe' })
-      files.set(hostId + ':' + filePath, Buffer.from(bytes))
-      return json(route, 204, null)
-    }
+    if (operation === 'upload') assert.fail('New transfer flows must use durable staging, never legacy upload')
     return json(route, 200, {})
   })
   const root = page.locator('[data-sftp-file-manager]')
@@ -275,7 +322,10 @@ module.exports = async function reviewSftpTransfers({ frontend = process.env.FRO
     assert.equal(downloadEvents, beforeStaleDownload, 'Tenant change must not save an in-flight native download')
     const sessionDownloads = await require('./sftp-session-download-review.cjs')({ page, fresh, menu, row, changeTenant, downloads, out })
     assert.deepEqual(errors, [])
-    const report = { ...sessionDownloads, captureRunId: process.env.BROWSER_COVERAGE_RUN_ID, passed: true, mockedApi: true, savedDownloadBytes: true, emptyDownload: true, failedDownloadNoFile: true, localPaste: true, emptyAreaPasteFocus: true, localDrop: true, editablePasteIgnored: true, remoteCopyPaste: true, internalFolderDrop: true, dragContainsOnlyOpaqueToken: true, crossHostRelayBytes: true, preflightReadOnly: true, conflict: true, writePermissionFailure: true, narrow: true, staleTenantStopsUpload: true, unsupportedPasteFallback: true, staleTenantStopsNativeDownload: true, screenshots: out + '/screenshots' }
+    assert.ok(durableCalls.some(call => call.action === 'chunks'), 'Local uploads must use resumable chunks')
+    assert.ok(durableCalls.some(call => call.action === 'content'), 'Relay must use durable staging')
+    assert.ok(uploads.every(upload => upload.durable), 'Every destination must be published without overwrite')
+    const report = { durableCalls, durableNoOverwrite: true, ...sessionDownloads, captureRunId: process.env.BROWSER_COVERAGE_RUN_ID, passed: true, mockedApi: true, savedDownloadBytes: true, emptyDownload: true, failedDownloadNoFile: true, localPaste: true, emptyAreaPasteFocus: true, localDrop: true, editablePasteIgnored: true, remoteCopyPaste: true, internalFolderDrop: true, dragContainsOnlyOpaqueToken: true, crossHostRelayBytes: true, preflightReadOnly: true, conflict: true, writePermissionFailure: true, narrow: true, staleTenantStopsUpload: true, unsupportedPasteFallback: true, staleTenantStopsNativeDownload: true, screenshots: out + '/screenshots' }
     fs.writeFileSync(out + '/report.json', JSON.stringify(report, null, 2))
     return report
   } catch (error) {

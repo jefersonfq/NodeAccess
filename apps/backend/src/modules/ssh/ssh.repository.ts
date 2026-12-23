@@ -35,6 +35,8 @@ interface SessionOriginMetadata {
   routeSnapshot?: Record<string, unknown> | null | undefined
   jitLinkId?: number | null | undefined
   jitGuestName?: string | null | undefined
+  /** NA-0226 — opaque reference of the login session that opened it (closes with that session). */
+  loginSessionRef?: string | null | undefined
 }
 
 export interface HostCredentials {
@@ -706,6 +708,7 @@ export class SshRepository {
           jit_guest_name,
           connection_method,
           route_snapshot_json,
+          login_session_ref,
         started_at,
         last_seen_at
       ) VALUES (
@@ -719,6 +722,7 @@ export class SshRepository {
           ${origin.jitGuestName ?? null},
           ${origin.connectionMethod ?? 'direct'},
           ${origin.routeSnapshot ? JSON.stringify(origin.routeSnapshot) : null},
+          ${origin.loginSessionRef ?? null},
           NOW(),
           NOW()
         )
@@ -782,6 +786,15 @@ export class SshRepository {
       SET last_seen_at = ${new Date()}
       WHERE id = ${id}
     `
+  }
+
+  findTunnelForwarding(id: number, hostId: number, tenantId: number): Promise<{
+    localPort: number; bindAddress: string; remoteHost: string; remotePort: number; description: string | null
+  } | null> {
+    return this.db.portForwarding.findFirst({
+      where: { id, hostId, host: { tenantId, deletedAt: null } },
+      select: { localPort: true, bindAddress: true, remoteHost: true, remotePort: true, description: true },
+    })
   }
 
   async getAutoStartForwardings(hostId: number): Promise<Array<{

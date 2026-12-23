@@ -234,7 +234,7 @@ async function main() {
     const adminPage = await context.newPage()
     adminPage.on('pageerror', () => { pageErrors++ })
     const configResponse = adminPage.waitForResponse(response => new URL(response.url()).pathname === '/api/v1/integrations/radius' && response.request().method() === 'GET')
-    await adminPage.goto(`${c.browserUrl}/admin/integrations`)
+    await adminPage.goto(`${c.browserUrl}/admin/integrations?section=radius`)
     stage = 'file-admin-response'
     const configured = await configResponse
     stage = `file-admin-status-${configured.status()}`

@@ -20,3 +20,13 @@ for (const finding of policy.findings) {
     assert.equal(reviewedImageFinding(policy.image, policy.distro, { ...match, artifact: { ...match.artifact, version: 'older-version' } }, policy, now), null)
   })
 }
+
+test('Node runtime, builder and CSP fixture use the same immutable Alpine image', () => {
+  const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8')
+  const { nodeBase } = JSON.parse(read('docker/stack-images.json'))
+  assert.match(nodeBase, /^node:24\.\d+\.\d+-alpine3\.24@sha256:[a-f0-9]{64}$/)
+  for (const [file, count] of [['docker/backend.Dockerfile', 2], ['docker/frontend.Dockerfile', 1], ['.github/workflows/frontend-csp.yml', 1]]) {
+    const images = read(file).match(/node:[^\s]+/g)
+    assert.deepEqual(images, Array(count).fill(nodeBase), file)
+  }
+})

@@ -3,7 +3,7 @@ import { z } from 'zod'
 const authEventTypes = [
   'LOGIN', 'LOGOUT', 'LOGIN_FAILED', 'LOGIN_BLOCKED',
   'MFA_VERIFIED', 'MFA_FAILED', 'SSO_LOGIN',
-  'PASSWORD_RESET', 'PASSWORD_CHANGED',
+  'PASSWORD_RESET', 'PASSWORD_CHANGED', 'NEW_DEVICE_LOGIN',
 ] as const
 
 const clientUxEventTypes = [

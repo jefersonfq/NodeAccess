@@ -907,6 +907,7 @@ export class SftpController {
   ): Promise<void> {
     const payload: Record<string, unknown> = {
       provider: 'sftp',
+      tenantId: user.tenantId,
       action,
       hostId,
       path: details.path,

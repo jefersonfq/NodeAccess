@@ -328,6 +328,11 @@ async function installMocks(page, scenario, captured) {
   return data
 }
 
+async function visibleAfterAction(locator) {
+  await locator.waitFor({ state: 'visible' })
+  return locator.isVisible()
+}
+
 async function runScenario(browser, scenario, viewport, captured) {
   const context = await browser.newContext({
     viewport,
@@ -468,10 +473,10 @@ async function runScenario(browser, scenario, viewport, captured) {
     await journalSection.locator('summary').click()
     result.journalVisible = await body.getByText('nodeaccess-a · Preflight').isVisible()
     await page.getByRole('button', { name: 'Avaliar provisionamento' }).first().click()
-    result.provisioningPlanVisible = await body.getByText(
+    result.provisioningPlanVisible = await visibleAfterAction(body.getByText(
       'nodeaccess-a · Plano de provisionamento',
       { exact: true },
-    ).isVisible()
+    ))
     result.provisioningPlanLabelVisible = await body.getByText(
       'Plano disponível',
       { exact: true },
@@ -508,45 +513,45 @@ async function runScenario(browser, scenario, viewport, captured) {
     await page.getByLabel('SHA-256 esperado').fill('a'.repeat(64))
     result.releaseSubmitEnabled = await releaseSubmit.isEnabled()
     await releaseSubmit.click()
-    result.releaseExecutionVisible = await body.getByText(
+    result.releaseExecutionVisible = await visibleAfterAction(body.getByText(
       'Baixar e promover release: pendente',
       { exact: true },
-    ).isVisible()
+    ))
     await page.getByRole('button', { name: 'Validar executor' }).first().click()
     await page.getByRole('button', { name: 'Confirmar' }).click()
-    result.governedExecutionVisible = await body.getByText(
+    result.governedExecutionVisible = await visibleAfterAction(body.getByText(
       'nodeaccess-a · Validação do executor',
       { exact: true },
-    ).first().isVisible()
+    ).first())
     result.governedExecutionRunningVisible = await body.getByText(
       'Em execução',
       { exact: true },
     ).first().isVisible()
     await page.getByRole('button', { name: 'Preparar diretórios', exact: true }).first().click()
     await page.getByRole('button', { name: 'Preparar diretórios', exact: true }).last().click()
-    result.storagePreparationVisible = await body.getByText(
+    result.storagePreparationVisible = await visibleAfterAction(body.getByText(
       'nodeaccess-a · Preparação de diretórios',
       { exact: true },
-    ).isVisible()
+    ))
     result.storagePreparationPendingVisible = await body.getByText(
       'Preparar diretórios de dados: ok',
       { exact: true },
     ).isVisible()
     await page.getByRole('button', { name: 'Validar escrita', exact: true }).first().click()
     await page.getByRole('button', { name: 'Validar escrita', exact: true }).last().click()
-    result.storageWriteValidationVisible = await body.getByText(
+    result.storageWriteValidationVisible = await visibleAfterAction(body.getByText(
       'nodeaccess-a · Validação de escrita',
       { exact: true },
-    ).isVisible()
+    ))
     result.storageWriteValidationPendingVisible = await body.getByText(
       'Validar escrita nos diretórios: pendente',
       { exact: true },
     ).isVisible()
     await page.getByRole('button', { name: 'Validar retorno' }).first().click()
-    result.rejoinReadyVisible = await body.getByText(
+    result.rejoinReadyVisible = await visibleAfterAction(body.getByText(
       'nodeaccess-a · Validação de retorno',
       { exact: true },
-    ).isVisible()
+    ))
     result.rejoinLagGateVisible = await body.getByText(
       'Lag MySQL zerado: ok',
       { exact: true },

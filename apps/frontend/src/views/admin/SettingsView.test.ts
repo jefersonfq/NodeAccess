@@ -16,6 +16,7 @@ vi.mock('vue-router', () => ({ useRoute: () => mocks.route, useRouter: () => ({ 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 vi.mock('@/components/manual/ManualSettings.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/components/integrations/TenantAuthPolicyCard.vue', () => ({ default: { render: () => null } }))
+vi.mock('@/components/integrations/DevicePolicyCard.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/components/vault/VaultSettings.vue', () => ({ default: { render: () => null } }))
 vi.mock('./EmailConfigView.vue', () => ({ default: { render: () => null } }))
 vi.mock('naive-ui', async () => {

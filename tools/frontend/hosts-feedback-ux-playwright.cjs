@@ -121,6 +121,8 @@ async function main() {
    assert.equal(await page.getByText('As regras de login, MFA, JIT e conta de emergência pertencem às configurações do tenant.', {exact:false}).count(), 0)
    const sections = integration.locator('details')
    assert.equal(await sections.count(), 2)
+   assert.equal(await integration.getAttribute('data-integration-open'), 'false', 'TACACS card should start collapsed')
+   await integration.locator('[data-integration-toggle="network-access"]').click()
    await sections.filter({has: page.locator('summary', {hasText:'Casos práticos que resolve'})}).locator('summary').click()
    await integration.getByText('Acesso individual a roteadores e switches',{exact:true}).waitFor()
    assert.equal(networkLoads, 0, 'Use cases must not load AAA settings')

@@ -1,4 +1,4 @@
-FROM node:24.22.3-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS node-runtime
+FROM node:24.24.0-alpine3.24@sha256:0a86784c21bbebb1d901d01fcfb06659da580c0d7e81a712d93e4fa2fb3a89f0 AS node-runtime
 # CPython 3.14.10 has a FIPS regression; use the unaffected stable official runtime.
 FROM python:3.15.2-alpine3.24@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd AS python-runtime
 FROM node-runtime AS base
@@ -31,7 +31,7 @@ LABEL org.opencontainers.image.version="${APP_VERSION}"
 RUN sed -i 's/dl-cdn.alpinelinux.org/dl-4.alpinelinux.org/g' /etc/apk/repositories \
   && apk --no-network del nginx-module-image-filter curl libcurl \
   && apk --timeout 30 upgrade --no-cache \
-  && apk --timeout 30 add --no-cache "zlib>=1.4-r0" "libxslt>=1.1.43-r4"
+  && apk --timeout 30 add --no-cache "busybox>=1.37.0-r35" "zlib>=1.4-r0" "libxslt>=1.1.43-r4"
 COPY --from=builder /app/apps/frontend/dist /usr/share/nginx/html
 COPY docker/nginx.https.conf /etc/nginx/nginx.conf
 EXPOSE 80
@@ -50,7 +50,7 @@ RUN sed -i 's/dl-cdn.alpinelinux.org/dl-4.alpinelinux.org/g' /etc/apk/repositori
   && apk --timeout 30 add --no-cache --repository https://nginx.org/packages/alpine/v3.24/main \
     "nginx~1.30.7" "nginx-module-geoip~1.30.7" "nginx-module-njs~1.30.7" "nginx-module-xslt~1.30.7" \
   && apk info -e "nginx>=1.30.7-r1" \
-  && apk --timeout 30 add --no-cache "zlib>=1.4-r0" "libxslt>=1.1.43-r4"
+  && apk --timeout 30 add --no-cache "busybox>=1.37.0-r35" "zlib>=1.4-r0" "libxslt>=1.1.43-r4"
 USER 101
 ENV API_UPSTREAM=api:3000
 ENV GATEWAY_UPSTREAM=ssh-gateway:3001
@@ -68,15 +68,15 @@ COPY docker/tls-requirements.txt /tmp/tls-requirements.txt
 RUN sed -i 's/dl-cdn.alpinelinux.org/dl-4.alpinelinux.org/g' /etc/apk/repositories \
   && apk --no-network del nginx-module-image-filter curl libcurl \
   && apk --timeout 30 upgrade --no-cache \
-  && apk --timeout 30 add --no-cache "zlib>=1.4-r0" "libxslt>=1.1.43-r4" \
+  && apk --timeout 30 add --no-cache "busybox>=1.37.0-r35" "zlib>=1.4-r0" "libxslt>=1.1.43-r4" \
   && apk --timeout 30 add --no-cache libstdc++ openssl ca-certificates libbz2 libexpat libffi gdbm xz-libs ncurses-libs readline sqlite-libs libuuid \
   && python3 -m venv --without-pip /opt/certbot \
   && python3 -m pip --python /opt/certbot/bin/python install --no-cache-dir --only-binary=:all: -r /tmp/tls-requirements.txt \
   && python3 -m pip uninstall --yes pip \
   && rm /tmp/tls-requirements.txt
-# SQLite 3.54.1 fixes the reviewed FTS5/session memory errors; pin only this APK.
-ADD --checksum=sha256:5dfd76936e795efd988d6bad4949b8d20c410d6dc9dd256da884111f668f3915 https://dl-cdn.alpinelinux.org/alpine/edge/main/x86_64/sqlite-libs-3.54.1-r0.apk /tmp/sqlite-libs-3.54.1-r0.apk
-RUN apk add --no-cache /tmp/sqlite-libs-3.54.1-r0.apk && rm /tmp/sqlite-libs-3.54.1-r0.apk && test ! -e /usr/bin/sqlite3
+# Pin only the signed SQLite library from Alpine edge, without the CLI.
+ADD --checksum=sha256:fe362008f747976163fef057d47ae5560836abb8c4baa742f7447b3053f496d3 https://dl-cdn.alpinelinux.org/alpine/edge/main/x86_64/sqlite-libs-3.55.0-r0.apk /tmp/sqlite-libs-3.55.0-r0.apk
+RUN apk add --no-cache /tmp/sqlite-libs-3.55.0-r0.apk && rm /tmp/sqlite-libs-3.55.0-r0.apk && test ! -e /usr/bin/sqlite3
 ENV PATH="/opt/certbot/bin:${PATH}"
 COPY --from=node-runtime /usr/local/bin/node /usr/local/bin/node
 COPY docker/nginx.https.conf /etc/nginx/nginx.conf

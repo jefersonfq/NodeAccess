@@ -84,6 +84,7 @@
     "test:host-import-duplicates:web": "node tools/frontend/host-import-duplicates-playwright.cjs",
     "test:theme-light:web": "UI_THEME=light node tools/frontend/mobaxterm-import-playwright.cjs",
     "test:sessions-filters:web": "node tools/frontend/sessions-filters-playwright.cjs",
+    "test:connected-devices:web": "node tools/frontend/connected-devices-playwright.cjs",
     "test:sftp:web": "node tools/frontend/sftp-file-manager-harness.cjs",
     "test:session-playback:web": "node tools/frontend/session-playback-playwright.cjs",
     "test:session-playback:visual": "PLAYBACK_VISUAL_ARTIFACTS=1 node tools/frontend/session-playback-playwright.cjs",
@@ -189,7 +190,8 @@
     "quality:context": "node tools/quality/context.mjs",
     "ai:usage": "node tools/quality/ai-usage.mjs",
     "pretest:network-access:soak": "npm run build -w packages/shared && npm run build -w apps/backend",
-    "test:security-center:web": "node tools/frontend/security-center-playwright.cjs"
+    "test:security-center:web": "node tools/frontend/security-center-playwright.cjs",
+    "test:forwardings:lifecycle": "node tools/frontend/forwardings-lifecycle-playwright.cjs"
   },
   "devDependencies": {
     "@bcoe/v8-coverage": "1.0.2",
@@ -226,7 +228,7 @@
       "glob": "14.0.7"
     },
     "@yao-pkg/pkg": {
-      "tar": "8.0.5"
+      "tar": "8.1.12"
     }
   },
   "allowScripts": {

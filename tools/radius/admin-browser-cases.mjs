@@ -31,7 +31,7 @@ async function main() {
   await recoveryLogin(c, page, response)
   let pending
   stage = 'initial-configuration'
-  pending = response('integrations/radius', 'GET'); await page.goto(`${c.browserUrl}/admin/integrations`)
+  pending = response('integrations/radius', 'GET'); await page.goto(`${c.browserUrl}/admin/integrations?section=radius`)
   const initial = await (await pending).json(); ensure(initial.source === 'none' && !initial.hasSecret && initial.labUdpAllowed === true)
   await page.getByTestId('radius-integration-card').waitFor()
   checks.push('admin-empty-configuration-recovery-login')

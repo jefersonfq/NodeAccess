@@ -28,17 +28,18 @@
       "file": "apps/backend/src/modules/auth/auth.routes.ts",
       "hash": "504eb2212aee127207a8341eb800c8b6",
       "range": {
-        "startLine": 19,
-        "endLine": 19,
+        "startLine": 21,
+        "endLine": 21,
         "startOffset": 14,
         "endOffset": 52
       },
-      "sourceSha256": "bd75c5fed4765eea0a83d0d42f1ed37dd4247527f851e54dc1eeb0549ee9d946",
+      "sourceSha256": "27b06db2c0c5d629f745bda853bf2fa739db464a7d035c9af5d09ec0cf5b303b",
       "ruleSha256": "9ae5314df5ecbac00f79f6ecb78092230e0e7b3a6efc2cea9f1e407695112ef5",
       "rationale": "Rechecked against installed rule definition and the prior occurrence-specific evidence. O literal está exclusivamente em loginBodySchema.examples para documentação OpenAPI. Não é default do schema nem credencial usada pelo autenticador; retirar ou rotacionar como segredo de produção confundiria exemplo com autenticação.",
       "evidence": [
         "docs/changes/2026/11/NA-0093-sonar-delivery/reconciliation/backend.json",
-        "apps/backend/src/modules/auth/auth.routes.ts"
+        "apps/backend/src/modules/auth/auth.routes.ts",
+        "docs/changes/2026/12/NA-0226-connected-devices/sonar-source-review-20261221.md"
       ]
     },
     {
@@ -1151,18 +1152,19 @@
       "file": "apps/frontend/src/components/FileManager.vue",
       "hash": "cdc25cdd05ee25c9ea83a53a4aa750dd",
       "range": {
-        "startLine": 787,
-        "endLine": 793,
+        "startLine": 768,
+        "endLine": 774,
         "startOffset": 6,
         "endOffset": 7
       },
-      "sourceSha256": "1201bdcfc99f6e24d1f42df18b8c166d38662ba1f26ed66d4953fba099ac8569",
+      "sourceSha256": "a7f22f093c4be2e5797bfa644fe7849e9d31c0852ee20703bc0862ac00db44dc",
       "ruleSha256": "364063b4ce150ed114c1a468ac33e4685efcba303096bd136991b75e4031bd4a",
       "rationale": "O input uploadRef de seleção múltipla de arquivos do gerenciador usa class hidden (display:none) e não é o controle apresentado ao usuário. A seleção é aberta por acionador visível nomeado; adicionar label ao elemento oculto não corrige uma falta de nome na interface. A regra exige nome/associação para controles apresentados ao usuário; este controle com display:none não participa da árvore de acessibilidade. Não se usa tabindex=-1 isoladamente como justificativa.",
       "evidence": [
         "docs/changes/2026/11/NA-0093-sonar-delivery/reconciliation/frontend.json",
         "apps/frontend/src/components/FileManager.vue",
-        "docs/changes/2026/12/NA-0221-sftp-transfers/review-renewal.md"
+        "docs/changes/2026/12/NA-0221-sftp-transfers/review-renewal.md",
+        "docs/changes/2026/12/NA-0222-sftp-reliability-report/sonar-sq0100-review-20261216.md"
       ]
     },
     {
@@ -1741,18 +1743,19 @@
       "file": "apps/frontend/src/views/admin/IntegrationsView.vue",
       "hash": "cdc25cdd05ee25c9ea83a53a4aa750dd",
       "range": {
-        "startLine": 3583,
-        "endLine": 3588,
+        "startLine": 3591,
+        "endLine": 3596,
         "startOffset": 18,
         "endOffset": 19
       },
-      "sourceSha256": "270aabdf3a484724fed50b2139dc32677769772308a4a74dc7568a199e81f40f",
+      "sourceSha256": "731ed1a56814b10473a4292b7aa9285f4e574b6ddcd5453cf9fe2459416aaaa9",
       "ruleSha256": "364063b4ce150ed114c1a468ac33e4685efcba303096bd136991b75e4031bd4a",
       "rationale": "O input localAiUploadRef de envio de arquivo para implantação de IA usa class hidden (display:none) e não é o controle apresentado ao usuário. A seleção é aberta por acionador visível nomeado; adicionar label ao elemento oculto não corrige uma falta de nome na interface. A regra exige nome/associação para controles apresentados ao usuário; este controle com display:none não participa da árvore de acessibilidade. Não se usa tabindex=-1 isoladamente como justificativa.",
       "evidence": [
         "docs/changes/2026/11/NA-0093-sonar-delivery/reconciliation/frontend.json",
         "apps/frontend/src/views/admin/IntegrationsView.vue",
-        "docs/changes/2026/12/NA-0223-radius-login/sonar-source-review-20261216.md"
+        "docs/changes/2026/12/NA-0223-radius-login/sonar-source-review-20261216.md",
+        "docs/changes/2026/12/NA-0230-local-integration/sonar-review.md"
       ]
     },
     {
@@ -2160,17 +2163,18 @@
       "file": "apps/frontend/src/views/ProfileView.vue",
       "hash": "cdc25cdd05ee25c9ea83a53a4aa750dd",
       "range": {
-        "startLine": 286,
-        "endLine": 292,
+        "startLine": 291,
+        "endLine": 297,
         "startOffset": 10,
         "endOffset": 11
       },
-      "sourceSha256": "d8c8d14f30d8827b532ae51475ac098197c0889de074a41af5397e196ccf6ce3",
+      "sourceSha256": "399060e6ba7883f75dfef2d24d353783e72742b6f479361e392cc5d4a5d144c9",
       "ruleSha256": "364063b4ce150ed114c1a468ac33e4685efcba303096bd136991b75e4031bd4a",
       "rationale": "O input avatarInput de seleção de imagem do perfil usa class hidden (display:none) e não é o controle apresentado ao usuário. A seleção é aberta por acionador visível nomeado; adicionar label ao elemento oculto não corrige uma falta de nome na interface. A regra exige nome/associação para controles apresentados ao usuário; este controle com display:none não participa da árvore de acessibilidade. Não se usa tabindex=-1 isoladamente como justificativa.",
       "evidence": [
         "docs/changes/2026/11/NA-0093-sonar-delivery/reconciliation/frontend.json",
-        "apps/frontend/src/views/ProfileView.vue"
+        "apps/frontend/src/views/ProfileView.vue",
+        "docs/changes/2026/12/NA-0226-connected-devices/sonar-source-review-20261221.md"
       ]
     },
     {
@@ -2179,19 +2183,20 @@
       "file": "apps/frontend/src/views/TerminalView.vue",
       "hash": "60e7faa9dcab3498a418c1ac9a4ab99a",
       "range": {
-        "startLine": 1893,
-        "endLine": 1893,
+        "startLine": 1931,
+        "endLine": 1931,
         "startOffset": 26,
         "endOffset": 39
       },
-      "sourceSha256": "7b9c77d22098b3ea96beca6ff2ca19c3be42a0a4f89e1982eeb3ed70ba20ac60",
+      "sourceSha256": "f3a79cbbc22f1b440b6777d5792f005ce56cbdedc4f2bb7efba6afbf8bac5f16",
       "ruleSha256": "e422b9814d51e96d55945aa08aa57681537fee348490e5bc23306846bc159f91",
       "rationale": "O fallback combina relógio e Math.random para correlação de execução de snippet; o caminho preferido já usa crypto.randomUUID. O identificador não é credencial nem concede autorização ao SSH. A definição se refere a valores aleatórios usados em contexto de segurança. A rastreabilidade deste identificador mostrou correlação, sem decisão de privilégio dependente de sua imprevisibilidade.",
       "evidence": [
         "docs/changes/2026/11/NA-0093-sonar-delivery/reconciliation/frontend.json",
         "apps/frontend/src/views/TerminalView.vue",
         "apps/backend/src/modules/snippets/snippet.service.ts",
-        "apps/backend/src/modules/snippets/snippet.controller.ts"
+        "apps/backend/src/modules/snippets/snippet.controller.ts",
+        "docs/changes/2026/12/NA-0230-local-integration/sonar-review.md"
       ]
     },
     {
@@ -2200,17 +2205,18 @@
       "file": "apps/frontend/src/views/TerminalView.vue",
       "hash": "d90c26198ff23a5c54f81269ceed5c01",
       "range": {
-        "startLine": 4391,
-        "endLine": 4405,
+        "startLine": 4541,
+        "endLine": 4555,
         "startOffset": 8,
         "endOffset": 9
       },
-      "sourceSha256": "7b9c77d22098b3ea96beca6ff2ca19c3be42a0a4f89e1982eeb3ed70ba20ac60",
+      "sourceSha256": "f3a79cbbc22f1b440b6777d5792f005ce56cbdedc4f2bb7efba6afbf8bac5f16",
       "ruleSha256": "751a2a221f92ba0642e73690cc8ec3f000bb3c0588925108ea4df77bc35826b5",
       "rationale": "O elemento é um separador interativo de colunas/vertical, com role=separator, orientação, valor atual/mínimo/máximo e handler de teclado. Não é um div decorativo colocado indevidamente na ordem de Tab. O handler usa setas da orientação correspondente e ajusta a proporção; o papel separator é efetivamente interativo.",
       "evidence": [
         "docs/changes/2026/11/NA-0093-sonar-delivery/reconciliation/frontend.json",
-        "apps/frontend/src/views/TerminalView.vue"
+        "apps/frontend/src/views/TerminalView.vue",
+        "docs/changes/2026/12/NA-0230-local-integration/sonar-review.md"
       ]
     },
     {
@@ -2219,17 +2225,18 @@
       "file": "apps/frontend/src/views/TerminalView.vue",
       "hash": "d90c26198ff23a5c54f81269ceed5c01",
       "range": {
-        "startLine": 4408,
-        "endLine": 4422,
+        "startLine": 4558,
+        "endLine": 4572,
         "startOffset": 8,
         "endOffset": 9
       },
-      "sourceSha256": "7b9c77d22098b3ea96beca6ff2ca19c3be42a0a4f89e1982eeb3ed70ba20ac60",
+      "sourceSha256": "f3a79cbbc22f1b440b6777d5792f005ce56cbdedc4f2bb7efba6afbf8bac5f16",
       "ruleSha256": "751a2a221f92ba0642e73690cc8ec3f000bb3c0588925108ea4df77bc35826b5",
       "rationale": "O elemento é um separador interativo de linhas/horizontal, com role=separator, orientação, valor atual/mínimo/máximo e handler de teclado. Não é um div decorativo colocado indevidamente na ordem de Tab. O handler usa setas da orientação correspondente e ajusta a proporção; o papel separator é efetivamente interativo.",
       "evidence": [
         "docs/changes/2026/11/NA-0093-sonar-delivery/reconciliation/frontend.json",
-        "apps/frontend/src/views/TerminalView.vue"
+        "apps/frontend/src/views/TerminalView.vue",
+        "docs/changes/2026/12/NA-0230-local-integration/sonar-review.md"
       ]
     },
     {
@@ -2238,17 +2245,18 @@
       "file": "apps/frontend/src/views/TerminalView.vue",
       "hash": "cdc25cdd05ee25c9ea83a53a4aa750dd",
       "range": {
-        "startLine": 6010,
-        "endLine": 6016,
+        "startLine": 6160,
+        "endLine": 6166,
         "startOffset": 16,
         "endOffset": 17
       },
-      "sourceSha256": "7b9c77d22098b3ea96beca6ff2ca19c3be42a0a4f89e1982eeb3ed70ba20ac60",
+      "sourceSha256": "f3a79cbbc22f1b440b6777d5792f005ce56cbdedc4f2bb7efba6afbf8bac5f16",
       "ruleSha256": "364063b4ce150ed114c1a468ac33e4685efcba303096bd136991b75e4031bd4a",
       "rationale": "O input pemFixFileInput de seleção de chave para corrigir a sessão do terminal usa class hidden (display:none) e não é o controle apresentado ao usuário. A seleção é aberta por acionador visível nomeado; adicionar label ao elemento oculto não corrige uma falta de nome na interface. A regra exige nome/associação para controles apresentados ao usuário; este controle com display:none não participa da árvore de acessibilidade. Não se usa tabindex=-1 isoladamente como justificativa.",
       "evidence": [
         "docs/changes/2026/11/NA-0093-sonar-delivery/reconciliation/frontend.json",
-        "apps/frontend/src/views/TerminalView.vue"
+        "apps/frontend/src/views/TerminalView.vue",
+        "docs/changes/2026/12/NA-0230-local-integration/sonar-review.md"
       ]
     },
     {
@@ -2532,12 +2540,13 @@
         "startOffset": 75,
         "endOffset": 85
       },
-      "sourceSha256": "0931580432cf425923ca257610d8651946cb09fa3c2c83f24a8b826968a81f86",
+      "sourceSha256": "aef29d72224be182b58655abb6c6001f2cb35dc3b71993562a0059a046f948dc",
       "ruleSha256": "47a5ad141f589cc10929bc37af67e1b72748bafba5026868b88f10f0dc5977a0",
       "rationale": "Literal representa template mock de encaminhamento. Não é endereço de infraestrutura configurado pelo produto: o consumidor recebe dado sintético através da fronteira de simulação verificada.",
       "evidence": [
         "docs/changes/2026/11/NA-0093-sonar-delivery/reconciliation/tooling.json",
-        "tools/frontend/forwardings-resilience-playwright.cjs"
+        "tools/frontend/forwardings-resilience-playwright.cjs",
+        "docs/changes/2026/12/NA-0230-local-integration/sonar-review.md"
       ]
     },
     {
@@ -2546,17 +2555,18 @@
       "file": "tools/frontend/forwardings-resilience-playwright.cjs",
       "hash": "00154e99862f1f515e67251988544428",
       "range": {
-        "startLine": 34,
-        "endLine": 34,
+        "startLine": 40,
+        "endLine": 40,
         "startOffset": 92,
         "endOffset": 102
       },
-      "sourceSha256": "0931580432cf425923ca257610d8651946cb09fa3c2c83f24a8b826968a81f86",
+      "sourceSha256": "aef29d72224be182b58655abb6c6001f2cb35dc3b71993562a0059a046f948dc",
       "ruleSha256": "47a5ad141f589cc10929bc37af67e1b72748bafba5026868b88f10f0dc5977a0",
       "rationale": "Literal representa host da lista mock de encaminhamento. Não é endereço de infraestrutura configurado pelo produto: o consumidor recebe dado sintético através da fronteira de simulação verificada.",
       "evidence": [
         "docs/changes/2026/11/NA-0093-sonar-delivery/reconciliation/tooling.json",
-        "tools/frontend/forwardings-resilience-playwright.cjs"
+        "tools/frontend/forwardings-resilience-playwright.cjs",
+        "docs/changes/2026/12/NA-0230-local-integration/sonar-review.md"
       ]
     },
     {
@@ -2570,7 +2580,7 @@
         "startOffset": 14,
         "endOffset": 29
       },
-      "sourceSha256": "78fb9c89c7d68409458d1518274001a2a4f20623c31a3216368b6424265142a9",
+      "sourceSha256": "5849d3708f64a34c327b60134137db5237d2a7ca58518b3d1d30c823d98e81f3",
       "ruleSha256": "47a5ad141f589cc10929bc37af67e1b72748bafba5026868b88f10f0dc5977a0",
       "rationale": "Literal representa endpoint standby da simulação HA. Não é endereço de infraestrutura configurado pelo produto: o consumidor recebe dado sintético através da fronteira de simulação verificada.",
       "evidence": [
@@ -2589,7 +2599,7 @@
         "startOffset": 15,
         "endOffset": 30
       },
-      "sourceSha256": "78fb9c89c7d68409458d1518274001a2a4f20623c31a3216368b6424265142a9",
+      "sourceSha256": "5849d3708f64a34c327b60134137db5237d2a7ca58518b3d1d30c823d98e81f3",
       "ruleSha256": "47a5ad141f589cc10929bc37af67e1b72748bafba5026868b88f10f0dc5977a0",
       "rationale": "Literal representa VIP standby da simulação HA. Não é endereço de infraestrutura configurado pelo produto: o consumidor recebe dado sintético através da fronteira de simulação verificada.",
       "evidence": [
@@ -2608,7 +2618,7 @@
         "startOffset": 14,
         "endOffset": 29
       },
-      "sourceSha256": "78fb9c89c7d68409458d1518274001a2a4f20623c31a3216368b6424265142a9",
+      "sourceSha256": "5849d3708f64a34c327b60134137db5237d2a7ca58518b3d1d30c823d98e81f3",
       "ruleSha256": "47a5ad141f589cc10929bc37af67e1b72748bafba5026868b88f10f0dc5977a0",
       "rationale": "Literal representa endpoint primary da simulação HA. Não é endereço de infraestrutura configurado pelo produto: o consumidor recebe dado sintético através da fronteira de simulação verificada.",
       "evidence": [
@@ -2627,7 +2637,7 @@
         "startOffset": 15,
         "endOffset": 30
       },
-      "sourceSha256": "78fb9c89c7d68409458d1518274001a2a4f20623c31a3216368b6424265142a9",
+      "sourceSha256": "5849d3708f64a34c327b60134137db5237d2a7ca58518b3d1d30c823d98e81f3",
       "ruleSha256": "47a5ad141f589cc10929bc37af67e1b72748bafba5026868b88f10f0dc5977a0",
       "rationale": "Literal representa VIP primary da simulação HA. Não é endereço de infraestrutura configurado pelo produto: o consumidor recebe dado sintético através da fronteira de simulação verificada.",
       "evidence": [
@@ -2817,12 +2827,13 @@
         "startOffset": 60,
         "endOffset": 63
       },
-      "sourceSha256": "19ea7807a595bb4f3c299fe9a92cd1ff431e9ef9c2add8c9d9475405229d28b5",
+      "sourceSha256": "655ca6311fc47b2022e362655f12a56377a94135ac02821f111238b33ee2b518",
       "ruleSha256": "8e46a993de70ce5e51327d7c2b54667ebbbf48fedd05759b756c8975ddd24622",
       "rationale": "sftpFailure recebe cada item de array com númerosHTTP e string network; ramo de abort distingue erro de rede real do mockHTTP, comparação pode ser verdadeira.",
       "evidence": [
         "docs/changes/2026/11/NA-0093-sonar-delivery/reconciliation/tooling.json",
-        "tools/frontend/hosts-feedback-ux-playwright.cjs"
+        "tools/frontend/hosts-feedback-ux-playwright.cjs",
+        "docs/changes/2026/12/NA-0230-local-integration/sonar-review.md"
       ]
     },
     {
@@ -2874,12 +2885,13 @@
         "startOffset": 106,
         "endOffset": 116
       },
-      "sourceSha256": "80d9320046c8c7934f8f67647ff3cd63b08158f31bc8aa926277b4c7641c81c9",
+      "sourceSha256": "76d6d3b773b846d1ce356ca7f8457a66c87871e8ed3afe3aba56aa1fd65ff9fb",
       "ruleSha256": "47a5ad141f589cc10929bc37af67e1b72748bafba5026868b88f10f0dc5977a0",
       "rationale": "Literal representa host de terminal salvo em sessionStorage com WebSocket substituído. Não é endereço de infraestrutura configurado pelo produto: o consumidor recebe dado sintético através da fronteira de simulação verificada.",
       "evidence": [
         "docs/changes/2026/11/NA-0093-sonar-delivery/reconciliation/tooling.json",
-        "tools/frontend/jira-integration-playwright.cjs"
+        "tools/frontend/jira-integration-playwright.cjs",
+        "docs/changes/2026/12/NA-0230-local-integration/sonar-review.md"
       ]
     },
     {
@@ -2888,17 +2900,18 @@
       "file": "tools/frontend/jira-integration-playwright.cjs",
       "hash": "c4867697df2f8e93049c3f770832fa36",
       "range": {
-        "startLine": 83,
-        "endLine": 83,
+        "startLine": 87,
+        "endLine": 87,
         "startOffset": 128,
         "endOffset": 138
       },
-      "sourceSha256": "80d9320046c8c7934f8f67647ff3cd63b08158f31bc8aa926277b4c7641c81c9",
+      "sourceSha256": "76d6d3b773b846d1ce356ca7f8457a66c87871e8ed3afe3aba56aa1fd65ff9fb",
       "ruleSha256": "47a5ad141f589cc10929bc37af67e1b72748bafba5026868b88f10f0dc5977a0",
       "rationale": "Literal representa host reinjetado após reload em terminal com WebSocket substituído. Não é endereço de infraestrutura configurado pelo produto: o consumidor recebe dado sintético através da fronteira de simulação verificada.",
       "evidence": [
         "docs/changes/2026/11/NA-0093-sonar-delivery/reconciliation/tooling.json",
-        "tools/frontend/jira-integration-playwright.cjs"
+        "tools/frontend/jira-integration-playwright.cjs",
+        "docs/changes/2026/12/NA-0230-local-integration/sonar-review.md"
       ]
     },
     {
@@ -3158,19 +3171,20 @@
       "file": "tools/frontend/terminal-experience-playwright.cjs",
       "hash": "25ada84a62211ba6be5189d8f3d9e68e",
       "range": {
-        "startLine": 23,
-        "endLine": 23,
+        "startLine": 24,
+        "endLine": 24,
         "startOffset": 182,
         "endOffset": 193
       },
-      "sourceSha256": "5c2013e27812fd5c30a5eb70f4191d3e54bec308e8a2aab950681cc3f481c686",
+      "sourceSha256": "210076871de9563d075ff7549cb714b00e2d5a17fb737632b4834bb634c4018e",
       "ruleSha256": "47a5ad141f589cc10929bc37af67e1b72748bafba5026868b88f10f0dc5977a0",
       "rationale": "Literal representa host do terminal com FakeWebSocket. Não é endereço de infraestrutura configurado pelo produto: o consumidor recebe dado sintético através da fronteira de simulação verificada.",
       "evidence": [
         "docs/changes/2026/11/NA-0093-sonar-delivery/reconciliation/tooling.json",
         "tools/frontend/terminal-experience-playwright.cjs",
         "docs/changes/2026/11/NA-0172-security-center/evidence/sonar-review-revalidation.json",
-        "docs/changes/2026/12/NA-0221-sftp-transfers/s1313-review-renewal.json"
+        "docs/changes/2026/12/NA-0221-sftp-transfers/s1313-review-renewal.json",
+        "docs/changes/2026/12/NA-0230-local-integration/sonar-review.md"
       ]
     },
     {
@@ -3179,19 +3193,20 @@
       "file": "tools/frontend/terminal-experience-playwright.cjs",
       "hash": "751b0af3f9db6f5f53a080155d5650cb",
       "range": {
-        "startLine": 40,
-        "endLine": 40,
+        "startLine": 41,
+        "endLine": 41,
         "startOffset": 63,
         "endOffset": 74
       },
-      "sourceSha256": "5c2013e27812fd5c30a5eb70f4191d3e54bec308e8a2aab950681cc3f481c686",
+      "sourceSha256": "210076871de9563d075ff7549cb714b00e2d5a17fb737632b4834bb634c4018e",
       "ruleSha256": "47a5ad141f589cc10929bc37af67e1b72748bafba5026868b88f10f0dc5977a0",
       "rationale": "Literal representa host de retry com FakeWebSocket. Não é endereço de infraestrutura configurado pelo produto: o consumidor recebe dado sintético através da fronteira de simulação verificada.",
       "evidence": [
         "docs/changes/2026/11/NA-0093-sonar-delivery/reconciliation/tooling.json",
         "tools/frontend/terminal-experience-playwright.cjs",
         "docs/changes/2026/11/NA-0172-security-center/evidence/sonar-review-revalidation.json",
-        "docs/changes/2026/12/NA-0221-sftp-transfers/s1313-review-renewal.json"
+        "docs/changes/2026/12/NA-0221-sftp-transfers/s1313-review-renewal.json",
+        "docs/changes/2026/12/NA-0230-local-integration/sonar-review.md"
       ]
     },
     {
@@ -3200,19 +3215,20 @@
       "file": "tools/frontend/terminal-experience-playwright.cjs",
       "hash": "394a204f2a495242d9451d01eba8d095",
       "range": {
-        "startLine": 41,
-        "endLine": 41,
+        "startLine": 42,
+        "endLine": 42,
         "startOffset": 67,
         "endOffset": 78
       },
-      "sourceSha256": "5c2013e27812fd5c30a5eb70f4191d3e54bec308e8a2aab950681cc3f481c686",
+      "sourceSha256": "210076871de9563d075ff7549cb714b00e2d5a17fb737632b4834bb634c4018e",
       "ruleSha256": "47a5ad141f589cc10929bc37af67e1b72748bafba5026868b88f10f0dc5977a0",
       "rationale": "Literal representa host bloqueado com FakeWebSocket. Não é endereço de infraestrutura configurado pelo produto: o consumidor recebe dado sintético através da fronteira de simulação verificada.",
       "evidence": [
         "docs/changes/2026/11/NA-0093-sonar-delivery/reconciliation/tooling.json",
         "tools/frontend/terminal-experience-playwright.cjs",
         "docs/changes/2026/11/NA-0172-security-center/evidence/sonar-review-revalidation.json",
-        "docs/changes/2026/12/NA-0221-sftp-transfers/s1313-review-renewal.json"
+        "docs/changes/2026/12/NA-0221-sftp-transfers/s1313-review-renewal.json",
+        "docs/changes/2026/12/NA-0230-local-integration/sonar-review.md"
       ]
     },
     {
@@ -3622,17 +3638,18 @@
       "file": "apps/frontend/src/components/TerminalPane.vue",
       "hash": "f220cf5e59cb3e2e6cea4dd072da5730",
       "range": {
-        "startLine": 1777,
-        "endLine": 1790,
+        "startLine": 1902,
+        "endLine": 1915,
         "startOffset": 10,
         "endOffset": 11
       },
-      "sourceSha256": "a61b73f6f03ccb76bdf082390088db8b428ee2ac4ac78dfbda8cac79e054f923",
+      "sourceSha256": "141d7298500b4b91d974f1c61366158178546d898d920ae8cc8de1acd7bb1ef2",
       "ruleSha256": "751a2a221f92ba0642e73690cc8ec3f000bb3c0588925108ea4df77bc35826b5",
       "rationale": "O tabindex está no buffer de texto com rolagem overflow-auto, limitado pela área absoluta do terminal. Receber foco permite seleção e rolagem por teclado; não acrescenta uma parada em texto estático sem ação. A indicação focus-visible foi acrescentada em NA0148. A restrição genérica de S6845 não distingue esse uso legítimo de região rolável.",
       "evidence": [
         "apps/frontend/src/components/TerminalPane.vue",
-        "docs/changes/2026/11/NA-0148-audit-ui-input-safety/screenshots/copy-focus.png"
+        "docs/changes/2026/11/NA-0148-audit-ui-input-safety/screenshots/copy-focus.png",
+        "docs/changes/2026/12/NA-0230-local-integration/sonar-review.md"
       ]
     },
     {
@@ -3774,12 +3791,12 @@
       "file": "tools/frontend/audit-input-safety-playwright.cjs",
       "hash": "e05d824f39b7c67fe9fdc327ae2c249d",
       "range": {
-        "startLine": 173,
-        "endLine": 173,
+        "startLine": 174,
+        "endLine": 174,
         "startOffset": 18,
         "endOffset": 40
       },
-      "sourceSha256": "1e8b1c7dff09606663bbe2658e7d78fdae6405a35189b21368a6c5fa321d5876",
+      "sourceSha256": "27f1e0dc4b905409823942eeece60f20eca84fdad62cb03da0662f7a3a07c293",
       "ruleSha256": "47a5ad141f589cc10929bc37af67e1b72748bafba5026868b88f10f0dc5977a0",
       "rationale": "Literal ::ffff:192.0.2.1/128 é IPv6 com IPv4 mapeado do bloco normativo de documentação 192.0.2.0/24 (RFC5737), usado como entrada sintética do formulário com API interceptada. Não é infraestrutura real nem destino externo a configurar. A fixture verifica aceitação de IPv4 mapeado válido; não cria host nem executa conexão SSH para esse endereço. A definição instalada S1313 exclui expressamente o bloco de documentação.",
       "evidence": [

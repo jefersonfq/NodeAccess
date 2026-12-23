@@ -164,6 +164,50 @@ describe('AppEventBus websocket delivery', () => {
     expect(other.close).not.toHaveBeenCalled()
   })
 
+  it.each([100, 101, 201])('delivers all %i revoked logins through the internal event consumer', async count => {
+    const { AppEventBus } = await import('./app-event.bus.js')
+    const { UserSessionRevocationService } = await import('../auth/user-session-revocation.service.js')
+    const redis = makeRedis()
+    const bus = new AppEventBus(redis as never)
+    redis.publish.mockImplementation((_channel: string, raw: string) => {
+      (bus as unknown as { handleMessage(message: string): void }).handleMessage(raw)
+      return Promise.resolve(1)
+    })
+    const closeByLoginSessions = vi.fn<(tenant: number, user: number, refs: string[]) => Promise<number>>().mockResolvedValue(0)
+    const repo = { findActiveByLoginSessionRefs: vi.fn().mockResolvedValue([]) }
+    const service = new UserSessionRevocationService(bus, repo as never, {} as never, {
+      closeRevokedByUser: vi.fn(), closeByLoginSessions,
+    })
+    const refs = Array.from({ length: count }, (_, i) => i.toString(16).padStart(32, '0'))
+    await service.closeLoginSessions(1, 10, refs)
+    expect(redis.publish).toHaveBeenCalledTimes(Math.ceil(count / 100))
+    expect(closeByLoginSessions.mock.calls.flatMap(call => call[2])).toEqual(refs)
+    for (const [tenantId, userId] of closeByLoginSessions.mock.calls) expect([tenantId, userId]).toEqual([1, 10])
+    expect(repo.findActiveByLoginSessionRefs).toHaveBeenCalledWith(1, 10, refs)
+  })
+
+  it('NA-0226 delivers login_sessions_revoked to internal handlers only, and validates the refs', async () => {
+    const { AppEventBus } = await import('./app-event.bus.js')
+    const { configureCurrentSessionReader } = await import('../auth/current-session.js')
+    configureCurrentSessionReader(() => Promise.resolve({ tenantId: 1, active: true, deletedAt: null, tenantActive: true, targetTenantActive: true,
+      sessionVersion: 0, role: 'USER', isPlatformAdmin: false, canManageHosts: false, canViewLiveSessions: false }))
+    const bus = new AppEventBus(makeRedis() as never), ws = makeWs(), handler = vi.fn()
+    bus.onEvent(handler)
+    await bus.subscribe(ws as never, tokenFor(10, 1))
+    const sent = ws.send.mock.calls.length
+    const deliver = (event: object) => (bus as unknown as { handleMessage(raw: string): void }).handleMessage(JSON.stringify(event))
+    const base = { type: 'login_sessions_revoked', tenantId: 1, userId: 10, changedAt: '2026-01-01T00:00:00.000Z' }
+    deliver({ ...base, refs: ['a'.repeat(32)] })
+    deliver({ ...base, refs: [] })
+    deliver({ ...base, refs: Array.from({ length: 101 }, () => 'b'.repeat(32)) })
+    deliver({ ...base, refs: ['not-a-ref'] })
+    deliver({ ...base, userId: 0, refs: ['a'.repeat(32)] })
+    await vi.waitFor(() => expect(handler).toHaveBeenCalledTimes(1))
+    expect(handler).toHaveBeenCalledWith(expect.objectContaining({ refs: ['a'.repeat(32)] }))
+    expect(ws.send).toHaveBeenCalledTimes(sent)
+    expect(ws.close).not.toHaveBeenCalled()
+  })
+
   it('envia mudanca de presenca de sessao para clientes do tenant', async () => {
     const { AppEventBus } = await import('./app-event.bus.js')
     const bus = new AppEventBus(makeRedis() as never)

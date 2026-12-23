@@ -4,7 +4,7 @@ import type { TunnelController } from './tunnel.controller.js'
 
 const tag = ['Tunnels']
 
-export async function tunnelRoutes(app: FastifyInstance, ctrl: TunnelController): Promise<void> {
+export function tunnelRoutes(app: FastifyInstance, ctrl: TunnelController): void {
   /** GET /api/v1/tunnels */
   app.get('/', {
     preHandler: [requireAuth],
@@ -36,7 +36,7 @@ export async function tunnelRoutes(app: FastifyInstance, ctrl: TunnelController)
             success: { type: 'boolean' },
             message: { type: 'string' },
             latencyMs: { type: ['integer', 'null'] },
-            connectionMethod: { type: 'string', enum: ['direct', 'user_agent', 'tenant_agent', 'private_access_connector'] },
+            connectionMethod: { type: 'string', enum: ['direct', 'bastion', 'user_agent', 'tenant_agent', 'private_access_connector'] },
           },
         },
       },
@@ -56,6 +56,7 @@ export async function tunnelRoutes(app: FastifyInstance, ctrl: TunnelController)
         required: ['hostId', 'localPort', 'remoteHost', 'remotePort'],
         properties: {
           hostId:     { type: 'integer' },
+          portForwardingId: { type: 'integer', minimum: 1 },
           bindAddress: { type: 'string', enum: ['127.0.0.1', '0.0.0.0'] },
           description: { type: 'string' },
           localPort:  { type: 'integer', minimum: 1024, maximum: 65535 },
@@ -71,6 +72,17 @@ export async function tunnelRoutes(app: FastifyInstance, ctrl: TunnelController)
     preHandler: [requireAuth],
     schema: { params: { type: 'object', required: ['id'], properties: { id: { type: 'string', format: 'uuid' } } }, body: { type: 'object', additionalProperties: false, required: ['agentId', 'port'], properties: { agentId: { type: 'integer', minimum: 1 }, port: { type: 'integer', minimum: 1024, maximum: 65535 } } } },
     handler: ctrl.publishLocal.bind(ctrl),
+  })
+
+  app.delete('/:id/local-agent', {
+    preHandler: [requireAuth],
+    schema: {
+      tags: tag,
+      summary: 'Encerrar somente a publicação pessoal',
+      security: [{ bearerAuth: [] }],
+      params: { type: 'object', required: ['id'], properties: { id: { type: 'string', format: 'uuid' } } },
+    },
+    handler: ctrl.unpublishLocal.bind(ctrl),
   })
 
   /** DELETE /api/v1/tunnels/:id */

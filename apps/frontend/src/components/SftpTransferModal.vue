@@ -67,8 +67,9 @@ async function send(): Promise<void> {
   const target = destination()
   busy.value = true; error.value = ''; result.value = ''
   try {
-    const path = await transferRemoteFile(props.source, target, active, value => { phase.value = value; progress.value = 0 }, percent => { if (alive) progress.value = percent })
-    if (active()) { result.value = t('sftpTransfer.done', { path }); emit('complete') }
+    let warning = ''
+    const path = await transferRemoteFile(props.source, target, active, value => { phase.value = value; progress.value = 0 }, percent => { if (alive) progress.value = percent }, value => { warning = value })
+    if (active()) { result.value = t('sftpTransfer.done', { path }) + (warning ? ` ${warning}` : ''); emit('complete') }
   } catch (e) { if (alive) error.value = await describe(e) }
   finally { if (alive) { busy.value = false; checked.value = false; phase.value = '' } }
 }

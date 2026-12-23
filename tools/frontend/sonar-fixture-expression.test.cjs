@@ -18,3 +18,10 @@ test('uses a null-prototype dictionary and bounds nested input', () => {
   assert.equal(props.__proto__, 'literal')
   assert.throws(() => parse('{x:'.repeat(10) + "'a'" + '}'.repeat(10)))
 })
+
+test('personal agent label and select share the generated ID without evaluating calls', () => {
+  const props = parse("{ id: selectId, 'aria-label': t('localPublication.agent') }")
+  assert.equal(props.id, parse('selectId'))
+  assert.equal(props['aria-label'], 'localPublication.agent')
+  assert.throws(() => parse('selectId()'))
+})

@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { NAlert, NButton, NCard, NCheckbox, NDivider, NFormItem, NInput, NModal, NSpin, NSwitch, NTag, NText, NTooltip, useMessage } from 'naive-ui'
+import { NAlert, NButton, NCheckbox, NDivider, NFormItem, NInput, NModal, NSpin, NSwitch, NTag, NText, NTooltip, useMessage } from 'naive-ui'
 import type { OidcConfigPublic } from '@nodeaccess/shared'
 import CollapsibleSection from '@/components/CollapsibleSection.vue'
+import IntegrationPanel from './IntegrationPanel.vue'
 import OidcIdentityLinksSection from '@/components/integrations/OidcIdentityLinksSection.vue'
 import OidcGroupMappingsSection from '@/components/integrations/OidcGroupMappingsSection.vue'
 import { integrationService } from '@/services/integration.service'
@@ -200,71 +201,75 @@ onMounted(load)
 </script>
 
 <template>
-  <NCard
+  <IntegrationPanel
+    panel-id="oidc"
+    :name="providerName"
     data-testid="oidc-integration-card"
-    :bordered="false"
-    style="background: var(--na-surface-raised);"
-    class="mb-4"
   >
-    <div class="flex items-start justify-between gap-4">
-      <div class="flex items-center gap-4 min-w-0">
-        <div
-          class="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 text-xs font-semibold"
-          style="background:#202c4a;color:#bfdbfe;"
-        >
-          {{ providerCode }}
-        </div>
-        <div class="min-w-0">
-          <div class="flex items-center gap-2 flex-wrap">
-            <span class="font-semibold text-white">{{ providerName }}</span>
-            <NTag
-              v-if="isMicrosoftEntra || isOkta"
-              size="small"
-            >
-              <span data-testid="oidc-provider-protocol">OIDC</span>
-            </NTag>
-            <NTag
-              v-if="saved?.enabled && configured"
-              type="success"
-              size="small"
-            >
-              {{ $t('admin.integrations.status.active') }}
-            </NTag>
-            <NTag
-              v-else-if="configured"
-              type="warning"
-              size="small"
-            >
-              {{ $t('admin.integrations.status.disabled') }}
-            </NTag>
-            <NTag
-              v-else
-              size="small"
-            >
-              {{ $t('admin.integrations.status.notConfigured') }}
-            </NTag>
-          </div>
-          <NText
-            depth="3"
-            class="text-xs"
+    <template #header>
+      <div class="flex items-start justify-between gap-4">
+        <div class="flex items-center gap-4 min-w-0">
+          <div
+            class="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 text-xs font-semibold"
+            style="background:#202c4a;color:#bfdbfe;"
           >
-            {{ providerDescription }}
-          </NText>
+            {{ providerCode }}
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-semibold text-white">{{ providerName }}</span>
+              <NTag
+                v-if="isMicrosoftEntra || isOkta"
+                size="small"
+              >
+                <span data-testid="oidc-provider-protocol">OIDC</span>
+              </NTag>
+              <NTag
+                v-if="saved?.enabled && configured"
+                type="success"
+                size="small"
+              >
+                {{ $t('admin.integrations.status.active') }}
+              </NTag>
+              <NTag
+                v-else-if="configured"
+                type="warning"
+                size="small"
+              >
+                {{ $t('admin.integrations.status.disabled') }}
+              </NTag>
+              <NTag
+                v-else
+                size="small"
+              >
+                {{ $t('admin.integrations.status.notConfigured') }}
+              </NTag>
+            </div>
+            <NText
+              depth="3"
+              class="text-xs"
+            >
+              {{ providerDescription }}
+            </NText>
+          </div>
         </div>
+        <NTooltip
+          trigger="hover"
+          placement="left"
+        >
+          <template #trigger>
+            <span>
+              <NSwitch
+                v-model:value="enabled"
+                :disabled="loading || !licensed || (!configured && !clientSecret.trim())"
+                :aria-label="$t('admin.integrations.oidc.enabledLabel')"
+              />
+            </span>
+          </template>
+          {{ configured || clientSecret.trim() ? (enabled ? $t('admin.integrations.tooltips.disable') : $t('admin.integrations.tooltips.enable')) : $t('admin.integrations.oidc.configFirst') }}
+        </NTooltip>
       </div>
-      <NTooltip trigger="hover" placement="left">
-        <template #trigger>
-          <span>
-            <NSwitch
-              v-model:value="enabled"
-              :disabled="loading || !licensed || (!configured && !clientSecret.trim())"
-              :aria-label="$t('admin.integrations.oidc.enabledLabel')"
-            />
-          </span>
-        </template>
-        {{ configured || clientSecret.trim() ? (enabled ? $t('admin.integrations.tooltips.disable') : $t('admin.integrations.tooltips.enable')) : $t('admin.integrations.oidc.configFirst') }}
-      </NTooltip>
-    </div>
+    </template>
 
     <NDivider style="margin: 16px 0;" />
     <CollapsibleSection
@@ -378,10 +383,20 @@ onMounted(load)
             class="oidc-secret-status"
           >
             <div class="min-w-0">
-              <div class="text-sm font-medium text-gray-200">{{ $t('admin.integrations.oidc.rotation.configured') }}</div>
-              <NText depth="3" class="text-xs">{{ $t('admin.integrations.oidc.rotation.help') }}</NText>
+              <div class="text-sm font-medium text-gray-200">
+                {{ $t('admin.integrations.oidc.rotation.configured') }}
+              </div>
+              <NText
+                depth="3"
+                class="text-xs"
+              >
+                {{ $t('admin.integrations.oidc.rotation.help') }}
+              </NText>
             </div>
-            <NButton attr-type="button" @click="rotateOpen = true">
+            <NButton
+              attr-type="button"
+              @click="rotateOpen = true"
+            >
               {{ $t('admin.integrations.oidc.rotation.action') }}
             </NButton>
           </div>
@@ -508,10 +523,16 @@ onMounted(load)
       @after-leave="rotateSecret = ''"
     >
       <div class="space-y-4">
-        <NAlert type="warning" :show-icon="false">
+        <NAlert
+          type="warning"
+          :show-icon="false"
+        >
           {{ $t('admin.integrations.oidc.rotation.warning') }}
         </NAlert>
-        <NFormItem :label="$t('admin.integrations.oidc.rotation.newSecret')" :show-feedback="false">
+        <NFormItem
+          :label="$t('admin.integrations.oidc.rotation.newSecret')"
+          :show-feedback="false"
+        >
           <NInput
             v-model:value="rotateSecret"
             data-testid="oidc-rotate-client-secret"
@@ -521,14 +542,24 @@ onMounted(load)
           />
         </NFormItem>
         <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-          <NButton :disabled="rotating" @click="rotateOpen = false">{{ $t('common.cancel') }}</NButton>
-          <NButton type="primary" :loading="rotating" :disabled="rotateSecret.trim().length < 8" @click="rotateClientSecret">
+          <NButton
+            :disabled="rotating"
+            @click="rotateOpen = false"
+          >
+            {{ $t('common.cancel') }}
+          </NButton>
+          <NButton
+            type="primary"
+            :loading="rotating"
+            :disabled="rotateSecret.trim().length < 8"
+            @click="rotateClientSecret"
+          >
             {{ $t('admin.integrations.oidc.rotation.confirm') }}
           </NButton>
         </div>
       </div>
     </NModal>
-  </NCard>
+  </IntegrationPanel>
 </template>
 
 <style scoped>

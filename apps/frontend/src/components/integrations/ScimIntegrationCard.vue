@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { NAlert, NButton, NCard, NCode, NDivider, NSpin, NSwitch, NTag, NText, useDialog, useMessage } from 'naive-ui'
+import { NAlert, NButton, NDivider, NSpin, NSwitch, NTag, NText, useDialog, useMessage } from 'naive-ui'
 import { useI18n } from 'vue-i18n'
 import CollapsibleSection from '@/components/CollapsibleSection.vue'
+import IntegrationPanel from './IntegrationPanel.vue'
 import { scimService, type ScimConfigPublic } from '@/services/scim.service'
 
 const { t } = useI18n()
@@ -16,13 +17,13 @@ const config = ref<ScimConfigPublic | null>(null)
 const newToken = ref<string | null>(null)
 const baseUrl = computed(() => `${window.location.origin}/api/v1/scim/v2`)
 
-async function load() {
+async function load(): Promise<void> {
   loading.value = true
   loadError.value = false
   try { config.value = (await scimService.getConfig()).data } catch { loadError.value = true } finally { loading.value = false }
 }
 
-async function toggle(enabled: boolean) {
+async function toggle(enabled: boolean): Promise<void> {
   if (!config.value) return
   saving.value = true
   try {
@@ -34,7 +35,7 @@ async function toggle(enabled: boolean) {
   } finally { saving.value = false }
 }
 
-function confirmRotate() {
+function confirmRotate(): void {
   dialog.warning({
     title: t('admin.integrations.scim.rotateTitle'),
     content: t('admin.integrations.scim.rotateWarning'),
@@ -55,48 +56,105 @@ onMounted(load)
 </script>
 
 <template>
-  <NCard :bordered="false" class="mb-4" style="background: var(--na-surface-raised);">
-    <div class="flex flex-wrap items-start justify-between gap-4">
-      <div>
-        <div class="flex items-center gap-2">
-          <span class="font-semibold text-white">SCIM 2.0</span>
-          <NTag :type="config?.enabled ? 'success' : 'default'" size="small">
-            {{ config?.enabled ? $t('admin.integrations.scim.active') : $t('admin.integrations.scim.inactive') }}
-          </NTag>
-        </div>
-        <NText depth="3" class="text-xs">{{ $t('admin.integrations.scim.description') }}</NText>
-      </div>
-      <NSwitch
-        :value="config?.enabled ?? false"
-        :disabled="!config?.tokenConfigured || loading"
-        :loading="saving"
-        :aria-label="$t('admin.integrations.scim.enable')"
-        @update:value="toggle"
-      />
-    </div>
-    <NDivider style="margin: 16px 0;" />
-    <CollapsibleSection :title="$t('admin.integrations.scim.configuration')" body-class="mt-2 !bg-transparent">
-      <NSpin :show="loading">
-        <NAlert v-if="loadError" type="error" :title="$t('admin.integrations.scim.loadError')">
-          <NButton size="small" class="mt-2" @click="load">{{ $t('admin.integrations.scim.retry') }}</NButton>
-        </NAlert>
-        <div v-else class="space-y-3">
-          <div>
-            <div class="text-xs font-medium text-gray-300">{{ $t('admin.integrations.scim.endpoint') }}</div>
-            <NCode :code="baseUrl" word-wrap />
+  <IntegrationPanel
+    panel-id="scim"
+    name="SCIM 2.0"
+  >
+    <template #header>
+      <div class="flex items-start justify-between gap-4">
+        <div class="flex items-center gap-4 min-w-0">
+          <div
+            class="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 text-xs font-semibold"
+            style="background:#173a33;color:#a7f3d0;"
+            aria-hidden="true"
+          >
+            SCIM
           </div>
-          <NAlert type="info" :show-icon="false">{{ $t('admin.integrations.scim.tokenHelp') }}</NAlert>
-          <NAlert v-if="newToken" type="warning" :title="$t('admin.integrations.scim.copyNow')">
-            <NCode :code="newToken" word-wrap />
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-semibold text-white">SCIM 2.0</span>
+              <NTag
+                :type="config?.enabled ? 'success' : 'default'"
+                size="small"
+              >
+                {{ config?.enabled ? $t('admin.integrations.scim.active') : $t('admin.integrations.scim.inactive') }}
+              </NTag>
+            </div>
+            <NText
+              depth="3"
+              class="text-xs"
+            >
+              {{ $t('admin.integrations.scim.description') }}
+            </NText>
+          </div>
+        </div>
+        <NSwitch
+          :value="config?.enabled ?? false"
+          :disabled="!config?.tokenConfigured || loading"
+          :loading="saving"
+          :aria-label="$t('admin.integrations.scim.enable')"
+          @update:value="toggle"
+        />
+      </div>
+    </template>
+    <NDivider style="margin: 16px 0;" />
+    <CollapsibleSection
+      :title="$t('admin.integrations.scim.configuration')"
+      body-class="mt-2 !bg-transparent"
+    >
+      <NSpin :show="loading">
+        <NAlert
+          v-if="loadError"
+          type="error"
+          :title="$t('admin.integrations.scim.loadError')"
+        >
+          <NButton
+            size="small"
+            class="mt-2"
+            @click="load"
+          >
+            {{ $t('admin.integrations.scim.retry') }}
+          </NButton>
+        </NAlert>
+        <div
+          v-else
+          class="space-y-3"
+        >
+          <div>
+            <div class="text-xs font-medium text-gray-300">
+              {{ $t('admin.integrations.scim.endpoint') }}
+            </div>
+            <code class="block break-all">{{ baseUrl }}</code>
+          </div>
+          <NAlert
+            type="info"
+            :show-icon="false"
+          >
+            {{ $t('admin.integrations.scim.tokenHelp') }}
           </NAlert>
-          <div v-else-if="config?.tokenConfigured" class="text-xs text-gray-400">
+          <NAlert
+            v-if="newToken"
+            type="warning"
+            :title="$t('admin.integrations.scim.copyNow')"
+          >
+            <code class="block break-all">{{ newToken }}</code>
+          </NAlert>
+          <div
+            v-else-if="config?.tokenConfigured"
+            class="text-xs text-gray-400"
+          >
             {{ $t('admin.integrations.scim.tokenConfigured', { prefix: config.tokenPrefix }) }}
           </div>
           <div class="flex justify-end">
-            <NButton :loading="rotating" @click="confirmRotate">{{ $t('admin.integrations.scim.rotate') }}</NButton>
+            <NButton
+              :loading="rotating"
+              @click="confirmRotate"
+            >
+              {{ $t('admin.integrations.scim.rotate') }}
+            </NButton>
           </div>
         </div>
       </NSpin>
     </CollapsibleSection>
-  </NCard>
+  </IntegrationPanel>
 </template>

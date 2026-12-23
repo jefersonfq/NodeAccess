@@ -9,7 +9,7 @@ Confira a sessão e o diretório atual. As permissões de leitura, escrita e rem
 2. Navegue pelas pastas e confira o caminho. Em painéis estreitos e telas menores, use **Pastas** para abrir ou recolher a árvore. Atualize a listagem quando precisar refletir mudanças realizadas por outros operadores.
 3. Use o botão de ações **⋯** ao lado do nome para editar, baixar, renomear ou excluir. O menu de botão direito continua disponível. Por teclado, use Tab para alcançar a linha ou o botão de ações; Enter abre uma pasta ou o menu de ações. Use **Nova pasta** ou **Novo arquivo** para criar um item no diretório atual.
 4. Ao editar, revise o conteúdo antes de salvar e acompanhe a confirmação. Respeite os avisos de conflito, preservação de atributos ou limitações do editor.
-5. Para enviar arquivos, abra a pasta de destino e use **Upload**, arraste arquivos do computador ou cole arquivos com **Ctrl/Cmd+V** com o foco no painel. Você também pode soltar sobre uma linha de pasta. O limite é **32 MiB por arquivo**; pastas recursivas não são aceitas. O envio não substitui nomes existentes. Acompanhe a área de transferências até o estado final.
+5. Para enviar arquivos, abra a pasta de destino e use **Upload**, arraste arquivos do computador ou cole arquivos com **Ctrl/Cmd+V** com o foco no painel. Você também pode soltar sobre uma linha de pasta. O limite é **32 MiB por arquivo**; pastas recursivas não são aceitas. Selecione até **8 arquivos na fila**. O envio usa o acesso configurado no Host, incluindo sua rota pelo agente; credenciais informadas somente na sessão SSH não são herdadas. Acompanhe a fila até **Publicado**. Um nome existente exige escolher **Manter ambos** ou informar outro nome; os demais itens da fila continuam.
 6. Confirme ações de remoção somente após verificar nome e caminho.
 
 ## Exemplo de uso
@@ -24,7 +24,7 @@ Antes de ajustar uma configuração, consulte o conteúdo e prepare sua recupera
 
 **Falha ao preservar atributos:** siga o aviso apresentado. Dependendo da política, a operação pode ser bloqueada para evitar alterar permissões, proprietário ou horários indevidamente.
 
-**Falha na conexão ou na transferência:** confira o estado e use tentar novamente quando disponível. Antes de reenviar, verifique se existe um arquivo parcial ou uma operação já concluída no destino.
+**Falha na conexão ou na transferência:** use **Consultar estado / limpeza** antes de repetir. **Resultado não confirmado** não significa falha nem autoriza publicar outra cópia. Reservas de operações incertas permanecem até uma resolução autorizada; aguardar não libera automaticamente outro escritor.
 
 **Visualização indisponível:** nem todo formato ou tamanho é adequado para edição no navegador. Use a alternativa autorizada indicada pela sua equipe.
 
@@ -53,10 +53,10 @@ A operação apresenta confirmação ou erro compreensível. Abrir o editor e co
 2. Busque e selecione o servidor de destino permitido à sua conta. Este fluxo usa o acesso SFTP cadastrado no Host; para credenciais informadas apenas na sessão SSH, utilize a alternativa **Copiar para outro host** descrita abaixo.
 3. Informe o caminho absoluto da pasta. Use **Listar e conferir destino** para ver subpastas, navegar e confirmar que a pasta pode ser lida e o nome ainda está disponível.
 4. A conferência não grava arquivos nem garante permissão de escrita futura. Ao mudar host ou pasta, confira novamente.
-5. Use **Enviar arquivo**. O navegador recebe o conteúdo da origem e o envia ao destino, sem criar uma cópia em Downloads. Limite de **32 MiB por arquivo**. Acompanhe **Baixando da origem** e **Enviando ao destino**; só a confirmação final indica que o servidor aceitou o envio.
+5. Use **Enviar arquivo**. O navegador recebe o conteúdo da origem e o envia ao destino, sem criar uma cópia em Downloads. Limite de **32 MiB por arquivo**. Acompanhe **Baixando da origem** e **Enviando ao destino**; só a confirmação final indica publicação verificada. O destino é preparado em área privada antes de aparecer com o nome final.
 6. Um nome já existente bloqueia a cópia, inclusive se aparecer depois da conferência. Escolha outra pasta ou renomeie a origem. Arquivos novos deste fluxo recebem permissão restrita (0600); atributos especiais da origem não são copiados.
 
-**Falha ou interrupção:** a operação pode deixar um arquivo parcial no destino. Confira antes de repetir; a repetição não sobrescreve o parcial. Não há retomada automática. A transferência depende da janela aberta e dos acessos válidos; mudar de usuário/tenant impede iniciar a etapa seguinte. Bytes já enviados não são desfeitos.
+**Falha ou interrupção:** um temporário privado pode permanecer reservado. Consulte o relatório antes de repetir; uma resposta perdida pode ter ocorrido após a publicação. O nome publicado não é excluído para desfazer a operação. Este fluxo de cópia recebe até 32 MiB no navegador e não oferece retomada. A transferência depende da janela aberta e dos acessos válidos; mudar de usuário/tenant impede iniciar a etapa seguinte.
 
 ## Copiar para outro host (sessões SSH)
 1. Na sessão SSH conectada, escolha **⋯ → Copiar para outro host**. Pela barra **Utilitários**, informe o caminho completo do arquivo.
@@ -98,3 +98,20 @@ arquivo remoto antes de repetir ou remover um arquivo parcial. Sair de todas as 
 ter a conta desativada também impede continuar usando os acessos anteriores.
 
 ![Enviar para com servidor e pasta conferidos antes da cópia.](/manual-assets/sftp-transfer.png)
+
+
+## Pausar, retomar e repetir envios do computador
+- **Pausar** aguarda o trecho em andamento e só apresenta **Pausado** depois da confirmação. **Cancelar** também aguarda essa confirmação; uma publicação já concluída não é desfeita.
+- Use **Retomar** para continuar um item pausado. Depois de recarregar a página, **Reselecionar arquivo** verifica o conteúdo já confirmado antes de continuar. Se o arquivo não corresponder, selecione a cópia correta; nome e tamanho iguais não bastam.
+- A retomada pertence à mesma sessão autenticada. Trocar de usuário/tenant ou entrar novamente não transfere automaticamente a operação antiga. A perda da rota pelo agente também pode impedir continuação segura.
+- **Repetir como novo envio** só é permitido após resolver o resultado e a limpeza do envio anterior. Um resultado desconhecido não é repetido automaticamente.
+- A verificação da retomada relê conteúdo remoto. Arquivos próximos de 32 MiB podem levar vários minutos; o percentual mostra bytes confirmados, não publicação concluída.
+- A pasta precisa permitir temporário privado e publicação segura sem sobrescrita. Se o servidor ou a pasta não oferecerem essas garantias, escolha um diretório próprio autorizado, como o home. Não altere permissões compartilhadas apenas para contornar o aviso.
+
+## Consultar a auditoria SFTP
+1. Abra **Auditoria SFTP** com um perfil administrativo. Filtre por servidor/usuário (ID), origem dos eventos e período; o fuso aparece na tela. Use **Próxima**, **Anterior** e **Atualizar** para navegar.
+2. Cada resumo mostra operação, arquivo disponível, servidor e resultado. Nomes atuais são identificados como atuais; não são apresentados como nomes históricos. Registros antigos sem tenant gravado não são atribuídos ao tenant atual do usuário.
+3. Abra **Detalhes** para ver contexto, erro, origem/destino, tamanho e evidências existentes. Permissão revogada ou host removido pode tornar detalhes indisponíveis, preservando o resumo permitido.
+4. **Iniciado**, **Resultado desconhecido**, **Falha registrada** e **Publicação confirmada** têm significados distintos. Campo ausente não vira falha nem zero. No download pela sessão, **Leitura remota concluída** não confirma entrega ao navegador ou salvamento no computador.
+5. Quando houver backup aplicável, abra o diff ou baixe o backup. **Restaurar** continua exigindo confirmação; confira caminho de origem e destino. Um erro de diff não apaga o contexto do evento.
+6. Para sua própria transferência e sessão ainda válida, **Consultar estado atual e limpar temporário confirmado** consulta a operação e solicita apenas a limpeza que o servidor autorizar. O evento histórico continua separado desse estado atual. Limpeza pendente não desfaz publicação confirmada.

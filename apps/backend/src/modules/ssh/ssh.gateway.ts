@@ -40,6 +40,7 @@ import { SecretRedactor } from '../secrets/secret-redactor.js'
 import { DURATION_MS_BUCKETS, metrics } from '../../shared/metrics.js'
 import type { SshSessionRuntimeRegistry } from './ssh-session-runtime.registry.js'
 import { openTelnetSession, type TelnetSessionOpener } from './telnet.session.js'
+import { isLoginSessionId, loginSessionRef } from '../auth/login-session.registry.js'
 
 interface ResizeMsg { type: 'resize'; cols: number; rows: number }
 interface PingMsg   { type: 'ping' }
@@ -100,6 +101,7 @@ interface SshConnectionPrincipal {
   sessionVersion?: number
   jitLinkId?: number
   guestName?: string
+  loginSessionRef?: string
 }
 
 export function verifyJiraSessionGrant(rawGrant: string, expected: { tenantId: number; userId: number; hostId: number }): boolean {
@@ -243,6 +245,7 @@ export class SshGateway {
           email: payload.email,
           isJit: false,
           ...(payload.sessionVersion !== undefined && { sessionVersion: payload.sessionVersion }),
+          ...(isLoginSessionId(payload.sid) && { loginSessionRef: loginSessionRef(payload.sid) }),
         }
       } else if (payload.stage === 'jit_host_access') {
         if (payload.hostId !== hostId) throw new Error('Invalid host')
@@ -328,6 +331,7 @@ export class SshGateway {
         accessType: principal.isJit ? 'jit_public_link' : 'authenticated',
         jitLinkId: principal.jitLinkId ?? null,
         jitGuestName: principal.guestName ?? null,
+        loginSessionRef: principal.loginSessionRef ?? null,
       }, trial ? principal.tenantId : undefined)
     } catch (error) {
       if (!trial) throw error

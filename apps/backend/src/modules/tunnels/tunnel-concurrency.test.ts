@@ -97,6 +97,26 @@ function fixture() {
 }
 
 describe('tunnel lifecycle resilience', () => {
+  it('keeps the old session but uses the edited destination on new connections', async () => {
+    const { service, repo } = fixture()
+    const first = await service.autoStartForSession('before-edit', 221, 1, 7, 'user')
+    repo.getAutoStartForwardings.mockResolvedValue([{ id: 50, localPort: 0, remoteHost: '127.0.0.1', remotePort: 8090, bindAddress: '127.0.0.1' }])
+    const [next, other] = await Promise.all([
+      service.autoStartForSession('after-edit', 221, 1, 7, 'user'),
+      service.autoStartForSession('other-tab', 221, 1, 7, 'user'),
+    ])
+    expect(other.ok[0].id).toBe(next.ok[0].id)
+    expect(service.listForUser(221)).toHaveLength(2)
+    expect(next.ok[0].id).not.toBe(first.ok[0].id)
+    expect(next.ok[0].remotePort).toBe(8090)
+    await service.closeForSession('before-edit')
+    expect(service.listForUser(221)).toHaveLength(1)
+    await service.closeForSession('after-edit')
+    expect(service.listForUser(221)).toHaveLength(1)
+    await service.closeForSession('other-tab')
+    expect(service.listForUser(221)).toEqual([])
+  })
+
   it('deduplicates genuinely simultaneous starts across tabs', async () => {
     const { service } = fixture()
     const [a, b] = await Promise.all([service.autoStartForSession('parallel-a', 201, 1, 7, 'user'), service.autoStartForSession('parallel-b', 201, 1, 7, 'user')])
@@ -165,7 +185,10 @@ describe('tunnel lifecycle resilience', () => {
   it('does not report success if SSH closes while startup audit is pending', async () => {
     const { repo } = fixture()
     const service = new TunnelService(repo as never, {} as never, {
-      logAdminEvent: vi.fn(async event => { if (event.action === 'USER_TUNNEL_OPENED') transport.clients.at(-1)!.emit('close') }),
+      logAdminEvent: vi.fn((event: { action: string }) => {
+        if (event.action === 'USER_TUNNEL_OPENED') transport.clients.at(-1)!.emit('close')
+        return Promise.resolve()
+      }),
     } as never)
     await expect(service.create(211, 1, 'user', 7, 0, 'localhost', 80)).rejects.toMatchObject({ code: 'TUNNEL_CLOSED_DURING_STARTUP' })
     expect(service.listForUser(211)).toEqual([])
