@@ -37,3 +37,7 @@ Revisão independente confirmou que a espera da paginação em tools/frontend/te
 ### 2026-12-23T00:26:19-03:00 — SQ-0339, SQ-0340, SQ-0341 e SQ-0342
 
 Em tools/frontend/ha-playwright-smoke.cjs a alteração começa após a linha 330. Os quatro endereços simulados e os trechos das regras javascript:S1313 permanecem idênticos. Conferência independente dos quatro registros existentes. Apenas sourceSha256 atualizado para 5849d3708f64a34c327b60134137db5237d2a7ca58518b3d1d30c823d98e81f3.
+
+### 2026-12-23T01:09:59-03:00 — NA0157-DOCUMENTATION-IP
+
+Revisão independente da mudança de linha 173 para 174 em tools/frontend/audit-input-safety-playwright.cjs. Mesma entrada sintética e regra, sem exceção adicional. SHA-256 27f1e0dc4b905409823942eeece60f20eca84fdad62cb03da0662f7a3a07c293.

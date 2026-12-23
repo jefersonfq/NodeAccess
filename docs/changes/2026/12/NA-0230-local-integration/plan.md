@@ -88,3 +88,7 @@ Reproduzir a falha LDAP e corrigir os dados de teste conforme os contratos públ
 ### 2026-12-23T00:25:41-03:00 — Sincronização do teste de HA no PR #119
 
 Após aprovação do teste OIDC, a CI e a cobertura local pararam em HA. Aguardar os seis resultados assíncronos com os seletores existentes. Preservar as condições, prazos, cenários e contratos. Conferir Playwright desktop e móvel, revisão das quatro impressões e validação integral. Reversão conjunta do teste e impressões.
+
+### 2026-12-23T01:09:14-03:00 — Pré-condição do teclado gráfico no teste local
+
+O canvas existe antes da conexão gráfica simulada. Aguardar o botão exclusivo da sessão conectada antes de enviar Tab. Preservar todas as asserções e a implementação de teclado. Validar o teste focal, rever a posição da evidência NA0157-DOCUMENTATION-IP e repetir os gates. Reversão conjunta do teste e referência.

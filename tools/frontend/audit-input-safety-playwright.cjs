@@ -71,6 +71,7 @@ async function main() {
     await page.goto(`${base}/graphical/9`)
     const canvas = page.locator('canvas[role="application"]')
     await canvas.waitFor()
+    await page.getByRole('button', { name: 'Ctrl+Alt+Del', exact: true }).waitFor()
     await canvas.focus()
     await page.keyboard.press('Tab')
     await page.keyboard.press('Escape')

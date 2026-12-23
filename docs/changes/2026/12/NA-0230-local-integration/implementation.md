@@ -127,3 +127,7 @@ Base 26585207e. O teste fornecia uma lista para LDAP e omitia o estado de pronti
 ### 2026-12-23T00:26:19-03:00 — HA no PR #119
 
 Base d504a3615. OIDC aprovado local e remotamente. Sonar parou em HA, cobertura local do novo código 76,3%, gate reprovado. As verificações imediatas falhavam em resultados distintos de seis operações assíncronas no desktop e celular. Aguardar a visibilidade com os mesmos seletores antes da verificação. Sem alteração de produto. Ran: Playwright HA completo em cópia limpa com cobertura, node --check, ESLint e revisão independente. Planned: nova CI e npm run validate:sonar. No SHA anterior o registro Docker limitou downloads e o runner macOS não iniciou.
+
+### 2026-12-23T01:09:59-03:00 — Teclado remoto no teste de auditoria
+
+Base 07783db61. HA e Sonar remoto passaram. O gate local parou em audit-input com cobertura nova de 76,6%. O teste enviava Tab logo após a criação do canvas. Aguardar Ctrl+Alt+Del, visível apenas em sessão gráfica conectada. Nenhuma alteração em WebSocket, teclado ou aplicação. Ran: erro de keydown 65289 reproduzido em teste focal e resolvido em cópia isolada com a espera antes do foco. Revisão independente, ESLint e node --check aprovados. Planned: validar novamente o SHA consolidado.

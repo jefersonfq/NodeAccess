@@ -3791,12 +3791,12 @@
       "file": "tools/frontend/audit-input-safety-playwright.cjs",
       "hash": "e05d824f39b7c67fe9fdc327ae2c249d",
       "range": {
-        "startLine": 173,
-        "endLine": 173,
+        "startLine": 174,
+        "endLine": 174,
         "startOffset": 18,
         "endOffset": 40
       },
-      "sourceSha256": "1e8b1c7dff09606663bbe2658e7d78fdae6405a35189b21368a6c5fa321d5876",
+      "sourceSha256": "27f1e0dc4b905409823942eeece60f20eca84fdad62cb03da0662f7a3a07c293",
       "ruleSha256": "47a5ad141f589cc10929bc37af67e1b72748bafba5026868b88f10f0dc5977a0",
       "rationale": "Literal ::ffff:192.0.2.1/128 é IPv6 com IPv4 mapeado do bloco normativo de documentação 192.0.2.0/24 (RFC5737), usado como entrada sintética do formulário com API interceptada. Não é infraestrutura real nem destino externo a configurar. A fixture verifica aceitação de IPv4 mapeado válido; não cria host nem executa conexão SSH para esse endereço. A definição instalada S1313 exclui expressamente o bloco de documentação.",
       "evidence": [
