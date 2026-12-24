@@ -64,7 +64,7 @@ async function main() {
     localStorage.setItem('na_refresh_token', 'split-layout-refresh')
     localStorage.setItem('na_ui_terminal_display_mode', 'workspace')
     sessionStorage.setItem('na:pending-terminal-host', JSON.stringify(pendingHost))
-    window.__splitHarness = { resizeMessages: [], errors: [], longTasks: [], layoutShifts: [] }
+    window.__splitHarness = { inputs: {}, resizeMessages: [], errors: [], longTasks: [], layoutShifts: [] }
     try {
       new PerformanceObserver((list) => window.__splitHarness.longTasks.push(...list.getEntries().map((entry) => entry.duration))).observe({ type: 'longtask', buffered: true })
       new PerformanceObserver((list) => window.__splitHarness.layoutShifts.push(...list.getEntries().filter((entry) => !entry.hadRecentInput).map((entry) => entry.value))).observe({ type: 'layout-shift', buffered: true })
@@ -84,6 +84,11 @@ async function main() {
         }, 20)
       }
       send(value) {
+        const inputHostId = this.url.match(/\/ws\/ssh\/(\d+)/)?.[1]
+        if (inputHostId && typeof value !== 'string') {
+          const inputs = window.__splitHarness.inputs
+          inputs[inputHostId] = (inputs[inputHostId] || '') + new TextDecoder().decode(value)
+        }
         try {
           const message = JSON.parse(typeof value === 'string' ? value : new TextDecoder().decode(value))
           if (message.type === 'resize') window.__splitHarness.resizeMessages.push(message)
@@ -160,6 +165,18 @@ async function main() {
   const panes = page.locator('[data-terminal-split-pane]')
   await panes.first().waitFor()
   if (await panes.count() !== 4) throw new Error(`Esperados 4 painéis, encontrados ${await panes.count()}`)
+
+  // O espelhamento alcança só os painéis visíveis; 9605 e 9606 estão conectados fora da divisão.
+  await page.locator('[data-terminal-action="mirror-input"]').click()
+  await panes.first().click()
+  await page.evaluate(() => { window.__splitHarness.inputs = {} })
+  await page.keyboard.type('uptime')
+  await page.waitForFunction(() => window.__splitHarness.inputs['9604']?.includes('uptime'))
+  await page.waitForTimeout(150)
+  const mirrored = await page.evaluate(() => window.__splitHarness.inputs)
+  const receivers = Object.keys(mirrored).filter((hostId) => mirrored[hostId].includes('uptime')).sort()
+  if (receivers.join(',') !== '9601,9602,9603,9604') throw new Error(`Espelhamento chegou a sessões incorretas: ${receivers.join(',')}`)
+  await page.locator('[data-terminal-action="mirror-input"]').click()
 
   // A visualização pode mudar sem perder a composição ou as proporções do split.
   const ratiosBeforeFocus = await panes.evaluateAll((items) => items.map((item) => {
@@ -373,6 +390,28 @@ async function main() {
   await page.getByRole('button', { name: /Sair da divisão|Exit split view/ }).click()
   await panes.first().waitFor({ state: 'detached' })
   if (await page.locator('[data-terminal-container="true"]').count() !== 5) throw new Error('Sair da divisão encerrou ou removeu sessões abertas')
+
+  // Recarregar com sessões ativas pede confirmação e cancelar preserva as abas.
+  const unloadDialog = page.waitForEvent('dialog')
+  await page.evaluate(() => { setTimeout(() => location.reload(), 0) })
+  const unload = await unloadDialog
+  if (unload.type() !== 'beforeunload') throw new Error(`Aviso inesperado ao recarregar: ${unload.type()}`)
+  await unload.dismiss()
+  if (await page.locator('[data-terminal-container="true"]').count() !== 5) throw new Error('Cancelar a recarga não preservou as abas')
+
+  // "Fechar outras" só encerra depois da confirmação.
+  const closeOthers = async () => {
+    await page.locator('.terminal-tab-strip .terminal-tab').first().click({ button: 'right' })
+    await page.locator('.n-dropdown-menu:visible').last().getByText(/^(Fechar outras|Close others)$/).click()
+  }
+  await closeOthers()
+  await page.locator('.n-dialog').getByText(/Encerrar 4 sessões ativas\?|End 4 active sessions\?/).waitFor()
+  await page.locator('.n-dialog').getByRole('button', { name: /^(Cancelar|Cancel)$/ }).click()
+  await page.locator('.n-dialog').waitFor({ state: 'detached' })
+  if (await page.locator('[data-terminal-container="true"]').count() !== 5) throw new Error('Cancelar "Fechar outras" encerrou sessões')
+  await closeOthers()
+  await page.locator('.n-dialog').getByRole('button', { name: /Encerrar e fechar|End and close/ }).click()
+  await page.waitForFunction(() => document.querySelectorAll('[data-terminal-container="true"]').length === 1)
 
   const runtime = await page.evaluate(() => ({
     longTasks: window.__splitHarness.longTasks,
