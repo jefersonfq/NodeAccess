@@ -2183,12 +2183,12 @@
       "file": "apps/frontend/src/views/TerminalView.vue",
       "hash": "60e7faa9dcab3498a418c1ac9a4ab99a",
       "range": {
-        "startLine": 1931,
-        "endLine": 1931,
+        "startLine": 1957,
+        "endLine": 1957,
         "startOffset": 26,
         "endOffset": 39
       },
-      "sourceSha256": "f3a79cbbc22f1b440b6777d5792f005ce56cbdedc4f2bb7efba6afbf8bac5f16",
+      "sourceSha256": "840faace0a4c82a33d80db50f8311a1f88177960b13f12abb63020f704d2e893",
       "ruleSha256": "e422b9814d51e96d55945aa08aa57681537fee348490e5bc23306846bc159f91",
       "rationale": "O fallback combina relógio e Math.random para correlação de execução de snippet; o caminho preferido já usa crypto.randomUUID. O identificador não é credencial nem concede autorização ao SSH. A definição se refere a valores aleatórios usados em contexto de segurança. A rastreabilidade deste identificador mostrou correlação, sem decisão de privilégio dependente de sua imprevisibilidade.",
       "evidence": [
@@ -2196,7 +2196,8 @@
         "apps/frontend/src/views/TerminalView.vue",
         "apps/backend/src/modules/snippets/snippet.service.ts",
         "apps/backend/src/modules/snippets/snippet.controller.ts",
-        "docs/changes/2026/12/NA-0230-local-integration/sonar-review.md"
+        "docs/changes/2026/12/NA-0230-local-integration/sonar-review.md",
+        "docs/changes/2026/12/NA-0231-terminal-mirror-tabs/exception-review-20261224.md"
       ]
     },
     {
@@ -2205,18 +2206,19 @@
       "file": "apps/frontend/src/views/TerminalView.vue",
       "hash": "d90c26198ff23a5c54f81269ceed5c01",
       "range": {
-        "startLine": 4541,
-        "endLine": 4555,
+        "startLine": 4575,
+        "endLine": 4589,
         "startOffset": 8,
         "endOffset": 9
       },
-      "sourceSha256": "f3a79cbbc22f1b440b6777d5792f005ce56cbdedc4f2bb7efba6afbf8bac5f16",
+      "sourceSha256": "840faace0a4c82a33d80db50f8311a1f88177960b13f12abb63020f704d2e893",
       "ruleSha256": "751a2a221f92ba0642e73690cc8ec3f000bb3c0588925108ea4df77bc35826b5",
       "rationale": "O elemento é um separador interativo de colunas/vertical, com role=separator, orientação, valor atual/mínimo/máximo e handler de teclado. Não é um div decorativo colocado indevidamente na ordem de Tab. O handler usa setas da orientação correspondente e ajusta a proporção; o papel separator é efetivamente interativo.",
       "evidence": [
         "docs/changes/2026/11/NA-0093-sonar-delivery/reconciliation/frontend.json",
         "apps/frontend/src/views/TerminalView.vue",
-        "docs/changes/2026/12/NA-0230-local-integration/sonar-review.md"
+        "docs/changes/2026/12/NA-0230-local-integration/sonar-review.md",
+        "docs/changes/2026/12/NA-0231-terminal-mirror-tabs/exception-review-20261224.md"
       ]
     },
     {
@@ -2225,18 +2227,19 @@
       "file": "apps/frontend/src/views/TerminalView.vue",
       "hash": "d90c26198ff23a5c54f81269ceed5c01",
       "range": {
-        "startLine": 4558,
-        "endLine": 4572,
+        "startLine": 4592,
+        "endLine": 4606,
         "startOffset": 8,
         "endOffset": 9
       },
-      "sourceSha256": "f3a79cbbc22f1b440b6777d5792f005ce56cbdedc4f2bb7efba6afbf8bac5f16",
+      "sourceSha256": "840faace0a4c82a33d80db50f8311a1f88177960b13f12abb63020f704d2e893",
       "ruleSha256": "751a2a221f92ba0642e73690cc8ec3f000bb3c0588925108ea4df77bc35826b5",
       "rationale": "O elemento é um separador interativo de linhas/horizontal, com role=separator, orientação, valor atual/mínimo/máximo e handler de teclado. Não é um div decorativo colocado indevidamente na ordem de Tab. O handler usa setas da orientação correspondente e ajusta a proporção; o papel separator é efetivamente interativo.",
       "evidence": [
         "docs/changes/2026/11/NA-0093-sonar-delivery/reconciliation/frontend.json",
         "apps/frontend/src/views/TerminalView.vue",
-        "docs/changes/2026/12/NA-0230-local-integration/sonar-review.md"
+        "docs/changes/2026/12/NA-0230-local-integration/sonar-review.md",
+        "docs/changes/2026/12/NA-0231-terminal-mirror-tabs/exception-review-20261224.md"
       ]
     },
     {
@@ -2245,18 +2248,19 @@
       "file": "apps/frontend/src/views/TerminalView.vue",
       "hash": "cdc25cdd05ee25c9ea83a53a4aa750dd",
       "range": {
-        "startLine": 6160,
-        "endLine": 6166,
+        "startLine": 6194,
+        "endLine": 6200,
         "startOffset": 16,
         "endOffset": 17
       },
-      "sourceSha256": "f3a79cbbc22f1b440b6777d5792f005ce56cbdedc4f2bb7efba6afbf8bac5f16",
+      "sourceSha256": "840faace0a4c82a33d80db50f8311a1f88177960b13f12abb63020f704d2e893",
       "ruleSha256": "364063b4ce150ed114c1a468ac33e4685efcba303096bd136991b75e4031bd4a",
       "rationale": "O input pemFixFileInput de seleção de chave para corrigir a sessão do terminal usa class hidden (display:none) e não é o controle apresentado ao usuário. A seleção é aberta por acionador visível nomeado; adicionar label ao elemento oculto não corrige uma falta de nome na interface. A regra exige nome/associação para controles apresentados ao usuário; este controle com display:none não participa da árvore de acessibilidade. Não se usa tabindex=-1 isoladamente como justificativa.",
       "evidence": [
         "docs/changes/2026/11/NA-0093-sonar-delivery/reconciliation/frontend.json",
         "apps/frontend/src/views/TerminalView.vue",
-        "docs/changes/2026/12/NA-0230-local-integration/sonar-review.md"
+        "docs/changes/2026/12/NA-0230-local-integration/sonar-review.md",
+        "docs/changes/2026/12/NA-0231-terminal-mirror-tabs/exception-review-20261224.md"
       ]
     },
     {
