@@ -25,7 +25,7 @@ import { useI18n } from 'vue-i18n'
 import {
   NSpace, NInput, NInputNumber, NSelect, NButton, NCard, NTag, NSpin, NSwitch,
   NEmpty, NGrid, NGridItem, NText, NAlert, NModal, NForm, NFormItem,
-  NScrollbar, NTooltip, NDropdown, NConfigProvider, NPagination, NPopover, NRadioButton, NRadioGroup, NCheckbox, NTree, NTreeSelect, useMessage, useDialog,
+  NScrollbar, NTooltip, NDropdown, NConfigProvider, NPagination, NRadioButton, NRadioGroup, NCheckbox, NTree, NTreeSelect, useMessage, useDialog,
 } from 'naive-ui'
 import type { VNodeChild } from 'vue'
 import type { DropdownOption, SelectOption, TreeOption } from 'naive-ui'
@@ -75,7 +75,6 @@ import { snippetService, type Snippet } from '@/services/snippet.service'
 import {
   hostDisplayMode,
   hiddenHostCardFields,
-  setHostCardFieldVisible,
   HOST_CARD_FIELDS,
   hostsDefaultView,
   hostsSidebarWidth,
@@ -113,7 +112,9 @@ import HostAccessIndicator from '@/components/HostAccessIndicator.vue'
 import { hostAgentAvailability } from '@/services/host-agent-availability'
 import { useUiStore } from '@/stores/ui'
 import { brandAccentOverrides } from '@/theme/brand-accent'
+import HostAgentOffline from '@/components/HostAgentOffline.vue'
 import HostPresencePill from '@/components/HostPresencePill.vue'
+import HostsViewOptions from '@/components/HostsViewOptions.vue'
 import { exactRecentAccess, formatRecentAccess } from '@/utils/host-recent-access'
 
 const ImportHostsModal = defineAsyncComponent(() => import('@/components/ImportHostsModal.vue'))
@@ -530,13 +531,7 @@ const hostDisplayModeOptions = computed(() => [
 ])
 
 const accentOverrides = computed(() => brandAccentOverrides(ui.isDark))
-const showViewOptions = ref(false)
 const cardFields = computed(() => new Set(HOST_CARD_FIELDS.filter((field) => !hiddenHostCardFields.value.includes(field))))
-
-function runViewOption(action: () => void): void {
-  showViewOptions.value = false
-  action()
-}
 
 async function copyHostAddress(host: HostPublic): Promise<void> {
   try {
@@ -5848,59 +5843,13 @@ const showImport = ref(false)
                 :label="option.label"
               />
             </NRadioGroup>
-            <NPopover
-              v-if="canBulkUpdateHosts || hostDisplayMode === 'cards'"
-              v-model:show="showViewOptions"
-              trigger="click"
-              placement="bottom-end"
-              :show-arrow="false"
-            >
-              <template #trigger>
-                <NButton
-                  data-testid="hosts-view-options"
-                  :aria-expanded="showViewOptions"
-                >
-                  {{ $t('hosts.viewOptions.open') }}
-                </NButton>
-              </template>
-              <div
-                class="hosts-view-options"
-                @keydown.esc.stop="showViewOptions = false"
-              >
-                <template v-if="canBulkUpdateHosts">
-                  <NButton
-                    quaternary
-                    size="small"
-                    @click="runViewOption(() => bulkSelectionMode ? stopBulkSelection() : startBulkSelection())"
-                  >
-                    {{ bulkSelectionMode ? $t('hosts.bulk.exitMode') : $t('hosts.bulk.enterMode') }}
-                  </NButton>
-                  <NButton
-                    quaternary
-                    size="small"
-                    @click="runViewOption(() => { showBulkActionHistory = true })"
-                  >
-                    {{ $t('hosts.bulk.history.open') }}
-                  </NButton>
-                </template>
-                <fieldset
-                  v-if="hostDisplayMode === 'cards'"
-                  class="hosts-card-fields"
-                >
-                  <legend>{{ $t('hosts.viewOptions.cardFields') }}</legend>
-                  <NCheckbox
-                    v-for="field in HOST_CARD_FIELDS"
-                    :key="field"
-                    :data-card-field="field"
-                    :checked="cardFields.has(field)"
-                    @update:checked="(checked) => setHostCardFieldVisible(field, checked)"
-                  >
-                    {{ $t(`hosts.viewOptions.fields.${field}`) }}
-                  </NCheckbox>
-                  <p>{{ $t('hosts.viewOptions.agentNotice') }}</p>
-                </fieldset>
-              </div>
-            </NPopover>
+            <HostsViewOptions
+              :can-bulk="canBulkUpdateHosts"
+              :bulk-mode="bulkSelectionMode"
+              :cards="hostDisplayMode === 'cards'"
+              @toggle-bulk="bulkSelectionMode ? stopBulkSelection() : startBulkSelection()"
+              @history="showBulkActionHistory = true"
+            />
           </div>
 
           <div
@@ -7089,33 +7038,7 @@ const showImport = ref(false)
                   </div><!-- /flex-1 -->
 
                   <!-- Agente offline impede conectar: sempre visível, fora das opções do cartão -->
-                  <div
-                    v-if="agentRouteStatus?.type === 'warning'"
-                    class="host-agent-offline"
-                    data-host-agent-offline
-                  >
-                    <svg
-                      class="host-icon"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.9"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M12 4 2.5 20h19zM12 10v4m0 3v.01" />
-                    </svg>
-                    <NTooltip
-                      trigger="hover"
-                      placement="top"
-                    >
-                      <template #trigger>
-                        <span>{{ agentRouteStatus.label }}</span>
-                      </template>
-                      {{ agentRouteStatus.tooltip }}
-                    </NTooltip>
-                  </div>
+                  <HostAgentOffline :status="agentRouteStatus" />
 
                   <!-- Rodapé: botões de ação -->
                   <div
@@ -9146,10 +9069,6 @@ const showImport = ref(false)
 /* Uma linha: busca, modo de exibição e opções menos usadas. */
 .hosts-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .hosts-toolbar-search { flex: 1 1 240px; width: auto; }
-.hosts-view-options { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; max-width: 260px; }
-.hosts-card-fields { display: grid; gap: 6px; margin: 0; padding: 4px 8px; border: 0; }
-.hosts-card-fields legend { padding: 0 0 6px; font-size: 12px; font-weight: 600; color: var(--na-text-muted); }
-.hosts-card-fields p { margin: 4px 0 0; font-size: 12px; line-height: 1.4; color: var(--na-text-muted); }
 
 .host-card-name { min-width: 0; overflow-wrap: anywhere; line-height: 1.35; }
 .host-card-address {
@@ -9170,7 +9089,6 @@ const showImport = ref(false)
 .host-soft-tag { display: inline-flex; min-width: 0; max-width: 100%; align-items: center; gap: 6px; color: var(--na-text-muted); font-size: 12px; line-height: 18px; }
 .host-soft-tag-dot { width: 7px; height: 7px; flex: 0 0 auto; border-radius: 999px; }
 
-.host-agent-offline { display: flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 12px; color: var(--na-warning-text); font-size: 12px; font-weight: 600; }
 
 /* Conectar só ganha cor no cartão em uso; em telas de toque fica sempre azul. */
 .host-card:is(:hover, :focus-within) .host-connect-button:not(:disabled) { --n-color: #2f5cf5 !important; --n-text-color: #fff !important; --n-border: 1px solid #2f5cf5 !important; --n-color-hover: #4a72f7 !important; --n-color-focus: #4a72f7 !important; --n-color-pressed: #2449cc !important; --n-text-color-hover: #fff !important; --n-text-color-focus: #fff !important; --n-text-color-pressed: #fff !important; }

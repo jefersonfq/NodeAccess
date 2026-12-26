@@ -29,6 +29,7 @@ import { useI18n } from 'vue-i18n'
 import TerminalCommandSuggestion from '@/components/TerminalCommandSuggestion.vue'
 import { canInsertTerminalAiCommand } from '@/services/terminal-ai-command.service'
 import TerminalPane    from '@/components/TerminalPane.vue'
+import TerminalPresenceCount from '@/components/TerminalPresenceCount.vue'
 import TerminalRailIcon from '@/components/TerminalRailIcon.vue'
 import TerminalPresencePanel from '@/components/TerminalPresencePanel.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
@@ -1995,6 +1996,10 @@ const presenceMenuLabel = computed(() => presenceOthersCount.value
   ? t('terminal.presence.menuOthers', { count: presenceOthersCount.value }, presenceOthersCount.value)
   : t('terminal.presence.title'))
 const showPresenceInMenu = computed(() => canViewPresence.value && activeHostId.value !== null)
+const shareMenuPresenceCount = computed(() => showPresenceInMenu.value ? presenceOthersCount.value : 0)
+const shareMenuLabel = computed(() => showPresenceInMenu.value
+  ? t('terminal.presence.peopleAndSharing', { status: presenceMenuLabel.value })
+  : t('sharedSessions.title'))
 const presenceNotice = presence.notice
 const presenceLoading = presence.loading
 const presenceUnavailable = presence.unavailable
@@ -3803,7 +3808,7 @@ function reportTerminalUiError(error: unknown): void {
                     class="relative flex h-10 w-10 items-center justify-center rounded-xl border border-transparent text-gray-400 transition-colors hover:border-gray-700 hover:bg-[#1c1d21] hover:text-white"
                     :class="activeSharedSessionId ? 'text-amber-300 border-amber-500/20 bg-amber-500/10' : ''"
                     :disabled="shareActionBusy"
-                    :aria-label="showPresenceInMenu ? $t('terminal.presence.peopleAndSharing', { status: presenceMenuLabel }) : $t('sharedSessions.title')"
+                    :aria-label="shareMenuLabel"
                   >
                     <TerminalRailIcon
                       viewBox="0 0 24 24"
@@ -3819,13 +3824,7 @@ function reportTerminalUiError(error: unknown): void {
                       v-if="activeSharedSessionId"
                       class="absolute -left-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-amber-400"
                     />
-                    <span
-                      v-if="showPresenceInMenu && presenceOthersCount"
-                      data-terminal-presence-count
-                      class="absolute right-0 top-0 rounded bg-blue-700 px-1 text-[10px] text-white"
-                      style="color: #fff !important"
-                      aria-hidden="true"
-                    >{{ presenceOthersCount }}</span>
+                    <TerminalPresenceCount :count="shareMenuPresenceCount" />
                   </button>
                 </NDropdown>
               </span>
@@ -3935,13 +3934,7 @@ function reportTerminalUiError(error: unknown): void {
                   name="people"
                   class="h-4 w-4"
                 />
-                <span
-                  v-if="presenceOthersCount"
-                  data-terminal-presence-count
-                  class="absolute right-0 top-0 rounded bg-blue-700 px-1 text-[10px] text-white"
-                  style="color: #fff !important"
-                  aria-hidden="true"
-                >{{ presenceOthersCount }}</span>
+                <TerminalPresenceCount :count="presenceOthersCount" />
               </button>
             </template>
             {{ presenceMenuLabel }}

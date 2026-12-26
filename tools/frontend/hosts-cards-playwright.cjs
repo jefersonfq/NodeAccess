@@ -149,7 +149,17 @@ async function main() {
 
     await card.locator('[data-host-presence-pill]').hover()
     await page.getByText('bob@example.test', { exact: false }).waitFor()
+    // Levar o mouse até a lista não pode fechá-la: a pessoa pode querer copiar um e-mail.
+    await page.getByText('bob@example.test', { exact: false }).hover()
+    await page.waitForTimeout(500)
+    assert.ok(await page.getByText('bob@example.test', { exact: false }).isVisible(), 'A lista fechou ao receber o mouse')
     await page.mouse.move(0, 0)
+    await page.getByText('bob@example.test', { exact: false }).waitFor({ state: 'hidden' })
+    // A lista de pessoas também abre pelo teclado.
+    await card.locator('[data-host-presence-pill]').press('Enter')
+    await page.getByText('bob@example.test', { exact: false }).waitFor()
+    await page.keyboard.press('Escape')
+    await page.getByText('bob@example.test', { exact: false }).waitFor({ state: 'hidden' })
     await checkBulkOptions(page)
 
     // A busca responde à digitação, sem botão e sem uma consulta por tecla.

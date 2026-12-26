@@ -48,3 +48,11 @@ Usuário abriu a tela nova no dev e autorizou o commit e o PR. A frente foi apli
 ### 2026-12-26T13:38:10-03:00 — Exceções e cobertura
 
 Com autorização do usuário, renovadas seis exceções do Sonar e duas do Gitleaks, com revisão independente PASS. `test:hosts-cards:web` entrou na coleta de cobertura e ganhou o caso das ações em massa. Estimativa local do código novo do produto: 89%. Ran: cartões nos dois temas, presença no terminal, 345 testes das ferramentas, lint e busca por segredos: PASS. O percentual oficial sai no GitHub.
+
+### 2026-12-26T14:44:46-03:00 — Cobertura oficial e achado de acessibilidade
+
+No commit 60f9e4514 o Sonar mediu 68,6%, não os 89% estimados: o cálculo oficial não credita partes visuais executadas só no navegador. Também apontou S6845 no selo de pessoas conectadas.
+
+Correção: extraídos `HostsViewOptions.vue`, `HostAgentOffline.vue` e `TerminalPresenceCount.vue`, com testes de componente. O selo virou controle acessível: abre com o mouse ou com Enter, e a lista continua aberta com o mouse sobre ela. Cinco exceções renovadas de novo, com segunda revisão independente PASS. Medição local pelo mesmo cálculo do CI: acima de 80%.
+
+Ran: cartões nos dois temas, presença, filtros, terminal, testes unitários do frontend, 345 testes das ferramentas, typecheck, lint e manual: PASS. O tema claro, os filtros e a experiência do terminal rodaram antes do último ajuste no selo.

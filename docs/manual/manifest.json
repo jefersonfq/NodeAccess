@@ -3,7 +3,7 @@
     "id": "hosts",
     "title": "Hosts e sessões abertas",
     "summary": "Encontre o equipamento certo e retome seu trabalho com segurança.",
-    "reviewedAt": "2026-12-24T14:52:47.000Z",
+    "reviewedAt": "2026-12-26T17:41:51.000Z",
     "sourceFiles": [
       "apps/frontend/src/views/HostsView.vue",
       "apps/frontend/src/components/TrialResourcesPanel.vue",
@@ -24,6 +24,9 @@
       "apps/frontend/src/layouts/AppLayout.vue",
       "apps/frontend/src/views/HostDashboardView.vue",
       "apps/frontend/src/components/HostAccessIndicator.vue",
+      "apps/frontend/src/components/HostAgentOffline.vue",
+      "apps/frontend/src/components/HostPresencePill.vue",
+      "apps/frontend/src/components/HostsViewOptions.vue",
       "apps/frontend/src/services/host-agent-availability.ts",
       "apps/frontend/src/services/host-dashboard-navigation.ts",
       "apps/backend/src/shared/ssh-host-key.ts",
@@ -95,14 +98,15 @@
       "Conferir o destino",
       "Conectar ou retomar"
     ],
-    "reviewedSourceHash": "a2e379a82b0281ec7bfe4c638f9dfab37ddc53621792757be99614af3348d7b5"
+    "reviewedSourceHash": "76cb425bd63748b112f107f64ddfb89be7d575d9cdcd7b4b8968f28ff9495939"
   },
   {
     "id": "terminal",
     "title": "Terminal e organização das abas",
     "summary": "Trabalhe com várias conexões mantendo o destino e o estado de cada aba claros.",
-    "reviewedAt": "2026-12-24T14:52:47.000Z",
+    "reviewedAt": "2026-12-26T17:41:51.000Z",
     "sourceFiles": [
+      "apps/frontend/src/components/TerminalPresenceCount.vue",
       "apps/frontend/src/views/TerminalView.vue",
       "apps/frontend/src/components/TerminalPresencePanel.vue",
       "apps/frontend/src/composables/useTerminalPresence.ts",
@@ -152,7 +156,7 @@
       "Organizar as abas",
       "Retomar o trabalho"
     ],
-    "reviewedSourceHash": "e3c52b622ed738ee557d323a335752ccf2c953e9da27a50541183bde95efd535"
+    "reviewedSourceHash": "19cea97be1e905f01d60ee14bd4528ad06bd1107f9ba63a4d67547d1e05cb0e5"
   },
   {
     "id": "sharing",

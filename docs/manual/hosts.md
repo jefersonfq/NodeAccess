@@ -22,7 +22,7 @@ Nos perfis guiados anteriores, quando o perfil permitir, **Cadastrar meu host** 
 
 ### Ler e ajustar o cartão
 - Clique no **IP** para copiá-lo. Isso não inicia a conexão. Clicar no **nome** ou em **Conectar** abre o acesso.
-- Passe o mouse sobre **pessoas conectadas** para ver quem está no host. A informação depende da sua permissão.
+- Passe o mouse sobre **pessoas conectadas**, ou chegue até elas com **Tab** e pressione **Enter**, para ver quem está no host. A informação depende da sua permissão.
 - Passe o mouse sobre os ícones para ver protocolo, autenticação e rota.
 - Em **Mais → Mostrar no cartão**, escolha os detalhes exibidos. A escolha vale para este navegador.
 - **Agente offline** aparece sempre, porque impede a conexão. **Conectar** volta a ficar disponível quando o agente retorna.

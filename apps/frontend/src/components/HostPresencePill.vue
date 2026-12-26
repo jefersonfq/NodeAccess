@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { NPopover, NText } from 'naive-ui'
 import { useI18n } from 'vue-i18n'
 import type { AccessMapHost, AccessMapSession } from '@/services/sessions.service'
@@ -36,11 +36,13 @@ const users = computed<PresenceUser[]>(() => {
   return Array.from(byUser.values()).sort((a, b) => a.name.localeCompare(b.name))
 })
 
+const open = ref(false)
 const summaryLabel = computed(() => t('hosts.presence.summary', { count: props.presence.uniqueUsers }, props.presence.uniqueUsers))
 </script>
 
 <template>
   <NPopover
+    v-model:show="open"
     trigger="hover"
     placement="top"
     :show-arrow="false"
@@ -50,11 +52,16 @@ const summaryLabel = computed(() => t('hosts.presence.summary', { count: props.p
       <span
         class="host-presence-pill"
         tabindex="0"
+        role="button"
+        :aria-label="summaryLabel"
+        :aria-expanded="open"
         data-host-presence-pill="true"
         :data-active-sessions="presence.activeSessions"
         :data-unique-users="presence.uniqueUsers"
-        @keydown.enter.stop
-        @keydown.space.stop.prevent
+        @blur="open = false"
+        @keydown.esc.stop="open = false"
+        @keydown.enter.stop.prevent="open = !open"
+        @keydown.space.stop.prevent="open = !open"
       >
         <span
           class="host-presence-dot"

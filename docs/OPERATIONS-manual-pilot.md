@@ -534,3 +534,5 @@ Revisado o capítulo Terminal: novas seções sobre digitar em vários painéis 
 ### NA-0232 · 24/12/2026 · Cartões de Hosts e menu de pessoas
 
 Revisados os capítulos Hosts (busca ao digitar, copiar IP, detalhes do cartão, agente offline, Mais) e Terminal (conectados no menu de compartilhamento, contagem só das outras pessoas). Passaram manual:capture (versão dev), test:manual, test:hosts-cards:web e a revisão de presença do terminal. Atualizadas as ilustrações de Hosts, Terminal e conectados; as demais foram preservadas. Homologação humana pendente.
+
+Revalidação em 26/12/2026: partes de Hosts e do terminal viraram componentes, sem mudança visual. A lista de pessoas conectadas também abre pelo teclado, com Enter; capítulo Hosts atualizado. Ilustrações preservadas.

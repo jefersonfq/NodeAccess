@@ -2144,12 +2144,12 @@
       "file": "apps/frontend/src/views/HostsView.vue",
       "hash": "cdc25cdd05ee25c9ea83a53a4aa750dd",
       "range": {
-        "startLine": 7601,
-        "endLine": 7607,
+        "startLine": 7524,
+        "endLine": 7530,
         "startOffset": 18,
         "endOffset": 19
       },
-      "sourceSha256": "360dc91f12483570391a6af15ec33bf635fe2eacb549b9cc2d35eeede0f014e7",
+      "sourceSha256": "62d7e41de8bbcb6ac61665497c20dc2a0fce6f41668cdd7fdd3c678aa5e3f322",
       "ruleSha256": "364063b4ce150ed114c1a468ac33e4685efcba303096bd136991b75e4031bd4a",
       "rationale": "O input hostPemKeyFileInput de seleção da chave no formulário de host usa class hidden (display:none) e não é o controle apresentado ao usuário. A seleção é aberta por acionador visível nomeado; adicionar label ao elemento oculto não corrige uma falta de nome na interface. A regra exige nome/associação para controles apresentados ao usuário; este controle com display:none não participa da árvore de acessibilidade. Não se usa tabindex=-1 isoladamente como justificativa.",
       "evidence": [
@@ -2184,12 +2184,12 @@
       "file": "apps/frontend/src/views/TerminalView.vue",
       "hash": "60e7faa9dcab3498a418c1ac9a4ab99a",
       "range": {
-        "startLine": 1957,
-        "endLine": 1957,
+        "startLine": 1958,
+        "endLine": 1958,
         "startOffset": 26,
         "endOffset": 39
       },
-      "sourceSha256": "a59ded86d12516e3e0f203886e47c5e30921a578cb076472195d16bdcfd21592",
+      "sourceSha256": "ea79f1f94f713ca8b59068ac759293db4fa251371b256834dc9b3467c856b945",
       "ruleSha256": "e422b9814d51e96d55945aa08aa57681537fee348490e5bc23306846bc159f91",
       "rationale": "O fallback combina relógio e Math.random para correlação de execução de snippet; o caminho preferido já usa crypto.randomUUID. O identificador não é credencial nem concede autorização ao SSH. A definição se refere a valores aleatórios usados em contexto de segurança. A rastreabilidade deste identificador mostrou correlação, sem decisão de privilégio dependente de sua imprevisibilidade.",
       "evidence": [
@@ -2208,12 +2208,12 @@
       "file": "apps/frontend/src/views/TerminalView.vue",
       "hash": "d90c26198ff23a5c54f81269ceed5c01",
       "range": {
-        "startLine": 4598,
-        "endLine": 4612,
+        "startLine": 4591,
+        "endLine": 4605,
         "startOffset": 8,
         "endOffset": 9
       },
-      "sourceSha256": "a59ded86d12516e3e0f203886e47c5e30921a578cb076472195d16bdcfd21592",
+      "sourceSha256": "ea79f1f94f713ca8b59068ac759293db4fa251371b256834dc9b3467c856b945",
       "ruleSha256": "751a2a221f92ba0642e73690cc8ec3f000bb3c0588925108ea4df77bc35826b5",
       "rationale": "O elemento é um separador interativo de colunas/vertical, com role=separator, orientação, valor atual/mínimo/máximo e handler de teclado. Não é um div decorativo colocado indevidamente na ordem de Tab. O handler usa setas da orientação correspondente e ajusta a proporção; o papel separator é efetivamente interativo.",
       "evidence": [
@@ -2230,12 +2230,12 @@
       "file": "apps/frontend/src/views/TerminalView.vue",
       "hash": "d90c26198ff23a5c54f81269ceed5c01",
       "range": {
-        "startLine": 4615,
-        "endLine": 4629,
+        "startLine": 4608,
+        "endLine": 4622,
         "startOffset": 8,
         "endOffset": 9
       },
-      "sourceSha256": "a59ded86d12516e3e0f203886e47c5e30921a578cb076472195d16bdcfd21592",
+      "sourceSha256": "ea79f1f94f713ca8b59068ac759293db4fa251371b256834dc9b3467c856b945",
       "ruleSha256": "751a2a221f92ba0642e73690cc8ec3f000bb3c0588925108ea4df77bc35826b5",
       "rationale": "O elemento é um separador interativo de linhas/horizontal, com role=separator, orientação, valor atual/mínimo/máximo e handler de teclado. Não é um div decorativo colocado indevidamente na ordem de Tab. O handler usa setas da orientação correspondente e ajusta a proporção; o papel separator é efetivamente interativo.",
       "evidence": [
@@ -2252,12 +2252,12 @@
       "file": "apps/frontend/src/views/TerminalView.vue",
       "hash": "cdc25cdd05ee25c9ea83a53a4aa750dd",
       "range": {
-        "startLine": 6217,
-        "endLine": 6223,
+        "startLine": 6210,
+        "endLine": 6216,
         "startOffset": 16,
         "endOffset": 17
       },
-      "sourceSha256": "a59ded86d12516e3e0f203886e47c5e30921a578cb076472195d16bdcfd21592",
+      "sourceSha256": "ea79f1f94f713ca8b59068ac759293db4fa251371b256834dc9b3467c856b945",
       "ruleSha256": "364063b4ce150ed114c1a468ac33e4685efcba303096bd136991b75e4031bd4a",
       "rationale": "O input pemFixFileInput de seleção de chave para corrigir a sessão do terminal usa class hidden (display:none) e não é o controle apresentado ao usuário. A seleção é aberta por acionador visível nomeado; adicionar label ao elemento oculto não corrige uma falta de nome na interface. A regra exige nome/associação para controles apresentados ao usuário; este controle com display:none não participa da árvore de acessibilidade. Não se usa tabindex=-1 isoladamente como justificativa.",
       "evidence": [
