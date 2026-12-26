@@ -526,3 +526,7 @@ O lint alterou a formatação do terminal e a declaração de retorno de useTerm
 ### NA-0230 · 23/12/2026 · Seleção de host
 
 Revalidado o capítulo Terminal. Um clique no navegador de sessões continua abrindo uma aba e Enter continua disponível. A repetição do clique duplo já identificada pelo navegador não deve abrir uma segunda aba, mesmo com atraso no processamento. Procedimento e aparência preservados. O componente não integra a lista de fontes do capítulo. Capturas demonstrativas da versão 2.3.0 geradas em diretório isolado e conferidas, sem substituir as ilustrações existentes. Passaram test:manual, manual:check-reviewed, manual:capture e test:terminal-experience:web com o frontend do workspace. A prova adicional simulou um intervalo de 650 ms e verificou separadamente o primeiro clique, a repetição, Enter e um novo clique.
+
+### NA-0231 · 24/12/2026 · Espelhamento e fechamento de abas
+
+Revisado o capítulo Terminal: novas seções sobre digitar em vários painéis e sobre fechar abas ou recarregar. Passaram manual:capture (versão dev), test:manual, a experiência do terminal nos dois temas e a divisão de tela, que cobre espelhamento, recarga e "Fechar outras". Conferida a captura do terminal, sem mudança visual; ilustrações existentes preservadas. Homologação humana pendente.

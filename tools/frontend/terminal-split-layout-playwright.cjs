@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 const { artifactPath } = require('../shared/private-artifacts.cjs')
 const { chromium } = require('playwright')
+const { attachBrowserCoverage } = require('../coverage/playwright-coverage.cjs')
 
 const FRONTEND = (process.env.FRONTEND_BASE || 'http://127.0.0.1:5174').replace(/\/$/, '')
 const EXECUTABLE_PATH = process.env.PLAYWRIGHT_EXECUTABLE_PATH || '/usr/bin/chromium-browser'
@@ -64,7 +65,7 @@ async function main() {
     localStorage.setItem('na_refresh_token', 'split-layout-refresh')
     localStorage.setItem('na_ui_terminal_display_mode', 'workspace')
     sessionStorage.setItem('na:pending-terminal-host', JSON.stringify(pendingHost))
-    window.__splitHarness = { resizeMessages: [], errors: [], longTasks: [], layoutShifts: [] }
+    window.__splitHarness = { inputs: {}, resizeMessages: [], errors: [], longTasks: [], layoutShifts: [] }
     try {
       new PerformanceObserver((list) => window.__splitHarness.longTasks.push(...list.getEntries().map((entry) => entry.duration))).observe({ type: 'longtask', buffered: true })
       new PerformanceObserver((list) => window.__splitHarness.layoutShifts.push(...list.getEntries().filter((entry) => !entry.hadRecentInput).map((entry) => entry.value))).observe({ type: 'layout-shift', buffered: true })
@@ -84,6 +85,11 @@ async function main() {
         }, 20)
       }
       send(value) {
+        const inputHostId = this.url.match(/\/ws\/ssh\/(\d+)/)?.[1]
+        if (inputHostId && typeof value !== 'string') {
+          const inputs = window.__splitHarness.inputs
+          inputs[inputHostId] = (inputs[inputHostId] || '') + new TextDecoder().decode(value)
+        }
         try {
           const message = JSON.parse(typeof value === 'string' ? value : new TextDecoder().decode(value))
           if (message.type === 'resize') window.__splitHarness.resizeMessages.push(message)
@@ -119,6 +125,8 @@ async function main() {
   })
 
   const page = await context.newPage()
+  // Opt-in (BROWSER_COVERAGE_DIR): the Sonar coverage run collects the Vue code this flow exercises.
+  await attachBrowserCoverage(page, browser)
   page.setDefaultTimeout(20_000)
   const cdp = await context.newCDPSession(page)
   await cdp.send('Performance.enable')
@@ -160,6 +168,18 @@ async function main() {
   const panes = page.locator('[data-terminal-split-pane]')
   await panes.first().waitFor()
   if (await panes.count() !== 4) throw new Error(`Esperados 4 painéis, encontrados ${await panes.count()}`)
+
+  // O espelhamento alcança só os painéis visíveis; 9605 e 9606 estão conectados fora da divisão.
+  await page.locator('[data-terminal-action="mirror-input"]').click()
+  await panes.first().click()
+  await page.evaluate(() => { window.__splitHarness.inputs = {} })
+  await page.keyboard.type('uptime')
+  await page.waitForFunction(() => window.__splitHarness.inputs['9604']?.includes('uptime'))
+  await page.waitForTimeout(150)
+  const mirrored = await page.evaluate(() => window.__splitHarness.inputs)
+  const receivers = Object.keys(mirrored).filter((hostId) => mirrored[hostId].includes('uptime')).sort((a, b) => a.localeCompare(b))
+  if (receivers.join(',') !== '9601,9602,9603,9604') throw new Error(`Espelhamento chegou a sessões incorretas: ${receivers.join(',')}`)
+  await page.locator('[data-terminal-action="mirror-input"]').click()
 
   // A visualização pode mudar sem perder a composição ou as proporções do split.
   const ratiosBeforeFocus = await panes.evaluateAll((items) => items.map((item) => {
@@ -374,6 +394,33 @@ async function main() {
   await panes.first().waitFor({ state: 'detached' })
   if (await page.locator('[data-terminal-container="true"]').count() !== 5) throw new Error('Sair da divisão encerrou ou removeu sessões abertas')
 
+  // Recarregar com sessões ativas pede confirmação e cancelar preserva as abas.
+  const unloadDialog = page.waitForEvent('dialog')
+  await page.evaluate(() => { setTimeout(() => location.reload(), 0) })
+  const unload = await unloadDialog
+  if (unload.type() !== 'beforeunload') throw new Error(`Aviso inesperado ao recarregar: ${unload.type()}`)
+  await unload.dismiss()
+  if (await page.locator('[data-terminal-container="true"]').count() !== 5) throw new Error('Cancelar a recarga não preservou as abas')
+
+  // "Fechar outras" só encerra depois da confirmação.
+  const chooseTabAction = async (label) => {
+    await page.locator('.terminal-tab-strip .terminal-tab').first().click({ button: 'right' })
+    await page.locator('.n-dropdown-menu:visible').last().getByText(label).click()
+  }
+  const closeOthers = () => chooseTabAction(/^(Fechar outras|Close others)$/)
+  await chooseTabAction(/^(Fechar à direita|Close tabs to the right)$/)
+  await page.locator('.n-dialog').getByText(/Encerrar 4 sessões ativas\?|End 4 active sessions\?/).waitFor()
+  await page.locator('.n-dialog').getByRole('button', { name: /^(Cancelar|Cancel)$/ }).click()
+  await page.locator('.n-dialog').waitFor({ state: 'detached' })
+  await closeOthers()
+  await page.locator('.n-dialog').getByText(/Encerrar 4 sessões ativas\?|End 4 active sessions\?/).waitFor()
+  await page.locator('.n-dialog').getByRole('button', { name: /^(Cancelar|Cancel)$/ }).click()
+  await page.locator('.n-dialog').waitFor({ state: 'detached' })
+  if (await page.locator('[data-terminal-container="true"]').count() !== 5) throw new Error('Cancelar "Fechar outras" encerrou sessões')
+  await closeOthers()
+  await page.locator('.n-dialog').getByRole('button', { name: /Encerrar e fechar|End and close/ }).click()
+  await page.waitForFunction(() => document.querySelectorAll('[data-terminal-container="true"]').length === 1)
+
   const runtime = await page.evaluate(() => ({
     longTasks: window.__splitHarness.longTasks,
     cumulativeLayoutShift: window.__splitHarness.layoutShifts.reduce((total, value) => total + value, 0),
@@ -384,9 +431,16 @@ async function main() {
   performance.longestTaskMs = Math.round(Math.max(0, ...runtime.longTasks))
   performance.cumulativeLayoutShift = Math.round(runtime.cumulativeLayoutShift * 10_000) / 10_000
   performance.liveDomNodes = runtime.liveDomNodes
-  const exceededBudgets = Object.entries(PERFORMANCE_BUDGETS).filter(([metric, budget]) => performance[metric] > budget)
+  // V8 capture slows the page down: budgets are judged only by the uninstrumented run.
+  const exceededBudgets = process.env.BROWSER_COVERAGE_DIR ? [] : Object.entries(PERFORMANCE_BUDGETS).filter(([metric, budget]) => performance[metric] > budget)
   if (exceededBudgets.length) throw new Error(`Orçamento de performance excedido: ${exceededBudgets.map(([metric, budget]) => `${metric}=${performance[metric]} > ${budget}`).join(', ')}`)
   if (runtime.browserErrors.length) throw new Error(`Erros no navegador: ${runtime.browserErrors.join(' | ')}`)
+
+  // "Fechar todas" também confirma; sem abas, a tela do terminal é deixada.
+  const resizeMessages = await page.evaluate(() => window.__splitHarness.resizeMessages.length)
+  await chooseTabAction(/^(Fechar todas|Close all tabs)$/)
+  await page.locator('.n-dialog').getByRole('button', { name: /Encerrar e fechar|End and close/ }).click()
+  await page.waitForFunction(() => document.querySelectorAll('[data-terminal-container="true"]').length === 0)
 
   const report = {
     ok: true,
@@ -403,7 +457,7 @@ async function main() {
     narrowLayout,
     performance,
     performanceBudgets: PERFORMANCE_BUDGETS,
-    resizeMessages: await page.evaluate(() => window.__splitHarness.resizeMessages.length),
+    resizeMessages,
     browserErrors: runtime.browserErrors,
   }
   require('node:fs').writeFileSync(REPORT_PATH, JSON.stringify(report, null, 2))

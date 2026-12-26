@@ -42,7 +42,7 @@ import GraphicalSessionView from '@/views/GraphicalSessionView.vue'
 import { useTerminalStore } from '@/stores/terminals'
 import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/ui'
-import { broadcastEnabled } from '@/composables/useTerminalBroadcast'
+import { broadcastEnabled, setBroadcastTargets } from '@/composables/useTerminalBroadcast'
 import type { HostKeyVerificationChallenge, CredentialsChallenge, SavePasswordOffer, TunnelState } from '@/composables/useTerminal'
 import { applyTerminalPreset, deferTerminalLayoutResize, termSettings, setShowTerminalToolbar, hintForErrorCode } from '@/composables/useTerminal'
 import { pemKeyService } from '@/services/pem-key.service'
@@ -756,21 +756,50 @@ function goBackFromTerminal(): void {
   void router.push(route.query.returnTo === 'dashboard' ? { name: 'dashboard' } : { name: 'hosts' }).catch(reportTerminalUiError)
 }
 
+function hasLiveSession(tabId: string): boolean {
+  return tabStatus.value[tabId] === 'connected' || tabStatus.value[tabId] === 'connecting'
+}
+
+/** Closing several tabs ends their sessions for good, so ask first when any is still live. */
+function closeTabs(ids: string[], beforeClose?: () => void): void {
+  const closeNow = (): void => {
+    beforeClose?.()
+    ids.filter((id) => termStore.tabs.some((tab) => tab.id === id)).forEach((id) => closeTab(id))
+  }
+  const live = ids.filter(hasLiveSession)
+  if (live.length === 0) {
+    closeNow()
+    return
+  }
+  const names = termStore.tabs.filter((tab) => live.includes(tab.id)).map((tab) => tab.hostName)
+  dialog.warning({
+    title: t('terminal.closeTabsConfirm.title', { count: live.length }, live.length),
+    content: t('terminal.closeTabsConfirm.content', { names: names.join(', ') }),
+    positiveText: t('terminal.closeTabsConfirm.confirm'),
+    negativeText: t('common.cancel'),
+    onPositiveClick: closeNow,
+  })
+}
+
+/** Reloading or leaving the page drops every open session; let the browser ask first. */
+function onBeforeUnload(event: BeforeUnloadEvent): void {
+  if (!termStore.tabs.some((tab) => hasLiveSession(tab.id))) return
+  event.preventDefault()
+  event.returnValue = ''
+}
+
 function closeOtherTabs(id: string): void {
-  const idsToClose = termStore.tabs.filter((tab) => tab.id !== id).map((tab) => tab.id)
-  idsToClose.forEach((tabId) => closeTab(tabId))
+  closeTabs(termStore.tabs.filter((tab) => tab.id !== id).map((tab) => tab.id), () => termStore.activate(id))
 }
 
 function closeTabsToRight(id: string): void {
   const currentIndex = termStore.tabs.findIndex((tab) => tab.id === id)
   if (currentIndex === -1) return
-  const idsToClose = termStore.tabs.slice(currentIndex + 1).map((tab) => tab.id)
-  idsToClose.forEach((tabId) => closeTab(tabId))
+  closeTabs(termStore.tabs.slice(currentIndex + 1).map((tab) => tab.id))
 }
 
 function closeAllTabs(): void {
-  const idsToClose = termStore.tabs.map((tab) => tab.id)
-  idsToClose.forEach((tabId) => closeTab(tabId))
+  closeTabs(termStore.tabs.map((tab) => tab.id))
 }
 
 function duplicateTab(tabId: string): void {
@@ -890,10 +919,7 @@ function onTabMenuSelect(key: string | number): void {
   if (action === 'move-popout') openTabInPopout(tabId, 'move')
   if (action === 'duplicate') duplicateTab(tabId)
   if (action === 'close') closeTab(tabId)
-  if (action === 'close-others') {
-    termStore.activate(tabId)
-    closeOtherTabs(tabId)
-  }
+  if (action === 'close-others') closeOtherTabs(tabId)
   if (action === 'close-right') closeTabsToRight(tabId)
 }
 
@@ -2514,6 +2540,8 @@ const splitGridTabs  = computed(() => {
 const splitTabIds    = computed(() => splitGridTabs.value.map((tab) => tab.id))
 const splitSlotCount = computed(() => splitPaneOrder.value.length)
 const hasAnySplit    = computed(() => splitEnabled.value && splitSlotCount.value > 1)
+// Sync flush: a keystroke must never reach a pane that has just left the screen.
+watch(() => hasAnySplit.value ? splitTabIds.value : [], (ids) => setBroadcastTargets(ids), { immediate: true, flush: 'sync' })
 const canApplySplitComposition = computed(() => splitComposerSelection.value.length >= 2 && splitComposerSelection.value.length <= maxPanes)
 const splitGroupStorageKey = computed(() => `na_terminal_split_groups:${auth.user?.tenantId ?? 0}:${auth.user?.id ?? 0}`)
 const singleVisibleTabId = computed(() => termStore.activeId ?? termStore.tabs[0]?.id ?? null)
@@ -2857,6 +2885,7 @@ onMounted(()   => window.addEventListener(SESSION_EXPIRED_EVENT, resetTerminalVi
 onMounted(()   => window.addEventListener(TERMINAL_LAYOUT_RESET_EVENT, resetTerminalLayoutState))
 onMounted(()   => window.addEventListener(FEATURES_UPDATED_EVENT, onTerminalFeaturesUpdated))
 onMounted(()   => window.addEventListener('resize', onWindowResize))
+onMounted(()   => window.addEventListener('beforeunload', onBeforeUnload))
 onMounted(()   => document.addEventListener('fullscreenchange', syncBrowserFullscreenState))
 onMounted(()   => nextTick(() => { void tryAutoBrowserFullscreen() }))
 onMounted(()   => { if (isTerminalSessionsMode.value) void loadSessionsNavigator() })
@@ -2868,6 +2897,8 @@ onUnmounted(() => {
   window.removeEventListener(TERMINAL_LAYOUT_RESET_EVENT, resetTerminalLayoutState)
   window.removeEventListener(FEATURES_UPDATED_EVENT, onTerminalFeaturesUpdated)
   window.removeEventListener('resize', onWindowResize)
+  window.removeEventListener('beforeunload', onBeforeUnload)
+  setBroadcastTargets([])
   document.removeEventListener('fullscreenchange', syncBrowserFullscreenState)
   macroNotice?.destroy()
   Object.keys(activeExpectMacros.value).forEach((tabId) => cancelExpectSendMacro(tabId, false))
@@ -3624,6 +3655,9 @@ function reportTerminalUiError(error: unknown): void {
                   text
                   class="px-2 relative"
                   :class="broadcastEnabled ? 'text-orange-400' : 'text-gray-400 hover:text-white'"
+                  data-terminal-action="mirror-input"
+                  :aria-label="broadcastEnabled ? $t('terminal.mirrorOff') : $t('terminal.mirrorOn')"
+                  :aria-pressed="broadcastEnabled"
                   @click="broadcastEnabled = !broadcastEnabled"
                 >
                   <span class="text-sm">⟳</span>
