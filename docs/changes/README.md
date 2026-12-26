@@ -4,6 +4,7 @@ Planos e registros versionados por implementação. PRs e checkpoints identifica
 
 | Mudança | Plano | Registro IA |
 |---|---|---|
+| NA-0231 — Espelhamento e perda de abas do terminal (estado no PR) | [plano](2026/12/NA-0231-terminal-mirror-tabs/plan.md) | [registro](2026/12/NA-0231-terminal-mirror-tabs/implementation.md) |
 | NA-0230 — Integração local das doze frentes | [plano](2026/12/NA-0230-local-integration/plan.md) | [registro](2026/12/NA-0230-local-integration/implementation.md) |
 | NA-0229 — Dependências e imagens de execução | [plano](2026/12/NA-0229-runtime-images/plan.md) | [registro](2026/12/NA-0229-runtime-images/implementation.md) |
 | NA-0228 — SQLite no guacd e no agente TLS | [plano](2026/12/NA-0228-sqlite-apk/plan.md) | [registro](2026/12/NA-0228-sqlite-apk/implementation.md) |

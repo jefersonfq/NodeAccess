@@ -1872,8 +1872,8 @@
     "searchHost": "Buscar host...",
     "mirrorOn": "Espelhar Entrada",
     "mirrorOff": "Desativar Espelhamento",
-    "mirrorDesc": "Replica os comandos digitados em todos os painéis ativos",
-    "mirrorActive": "⚡ Entrada sendo espelhada em todos os painéis",
+    "mirrorDesc": "Replica o que você digita nos painéis visíveis da divisão",
+    "mirrorActive": "⚡ Entrada espelhada nos painéis visíveis. Abas fora da divisão não recebem",
     "shortcutsHint": "Copiar {copy} • Colar {paste} • Buscar {find}",
     "shortcutsHintTooltip": "Dica rápida de atalhos para este sistema. Você também pode usar os botões de Texto e Colar quando preferir.",
     "shortcutsButton": "Ver atalhos do terminal",
@@ -1892,6 +1892,11 @@
     "shortcutsTerminalNote": "Atalhos não listados continuam indo para a sessão SSH quando o terminal está em foco.",
     "recommendedPresetShort": "Preset {platform}",
     "recommendedPresetTooltip": "Reaplicar o preset recomendado para {platform} neste terminal",
+    "closeTabsConfirm": {
+      "title": "Encerrar 1 sessão ativa? | Encerrar {count} sessões ativas?",
+      "content": "As conexões serão encerradas e o que estiver em execução pode ser interrompido: {names}.",
+      "confirm": "Encerrar e fechar"
+    },
     "tabMenu": {
       "moveLeft": "Mover aba para a esquerda",
       "moveRight": "Mover aba para a direita",

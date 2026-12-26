@@ -1868,8 +1868,8 @@
     "searchHost": "Search host...",
     "mirrorOn": "Mirror Input",
     "mirrorOff": "Disable Mirroring",
-    "mirrorDesc": "Replicates keystrokes to all active panes",
-    "mirrorActive": "⚡ Input is being mirrored to all panes",
+    "mirrorDesc": "Replicates what you type to the panes visible in the split",
+    "mirrorActive": "⚡ Input is mirrored to the visible panes. Tabs outside the split do not receive it",
     "shortcutsHint": "Copy {copy} • Paste {paste} • Search {find}",
     "shortcutsHintTooltip": "Quick shortcut hint for this platform. You can also use the Text and Paste buttons whenever you prefer.",
     "shortcutsButton": "View terminal shortcuts",
@@ -1888,6 +1888,11 @@
     "shortcutsTerminalNote": "Shortcuts not listed continue to go to the SSH session while the terminal is focused.",
     "recommendedPresetShort": "{platform} preset",
     "recommendedPresetTooltip": "Reapply the recommended preset for {platform} in this terminal",
+    "closeTabsConfirm": {
+      "title": "End 1 active session? | End {count} active sessions?",
+      "content": "The connections will be closed and anything still running may be interrupted: {names}.",
+      "confirm": "End and close"
+    },
     "tabMenu": {
       "moveLeft": "Move tab left",
       "moveRight": "Move tab right",

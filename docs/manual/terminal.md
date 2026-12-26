@@ -28,6 +28,14 @@ Os modos de exibição ajudam a organizar abas, ferramentas e painéis. A ação
 
 Ao usar um painel de arquivos, confirme que ele pertence à sessão desejada. No painel **Arquivos**, o menu **Utilitários** facilita cópia entre suas sessões e edição no aplicativo local com agente pessoal Windows. O caminho selecionado e a conexão autenticada são reaproveitados; o comando direto é preparado para revisão e não executado automaticamente. O procedimento de edição e transferência está em [Arquivos e SFTP](/manual/sftp).
 
+### Digitar em vários painéis ao mesmo tempo
+Com a tela dividida, **Espelhar Entrada** repete o que você digita ou cola nos outros painéis **visíveis** da divisão. Abas abertas fora da divisão não recebem nada. Confira os hosts na tela antes de ativar e desative assim que terminar.
+
+### Fechar abas e recarregar a página
+Ao usar **Fechar outras**, **Fechar à direita** ou **Fechar todas** com sessões ativas, o NodeAccess informa quantas serão encerradas e em quais hosts, e só fecha após **Encerrar e fechar**. Fechar uma única aba continua imediato.
+
+Recarregar ou sair da página encerra as conexões. Com sessões ativas, o navegador pede confirmação antes; cancele para manter as abas.
+
 ## Ver quem está conectado ao host
 No espaço de trabalho do terminal, administradores e usuários com permissão para visualizar sessões ao vivo podem abrir **Conectados neste host**, pelo ícone de pessoas na barra lateral. O contador indica pessoas, incluindo você; a lista agrupa as sessões de cada pessoa.
 

@@ -85,7 +85,7 @@ test('isolated browser orchestration uses loopback fixtures and private outputs 
       assert.equal((await fetch(env.FRONTEND_BASE + '/api/v1/user')).status, 404)
       return { exitCode: 0, timedOut: false }
     } })
-  assert.equal(requiredBrowserHarnesses.length, 25)
+  assert.equal(requiredBrowserHarnesses.length, 26)
   assert.equal(result.harnesses.at(-1).coverageMode, 'node-and-browser')
   assert.equal(result.status, 'passed'); assert.equal(result.phase, 'complete'); assert.equal(vite.closed, true)
   assert.deepEqual(runs, requiredBrowserHarnesses.map(([, script]) => script))
@@ -255,7 +255,7 @@ test('failed frontend retains bounded stack coordinates without private text or 
   assert.doesNotMatch(JSON.stringify(result), /PRIVATE|selector/)
 })
 
-for (const name of ['ha', 'audit-input', 'tacacs-tls', 'security-center', 'connected-devices', 'highlight-budget', 'vault-extension']) {
+for (const name of ['terminal-split', 'ha', 'audit-input', 'tacacs-tls', 'security-center', 'connected-devices', 'highlight-budget', 'vault-extension']) {
   test(`new required browser harness ${name} blocks completion on failure`, async t => {
     const root = fixture(t), vite = fakeVite(), calls = []
     const script = requiredBrowserHarnesses.find(([candidate]) => candidate === name)[1]

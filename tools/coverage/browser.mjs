@@ -16,6 +16,7 @@ const { resolveExecutable } = createRequire(import.meta.url)('../shared/trusted-
 export const requiredBrowserHarnesses = [
   ['frontend', 'tools/frontend/sonar-frontend-review.cjs'], ['table', 'tools/sonarqube/table-review.cjs'],
   ['terminal', 'tools/frontend/terminal-experience-playwright.cjs'],
+  ['terminal-split', 'tools/frontend/terminal-split-layout-playwright.cjs'],
   ['terminal-presence', 'tools/frontend/terminal-presence-playwright.cjs'], ['platform', 'tools/frontend/platform-settings-playwright.cjs'],
   ['flows', 'tools/frontend/sonar-flow-coverage.cjs'],
   ['sftp-transfers', 'tools/frontend/sftp-transfer-playwright.cjs'],
