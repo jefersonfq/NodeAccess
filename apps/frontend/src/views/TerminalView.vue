@@ -1989,6 +1989,12 @@ const presence = useTerminalPresence({
   active: isTerminalActive,
 })
 const presencePeople = presence.people
+const presenceOthersCount = computed(() => presenceReady.value
+  ? presencePeople.value.filter((person) => person.user.id !== auth.user?.id).length : 0)
+const presenceMenuLabel = computed(() => presenceOthersCount.value
+  ? t('terminal.presence.menuOthers', { count: presenceOthersCount.value }, presenceOthersCount.value)
+  : t('terminal.presence.title'))
+const showPresenceInMenu = computed(() => canViewPresence.value && activeHostId.value !== null)
 const presenceNotice = presence.notice
 const presenceLoading = presence.loading
 const presenceUnavailable = presence.unavailable
@@ -2057,7 +2063,7 @@ const showSharedSessionManagerAction = computed(() => !!activeSharedSessionId.va
 const canCreateOwnSessionLink = computed(() => activeHostId.value !== null && (trialResources.value === null || trialResources.value.includes('sharing')))
 const canCreateLiveSessionLink = computed(() => activeSessionId.value !== null)
 const shareActionBusy = computed(() => creatingHostLink.value || creatingSharedSession.value)
-function renderDropdownIcon(icon: 'share' | 'ownSession' | 'jit'): () => import('vue').VNode {
+function renderDropdownIcon(icon: 'people' | 'share' | 'ownSession' | 'jit'): () => import('vue').VNode {
   return (): import('vue').VNode => h(TerminalRailIcon, { name: icon, class: 'h-4 w-4' })
 }
 
@@ -2099,7 +2105,10 @@ const shareMenuOptions = computed<DropdownOption[]>(() => {
     })
   }
 
-  return !guidedTrial.value ? options : options.filter(option => option.key === 'live-session')
+  const available = !guidedTrial.value ? options : options.filter(option => option.key === 'live-session')
+  return showPresenceInMenu.value
+    ? [{ key: 'presence', label: presenceMenuLabel.value, icon: renderDropdownIcon('people') }, { type: 'divider', key: 'presence-divider' }, ...available]
+    : available
 })
 
 watch(activeHostId, async (hostId) => {
@@ -2399,6 +2408,10 @@ async function reclaimSharedSessionControlFromTerminal(): Promise<void> {
 
 function onShareModeSelect(key: string | number): void {
   const value = String(key)
+  if (value === 'presence') {
+    toggleSidebarPanel('presence')
+    return
+  }
   if (value === 'own-session') {
     void generateQuickHostLink()
     return
@@ -3790,7 +3803,7 @@ function reportTerminalUiError(error: unknown): void {
                     class="relative flex h-10 w-10 items-center justify-center rounded-xl border border-transparent text-gray-400 transition-colors hover:border-gray-700 hover:bg-[#1c1d21] hover:text-white"
                     :class="activeSharedSessionId ? 'text-amber-300 border-amber-500/20 bg-amber-500/10' : ''"
                     :disabled="shareActionBusy"
-                    :aria-label="$t('sharedSessions.title')"
+                    :aria-label="showPresenceInMenu ? $t('terminal.presence.peopleAndSharing', { status: presenceMenuLabel }) : $t('sharedSessions.title')"
                   >
                     <TerminalRailIcon
                       viewBox="0 0 24 24"
@@ -3804,8 +3817,15 @@ function reportTerminalUiError(error: unknown): void {
                     />
                     <span
                       v-if="activeSharedSessionId"
-                      class="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-amber-400"
+                      class="absolute -left-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-amber-400"
                     />
+                    <span
+                      v-if="showPresenceInMenu && presenceOthersCount"
+                      data-terminal-presence-count
+                      class="absolute right-0 top-0 rounded bg-blue-700 px-1 text-[10px] text-white"
+                      style="color: #fff !important"
+                      aria-hidden="true"
+                    >{{ presenceOthersCount }}</span>
                   </button>
                 </NDropdown>
               </span>
@@ -3896,7 +3916,7 @@ function reportTerminalUiError(error: unknown): void {
           </NTooltip>
 
           <NTooltip
-            v-if="canViewPresence && activeHostId !== null"
+            v-if="showPresenceInMenu && !canCreateOwnSessionLink"
             trigger="hover"
             placement="right"
             :delay="300"
@@ -3907,7 +3927,7 @@ function reportTerminalUiError(error: unknown): void {
                 class="relative flex h-10 w-10 items-center justify-center rounded-xl border transition-colors"
                 style="order: 3"
                 :class="showPresence ? 'border-blue-500/30 bg-blue-500/12 text-blue-300' : 'border-transparent text-gray-400 hover:border-gray-700 hover:bg-[#1c1d21] hover:text-white'"
-                :aria-label="$t('terminal.presence.title') + (presenceReady ? ': ' + presencePeople.length : '')"
+                :aria-label="presenceMenuLabel"
                 :aria-expanded="showPresence"
                 @click="toggleSidebarPanel('presence')"
               >
@@ -3916,12 +3936,15 @@ function reportTerminalUiError(error: unknown): void {
                   class="h-4 w-4"
                 />
                 <span
+                  v-if="presenceOthersCount"
+                  data-terminal-presence-count
                   class="absolute right-0 top-0 rounded bg-blue-700 px-1 text-[10px] text-white"
+                  style="color: #fff !important"
                   aria-hidden="true"
-                >{{ presenceReady ? presencePeople.length : '—' }}</span>
+                >{{ presenceOthersCount }}</span>
               </button>
             </template>
-            {{ $t('terminal.presence.title') }} · {{ presenceReady ? presencePeople.length : '—' }}
+            {{ presenceMenuLabel }}
           </NTooltip>
 
           <NTooltip

@@ -3,7 +3,7 @@
     "id": "hosts",
     "title": "Hosts e sessões abertas",
     "summary": "Encontre o equipamento certo e retome seu trabalho com segurança.",
-    "reviewedAt": "2026-12-22T00:16:16.415Z",
+    "reviewedAt": "2026-12-24T14:52:47.000Z",
     "sourceFiles": [
       "apps/frontend/src/views/HostsView.vue",
       "apps/frontend/src/components/TrialResourcesPanel.vue",
@@ -95,13 +95,13 @@
       "Conferir o destino",
       "Conectar ou retomar"
     ],
-    "reviewedSourceHash": "acd506167fa7b8bc16ebd52e6605b550bf3badfefb03e0683ab1d2c1e7869a88"
+    "reviewedSourceHash": "a2e379a82b0281ec7bfe4c638f9dfab37ddc53621792757be99614af3348d7b5"
   },
   {
     "id": "terminal",
     "title": "Terminal e organização das abas",
     "summary": "Trabalhe com várias conexões mantendo o destino e o estado de cada aba claros.",
-    "reviewedAt": "2026-12-24T12:20:00.000Z",
+    "reviewedAt": "2026-12-24T14:52:47.000Z",
     "sourceFiles": [
       "apps/frontend/src/views/TerminalView.vue",
       "apps/frontend/src/components/TerminalPresencePanel.vue",
@@ -152,7 +152,7 @@
       "Organizar as abas",
       "Retomar o trabalho"
     ],
-    "reviewedSourceHash": "cf5186f4a0ee316a2da90d43f4eb0e59e9799b011a4012b77ad8c36673b6aafb"
+    "reviewedSourceHash": "e3c52b622ed738ee557d323a335752ccf2c953e9da27a50541183bde95efd535"
   },
   {
     "id": "sharing",

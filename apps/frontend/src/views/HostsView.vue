@@ -25,7 +25,7 @@ import { useI18n } from 'vue-i18n'
 import {
   NSpace, NInput, NInputNumber, NSelect, NButton, NCard, NTag, NSpin, NSwitch,
   NEmpty, NGrid, NGridItem, NText, NAlert, NModal, NForm, NFormItem,
-  NScrollbar, NTooltip, NDropdown, NPagination, NCheckbox, NTree, NTreeSelect, useMessage, useDialog,
+  NScrollbar, NTooltip, NDropdown, NConfigProvider, NPagination, NPopover, NRadioButton, NRadioGroup, NCheckbox, NTree, NTreeSelect, useMessage, useDialog,
 } from 'naive-ui'
 import type { VNodeChild } from 'vue'
 import type { DropdownOption, SelectOption, TreeOption } from 'naive-ui'
@@ -74,6 +74,9 @@ import { hostLinkService, type HostLinkListItem } from '@/services/host-link.ser
 import { snippetService, type Snippet } from '@/services/snippet.service'
 import {
   hostDisplayMode,
+  hiddenHostCardFields,
+  setHostCardFieldVisible,
+  HOST_CARD_FIELDS,
   hostsDefaultView,
   hostsSidebarWidth,
   homeMaxFavorites,
@@ -108,6 +111,8 @@ import HostOsIcon from '@/components/HostOsIcon.vue'
 import QuickAccessHostCard from '@/components/QuickAccessHostCard.vue'
 import HostAccessIndicator from '@/components/HostAccessIndicator.vue'
 import { hostAgentAvailability } from '@/services/host-agent-availability'
+import { useUiStore } from '@/stores/ui'
+import { brandAccentOverrides } from '@/theme/brand-accent'
 import HostPresencePill from '@/components/HostPresencePill.vue'
 import { exactRecentAccess, formatRecentAccess } from '@/utils/host-recent-access'
 
@@ -123,6 +128,7 @@ const route     = useRoute()
 const auth      = useAuthStore()
 const termStore = useTerminalStore()
 const msg       = useMessage()
+const ui        = useUiStore()
 const dialog    = useDialog()
 const { t, locale } = useI18n()
 type HostsPerfMode = 'normal' | 'list-minimal' | 'no-presence'
@@ -522,6 +528,24 @@ const hostDisplayModeOptions = computed(() => [
   { label: t('hosts.view.cards'), value: 'cards' },
   { label: t('hosts.view.list'), value: 'list' },
 ])
+
+const accentOverrides = computed(() => brandAccentOverrides(ui.isDark))
+const showViewOptions = ref(false)
+const cardFields = computed(() => new Set(HOST_CARD_FIELDS.filter((field) => !hiddenHostCardFields.value.includes(field))))
+
+function runViewOption(action: () => void): void {
+  showViewOptions.value = false
+  action()
+}
+
+async function copyHostAddress(host: HostPublic): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(host.ip)
+    msg.success(t('hosts.card.addressCopied', { address: host.ip }))
+  } catch {
+    msg.error(t('hosts.card.addressCopyFailed', { address: host.ip }))
+  }
+}
 
 function updateHostDisplayPreference(value: HostDisplayMode): void {
   setHostDisplayMode(value)
@@ -1577,7 +1601,7 @@ watchDebounced(search, () => {
   } else if (!isClientOnlySelection.value) {
     void load({ background: true })
   }
-}, { debounce: 500, maxWait: 1500 })
+}, { debounce: 300, maxWait: 1500 })
 
 const visiblePage = ref(!explicitNavigation && Number.isSafeInteger(savedNavigation.page) && savedNavigation.page! > 0 ? savedNavigation.page! : 1)
 watch([selectedKey, search, sidebarSearch, visiblePage], () => {
@@ -2278,10 +2302,11 @@ const pageSizeModel = computed({
   },
 })
 
-watch([selectedKey, search, hostDisplayMode], ([key]) => {
+watch([selectedKey, search, hostDisplayMode], ([key], [, previousSearch]) => {
   if (linkedHostId.value && (key !== 'all' || search.value.trim())) clearLinkedHost()
   visiblePage.value = 1
-  if (!isClientOnlySelection.value) {
+  // Typing waits for a pause (see the debounced search above); section and layout changes load right away.
+  if (search.value === previousSearch && !isClientOnlySelection.value) {
     void load({ background: true })
   }
   if (key === 'home') {
@@ -4536,10 +4561,9 @@ function accessProtocolLabel(protocol: HostPublic['accessProtocol'] | undefined)
   return translateOr(`hosts.protocols.${normalized}`, accessProtocolFallbackLabels[normalized] ?? 'SSH')
 }
 
-function accessProtocolTagType(protocol: HostPublic['accessProtocol']): 'default' | 'info' | 'warning' | 'success' {
-  if (protocol === 'ssh') return 'success'
+// Only Telnet is flagged, because it is not encrypted. The others carry no state.
+function accessProtocolTagType(protocol: HostPublic['accessProtocol']): 'default' | 'warning' {
   if (protocol === 'telnet') return 'warning'
-  if (protocol === 'rdp' || protocol === 'vnc') return 'info'
   return 'default'
 }
 
@@ -4572,12 +4596,6 @@ function shouldShowOperatingSystemIcon(host: HostPublic): boolean {
   return (host.operatingSystem ?? 'unknown') !== 'unknown'
 }
 
-function authTypeIcon(authType: HostPublic['authType']): "🔑" | "🔑🔒" | "🔒" {
-  if (authType === 'pem') return '🔑'
-  if (authType === 'pem_password') return '🔑🔒'
-  return '🔒'
-}
-
 function connectionModeLabel(connectionMode: HostPublic['connectionMode']): string {
   if (connectionMode === 'agent_user') return t('hosts.form.connectionAgentUser')
   if (connectionMode === 'agent_tenant_fallback') return t('hosts.form.connectionAgentTenantFallback')
@@ -4593,12 +4611,6 @@ function connectionModeShortLabel(connectionMode: HostPublic['connectionMode']):
   if (connectionMode === 'private_access_connector') return t('hosts.form.connectionShortPrivateAccess')
   if (connectionMode === 'auto') return t('hosts.form.connectionShortAuto')
   return t('hosts.form.connectionShortDirect')
-}
-
-function connectionModeTagType(connectionMode: HostPublic['connectionMode']): 'default' | 'info' | 'success' {
-  if (connectionMode === 'direct') return 'default'
-  if (connectionMode === 'auto') return 'info'
-  return 'success'
 }
 
 function connectionModeTooltip(connectionMode: HostPublic['connectionMode']): string {
@@ -4795,7 +4807,10 @@ const showImport = ref(false)
 </script>
 
 <template>
-  <div class="hosts-page flex h-screen overflow-hidden">
+  <NConfigProvider
+    class="hosts-page flex h-screen overflow-hidden"
+    :theme-overrides="accentOverrides"
+  >
     <NDropdown
       :show="tagMenu.show"
       :x="tagMenu.x"
@@ -5461,7 +5476,6 @@ const showImport = ref(false)
               >
                 <HostPresencePill
                   :presence="hostAccessPresence(tab.hostId)!"
-                  compact
                 />
               </div>
             </button>
@@ -5813,56 +5827,81 @@ const showImport = ref(false)
             </div>
           </div>
 
-          <NSpace
-            class="mb-4"
-            align="center"
-            justify="space-between"
-          >
-            <NSpace>
-              <NInput
-                v-model:value="search"
-                :placeholder="$t('hosts.searchPlaceholder')"
-                clearable
-                style="width: 260px"
-                @keyup.enter="triggerSearchLoad"
+          <div class="hosts-toolbar mb-4">
+            <NInput
+              v-model:value="search"
+              class="hosts-toolbar-search"
+              :placeholder="$t('hosts.searchPlaceholder')"
+              :input-props="{ 'aria-label': $t('hosts.search') }"
+              clearable
+              @keyup.enter="triggerSearchLoad"
+            />
+            <NRadioGroup
+              :value="hostDisplayMode"
+              :aria-label="$t('hosts.view.label')"
+              @update:value="updateHostDisplayPreference"
+            >
+              <NRadioButton
+                v-for="option in hostDisplayModeOptions"
+                :key="option.value"
+                :value="option.value"
+                :label="option.label"
               />
-              <NButton @click="triggerSearchLoad">
-                {{ $t('hosts.search') }}
-              </NButton>
-            </NSpace>
-            <NSpace align="center">
-              <NText
-                depth="3"
-                class="text-xs"
+            </NRadioGroup>
+            <NPopover
+              v-if="canBulkUpdateHosts || hostDisplayMode === 'cards'"
+              v-model:show="showViewOptions"
+              trigger="click"
+              placement="bottom-end"
+              :show-arrow="false"
+            >
+              <template #trigger>
+                <NButton
+                  data-testid="hosts-view-options"
+                  :aria-expanded="showViewOptions"
+                >
+                  {{ $t('hosts.viewOptions.open') }}
+                </NButton>
+              </template>
+              <div
+                class="hosts-view-options"
+                @keydown.esc.stop="showViewOptions = false"
               >
-                {{ $t('hosts.view.label') }}
-              </NText>
-              <NSelect
-                :value="hostDisplayMode"
-                :options="hostDisplayModeOptions"
-                style="width: 160px"
-                size="small"
-                @update:value="updateHostDisplayPreference"
-              />
-              <NButton
-                v-if="canBulkUpdateHosts"
-                size="small"
-                secondary
-                :type="bulkSelectionMode ? 'primary' : 'default'"
-                @click="bulkSelectionMode ? stopBulkSelection() : startBulkSelection()"
-              >
-                {{ bulkSelectionMode ? $t('hosts.bulk.exitMode') : $t('hosts.bulk.enterMode') }}
-              </NButton>
-              <NButton
-                v-if="canBulkUpdateHosts"
-                size="small"
-                secondary
-                @click="showBulkActionHistory = true"
-              >
-                {{ $t('hosts.bulk.history.open') }}
-              </NButton>
-            </NSpace>
-          </NSpace>
+                <template v-if="canBulkUpdateHosts">
+                  <NButton
+                    quaternary
+                    size="small"
+                    @click="runViewOption(() => bulkSelectionMode ? stopBulkSelection() : startBulkSelection())"
+                  >
+                    {{ bulkSelectionMode ? $t('hosts.bulk.exitMode') : $t('hosts.bulk.enterMode') }}
+                  </NButton>
+                  <NButton
+                    quaternary
+                    size="small"
+                    @click="runViewOption(() => { showBulkActionHistory = true })"
+                  >
+                    {{ $t('hosts.bulk.history.open') }}
+                  </NButton>
+                </template>
+                <fieldset
+                  v-if="hostDisplayMode === 'cards'"
+                  class="hosts-card-fields"
+                >
+                  <legend>{{ $t('hosts.viewOptions.cardFields') }}</legend>
+                  <NCheckbox
+                    v-for="field in HOST_CARD_FIELDS"
+                    :key="field"
+                    :data-card-field="field"
+                    :checked="cardFields.has(field)"
+                    @update:checked="(checked) => setHostCardFieldVisible(field, checked)"
+                  >
+                    {{ $t(`hosts.viewOptions.fields.${field}`) }}
+                  </NCheckbox>
+                  <p>{{ $t('hosts.viewOptions.agentNotice') }}</p>
+                </fieldset>
+              </div>
+            </NPopover>
+          </div>
 
           <div
             v-if="canBulkUpdateHosts && bulkSelectionMode && paginatedFilteredHosts.length"
@@ -6230,7 +6269,6 @@ const showImport = ref(false)
                       >
                         <HostPresencePill
                           :presence="presence"
-                          compact
                         />
                       </div>
                     </button>
@@ -6239,7 +6277,7 @@ const showImport = ref(false)
                       {{ authTypeDisplayLabel }}
                       <div class="mt-1 flex items-center gap-1.5">
                         <span
-                          :class="hostLiteTagClass(connectionModeTagType(host.connectionMode))"
+                          :class="hostLiteTagClass('default')"
                           :title="connectionModeDisplayTooltip"
                         >
                           <HostAccessIndicator
@@ -6275,10 +6313,14 @@ const showImport = ref(false)
                         <span
                           v-for="tag in meta.visibleTags"
                           :key="`list-tag-${tag.id}`"
-                          class="inline-flex max-w-full items-center truncate px-1.5 py-0.5 rounded text-[11px] font-medium"
-                          :style="{ background: tag.color + '22', color: tag.color, border: `1px solid ${tag.color}44` }"
+                          class="host-soft-tag"
                         >
-                          {{ tag.name }}
+                          <span
+                            class="host-soft-tag-dot"
+                            :style="{ background: tag.color }"
+                            aria-hidden="true"
+                          />
+                          <span class="truncate">{{ tag.name }}</span>
                         </span>
                         <span
                           v-if="meta.hiddenTagCount > 0"
@@ -6491,7 +6533,6 @@ const showImport = ref(false)
                           >
                             <HostPresencePill
                               :presence="presence"
-                              compact
                             />
                           </div>
                         </div>
@@ -6510,7 +6551,7 @@ const showImport = ref(false)
                         <template #trigger>
                           <span
                             class="ml-1"
-                            :class="hostLiteTagClass(connectionModeTagType(host.connectionMode))"
+                            :class="hostLiteTagClass('default')"
                           >
                             <HostAccessIndicator
                               :mode="host.connectionMode"
@@ -6556,10 +6597,14 @@ const showImport = ref(false)
                       <span
                         v-for="tag in host.tags"
                         :key="`list-mobile-tag-${tag.id}`"
-                        class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium"
-                        :style="{ background: tag.color + '22', color: tag.color, border: `1px solid ${tag.color}44` }"
+                        class="host-soft-tag"
                       >
-                        {{ tag.name }}
+                        <span
+                          class="host-soft-tag-dot"
+                          :style="{ background: tag.color }"
+                          aria-hidden="true"
+                        />
+                        <span class="truncate">{{ tag.name }}</span>
                       </span>
                     </div>
                     <div class="mt-3 flex flex-wrap gap-2">
@@ -6676,12 +6721,12 @@ const showImport = ref(false)
               <NGridItem
                 v-for="{ host, meta, presence, agentRouteStatus, forwardingCount, isFavorite, favoriteActionLabel, showOperatingSystemIcon, operatingSystemDisplayLabel, accessProtocolDisplayLabel, authTypeDisplayLabel, connectionModeDisplayLabel, connectionModeDisplayTooltip, bastionDisplayTooltip, hasActions, canConnect, connectBlockedTitle, connectActionTitle } in visibleHostViewItems"
                 :key="host.id"
-                v-memo="[host, isFavorite, canManage, selectedBulkHostIdSet.has(host.id), forwardingCount, agentRouteStatus?.type ?? null, canConnect, connectBlockedTitle, agentRouteStatus?.tooltip, presence?.activeSessions ?? 0, activeHostActionMenuId === host.id, draggingHost?.id === host.id]"
+                v-memo="[host, isFavorite, canManage, selectedBulkHostIdSet.has(host.id), forwardingCount, agentRouteStatus?.type ?? null, canConnect, connectBlockedTitle, agentRouteStatus?.tooltip, presence?.activeSessions ?? 0, activeHostActionMenuId === host.id, draggingHost?.id === host.id, hiddenHostCardFields]"
                 style="height: 100%"
               >
                 <NCard
                   :data-host-id="host.id"
-                  hoverable
+                  class="host-card"
                   :bordered="false"
                   :style="{
                     background: 'var(--na-surface-raised)',
@@ -6743,11 +6788,11 @@ const showImport = ref(false)
                     </NCheckbox>
                   </div>
                   <div class="flex-1">
-                    <div class="host-card-heading flex items-start justify-between gap-3">
+                    <div class="host-card-heading flex flex-col gap-2">
                       <div
                         role="button"
                         :tabindex="canConnect ? 0 : -1"
-                        class="min-w-0 flex-1 text-left"
+                        class="min-w-0 pr-8 text-left"
                         :style="{ cursor: canConnect ? 'pointer' : 'default' }"
                         :title="connectBlockedTitle"
                         @click="connect(host)"
@@ -6762,17 +6807,20 @@ const showImport = ref(false)
                             :aria-label="favoriteActionLabel"
                             :title="favoriteActionLabel"
                             @click.stop="toggleFavoriteHost(host.id)"
+                            @keydown.enter.stop
+                            @keydown.space.stop
                           >
                             ★
                           </button>
                           <NText
                             strong
-                            class="block truncate"
+                            class="host-card-name"
+                            data-host-card-name
                           >
                             {{ host.name }}
                           </NText>
                           <span
-                            v-if="selectedKey !== 'recent'"
+                            v-if="selectedKey !== 'recent' && cardFields.has('protocol')"
                             :class="hostLiteTagClass(accessProtocolTagType(host.accessProtocol))"
                           >
                             <HostAccessIndicator
@@ -6781,22 +6829,28 @@ const showImport = ref(false)
                             />
                           </span>
                         </div>
-                        <NText
-                          depth="3"
-                          class="text-xs font-mono"
+                        <button
+                          type="button"
+                          class="host-card-address"
+                          data-host-copy-address
+                          :title="$t('hosts.card.copyAddress')"
+                          :aria-label="$t('hosts.card.copyAddressOf', { address: host.ip })"
+                          @click.stop="copyHostAddress(host)"
+                          @keydown.enter.stop
+                          @keydown.space.stop
                         >
                           {{ host.ip }}:{{ host.port }}
-                        </NText>
+                        </button>
                         <div
-                          v-if="presence"
+                          v-if="presence && cardFields.has('presence')"
                           class="mt-2 flex max-w-full"
                         >
                           <HostPresencePill :presence="presence" />
                         </div>
                       </div>
-                      <div class="ml-2 mr-8 flex shrink-0 flex-col items-end gap-1">
+                      <div class="flex flex-wrap items-center gap-1">
                         <span
-                          v-if="selectedKey === 'recent'"
+                          v-if="selectedKey === 'recent' && cardFields.has('protocol')"
                           :class="hostLiteTagClass(accessProtocolTagType(host.accessProtocol))"
                         ><HostAccessIndicator
                           :protocol="host.accessProtocol ?? 'ssh'"
@@ -6805,26 +6859,28 @@ const showImport = ref(false)
                         <span
                           v-if="selectedKey === 'recent'"
                           data-testid="hosts-card-recent-access"
-                          class="max-w-[170px] text-right text-[11px]"
+                          class="text-[11px]"
                           :class="recentAccessByHostId.get(host.id)?.active ? 'text-emerald-300' : 'text-gray-500'"
                           :title="recentAccessTitle(host.id)"
                         >{{ recentAccessLabel(host.id) }}</span>
-                        <div class="flex max-w-[150px] flex-wrap items-center justify-end gap-1">
+                        <div class="flex flex-wrap items-center gap-1">
+                          <span
+                            v-if="cardFields.has('auth')"
+                            :class="hostLiteTagClass('default')"
+                            data-host-card-auth
+                          >
+                            <HostAccessIndicator
+                              :auth="host.authType"
+                              :label="authTypeDisplayLabel"
+                            />
+                          </span>
                           <NTooltip
+                            v-if="cardFields.has('route')"
                             trigger="hover"
                             placement="top"
                           >
                             <template #trigger>
-                              <span class="text-sm leading-none cursor-default select-none shrink-0">{{ authTypeIcon(host.authType) }}</span>
-                            </template>
-                            {{ authTypeDisplayLabel }}
-                          </NTooltip>
-                          <NTooltip
-                            trigger="hover"
-                            placement="top"
-                          >
-                            <template #trigger>
-                              <span :class="hostLiteTagClass(connectionModeTagType(host.connectionMode))">
+                              <span :class="hostLiteTagClass('default')">
                                 <HostAccessIndicator
                                   :mode="host.connectionMode"
                                   :label="connectionModeDisplayLabel"
@@ -6835,13 +6891,13 @@ const showImport = ref(false)
                             {{ connectionModeDisplayTooltip }}
                           </NTooltip>
                           <NTooltip
-                            v-if="agentRouteStatus"
+                            v-if="agentRouteStatus && agentRouteStatus.type !== 'warning' && cardFields.has('route')"
                             trigger="hover"
                             placement="top"
                           >
                             <template #trigger>
                               <span :class="hostLiteTagClass(agentRouteStatus.type)">
-                                {{ agentRouteStatus.type === 'success' ? '✓' : agentRouteStatus.type === 'warning' ? '!' : '↩' }}
+                                {{ agentRouteStatus.type === 'success' ? '✓' : '↩' }}
                               </span>
                             </template>
                             {{ agentRouteStatus.label }} · {{ agentRouteStatus.tooltip }}
@@ -6852,7 +6908,7 @@ const showImport = ref(false)
 
                     <!-- Túneis -->
                     <div
-                      v-if="forwardingCount > 0"
+                      v-if="forwardingCount > 0 && cardFields.has('tunnels')"
                       class="mt-3 flex min-w-0 flex-wrap items-center gap-1.5 rounded-md border border-blue-900/20 bg-blue-950/10 px-2 py-1.5"
                     >
                       <NTooltip
@@ -6922,7 +6978,7 @@ const showImport = ref(false)
 
                     <!-- Bastion -->
                     <div
-                      v-if="host.effectiveBastionSource !== 'none'"
+                      v-if="host.effectiveBastionSource !== 'none' && cardFields.has('route')"
                       class="mt-2"
                     >
                       <NTooltip
@@ -6955,16 +7011,20 @@ const showImport = ref(false)
 
                     <!-- Tags do host -->
                     <div
-                      v-if="host.tags.length"
-                      class="mt-3 flex min-w-0 flex-wrap gap-1.5"
+                      v-if="host.tags.length && cardFields.has('tags')"
+                      class="mt-3 flex min-w-0 flex-wrap gap-x-3 gap-y-1"
                     >
                       <span
                         v-for="tag in meta.visibleCardTags"
                         :key="tag.id"
-                        class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium"
-                        :style="{ background: tag.color + '22', color: tag.color, border: `1px solid ${tag.color}44` }"
+                        class="host-soft-tag"
                       >
-                        {{ tag.name }}
+                        <span
+                          class="host-soft-tag-dot"
+                          :style="{ background: tag.color }"
+                          aria-hidden="true"
+                        />
+                        <span class="truncate">{{ tag.name }}</span>
                       </span>
                       <NTooltip v-if="meta.hiddenCardTagCount > 0">
                         <template #trigger>
@@ -6978,7 +7038,7 @@ const showImport = ref(false)
 
                     <!-- Links -->
                     <div
-                      v-if="meta.visibleAssociatedLinkItems.length"
+                      v-if="meta.visibleAssociatedLinkItems.length && cardFields.has('links')"
                       class="mt-3 flex min-w-0 flex-wrap gap-1.5"
                     >
                       <NButton
@@ -7028,10 +7088,42 @@ const showImport = ref(false)
                     </div>
                   </div><!-- /flex-1 -->
 
+                  <!-- Agente offline impede conectar: sempre visível, fora das opções do cartão -->
+                  <div
+                    v-if="agentRouteStatus?.type === 'warning'"
+                    class="host-agent-offline"
+                    data-host-agent-offline
+                  >
+                    <svg
+                      class="host-icon"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.9"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M12 4 2.5 20h19zM12 10v4m0 3v.01" />
+                    </svg>
+                    <NTooltip
+                      trigger="hover"
+                      placement="top"
+                    >
+                      <template #trigger>
+                        <span>{{ agentRouteStatus.label }}</span>
+                      </template>
+                      {{ agentRouteStatus.tooltip }}
+                    </NTooltip>
+                  </div>
+
                   <!-- Rodapé: botões de ação -->
-                  <div class="mt-auto pt-3 flex flex-wrap items-center justify-end gap-1">
+                  <div
+                    class="pt-3 flex flex-wrap items-center justify-end gap-1"
+                    :class="{ 'mt-auto': agentRouteStatus?.type !== 'warning' }"
+                  >
                     <HostOsIcon
-                      v-if="showOperatingSystemIcon"
+                      v-if="showOperatingSystemIcon && cardFields.has('operatingSystem')"
                       class="mr-auto"
                       :operating-system="host.operatingSystem"
                       :label="operatingSystemDisplayLabel"
@@ -7076,8 +7168,7 @@ const showImport = ref(false)
                     >
                       <NButton
                         size="small"
-                        type="primary"
-                        class="px-2"
+                        class="host-connect-button px-2"
                         data-host-connect-button="true"
                         :title="connectBlockedTitle || connectActionTitle"
                         :disabled="!canConnect"
@@ -9004,7 +9095,7 @@ const showImport = ref(false)
       @origin="openAclOrigin"
       @close="() => { permissionsHost = null; permissionsInventoryNode = null }"
     />
-  </div>
+  </NConfigProvider>
 </template>
 
 <style scoped>
@@ -9052,6 +9143,41 @@ const showImport = ref(false)
 .hosts-grid :deep(.n-grid-item:nth-child(8))   { animation: host-card-in 180ms ease-out both 180ms; }
 .hosts-grid :deep(.n-grid-item:nth-child(n+9)) { animation: host-card-in 180ms ease-out both 180ms; }
 
+/* Uma linha: busca, modo de exibição e opções menos usadas. */
+.hosts-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.hosts-toolbar-search { flex: 1 1 240px; width: auto; }
+.hosts-view-options { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; max-width: 260px; }
+.hosts-card-fields { display: grid; gap: 6px; margin: 0; padding: 4px 8px; border: 0; }
+.hosts-card-fields legend { padding: 0 0 6px; font-size: 12px; font-weight: 600; color: var(--na-text-muted); }
+.hosts-card-fields p { margin: 4px 0 0; font-size: 12px; line-height: 1.4; color: var(--na-text-muted); }
+
+.host-card-name { min-width: 0; overflow-wrap: anywhere; line-height: 1.35; }
+.host-card-address {
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--na-text-muted);
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: copy;
+}
+.host-card-address:hover { color: var(--na-text-strong); text-decoration: underline; }
+.host-card-address:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+.host-soft-tag { display: inline-flex; min-width: 0; max-width: 100%; align-items: center; gap: 6px; color: var(--na-text-muted); font-size: 12px; line-height: 18px; }
+.host-soft-tag-dot { width: 7px; height: 7px; flex: 0 0 auto; border-radius: 999px; }
+
+.host-agent-offline { display: flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 12px; color: var(--na-warning-text); font-size: 12px; font-weight: 600; }
+
+/* Conectar só ganha cor no cartão em uso; em telas de toque fica sempre azul. */
+.host-card:is(:hover, :focus-within) .host-connect-button:not(:disabled) { --n-color: #2f5cf5 !important; --n-text-color: #fff !important; --n-border: 1px solid #2f5cf5 !important; --n-color-hover: #4a72f7 !important; --n-color-focus: #4a72f7 !important; --n-color-pressed: #2449cc !important; --n-text-color-hover: #fff !important; --n-text-color-focus: #fff !important; --n-text-color-pressed: #fff !important; }
+@media (hover: none) {
+  .host-connect-button:not(:disabled) { --n-color: #2f5cf5 !important; --n-text-color: #fff !important; --n-border: 1px solid #2f5cf5 !important; }
+}
+
 .host-icon-button {
   width: 34px;
   min-width: 34px;
@@ -9086,9 +9212,9 @@ const showImport = ref(false)
 }
 
 .host-lite-tag--default {
-  color: #d1d5db;
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.09);
+  color: var(--na-text-muted);
+  background: transparent;
+  border-color: var(--na-border-strong);
 }
 
 .host-lite-tag--info {
@@ -9483,6 +9609,11 @@ const showImport = ref(false)
   font-size: 11px;
 }
 
+
+:global(body[data-theme='light'] .host-lite-tag--info) { color: #1d4ed8; }
+:global(body[data-theme='light'] .host-lite-tag--success) { color: #166534; }
+:global(body[data-theme='light'] .host-lite-tag--warning) { color: #92400e; }
+:global(body[data-theme='light'] .host-lite-tag--error) { color: #b42318; }
 
 :global(body[data-theme='light']) .sidebar-item {
   color: var(--na-text-muted);

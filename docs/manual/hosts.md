@@ -16,9 +16,17 @@ Nos perfis guiados anteriores, quando o perfil permitir, **Cadastrar meu host** 
 
 ## Passo a passo
 1. Abra **Hosts** e confira o contexto da organização. Na navegação lateral, selecione uma pasta ou use a busca.
-2. Confira **nome, protocolo, endereço e pasta** do equipamento. Favoritos e recentes usam informações semelhantes; a estrela indica um favorito.
+2. Confira **nome, protocolo, endereço e pasta** do equipamento. Favoritos e recentes usam informações semelhantes; a estrela indica um favorito. A busca atualiza a lista enquanto você digita.
 3. Use **Conectar** no host desejado. Se a política exigir confirmação ou autorização adicional, conclua essa etapa antes de iniciar o acesso.
 4. Para retomar uma conexão, selecione o cartão em **Sessões abertas**. A sessão existente volta a ser exibida no terminal.
+
+### Ler e ajustar o cartão
+- Clique no **IP** para copiá-lo. Isso não inicia a conexão. Clicar no **nome** ou em **Conectar** abre o acesso.
+- Passe o mouse sobre **pessoas conectadas** para ver quem está no host. A informação depende da sua permissão.
+- Passe o mouse sobre os ícones para ver protocolo, autenticação e rota.
+- Em **Mais → Mostrar no cartão**, escolha os detalhes exibidos. A escolha vale para este navegador.
+- **Agente offline** aparece sempre, porque impede a conexão. **Conectar** volta a ficar disponível quando o agente retorna.
+- Editar, duplicar e excluir ficam no menu **⋮**, conforme sua permissão. Ações em lote e histórico ficam em **Mais**.
 
 ### Acesso rápido no dashboard
 O dashboard do usuário usa os mesmos cards de favoritos e recentes de Hosts: confira protocolo, endereço, pasta e data antes de conectar. A dica da pasta apresenta o caminho disponível e o relógio mostra a data completa. O botão ao lado do favorito remove somente esse atalho; não exclui o host. Cards sem permissão de conexão ficam indisponíveis.
