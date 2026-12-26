@@ -51,3 +51,7 @@ No commit b02ce6920, governança e busca por segredos passaram. `sonar-real` fal
 Correção: teste incluído na coleta (`tools/coverage/browser.mjs` e lista do diagnóstico), ordenação com comparador, e novos casos "Fechar à direita" e "Fechar todas". Os limites de desempenho do teste não são julgados durante a coleta, que deixa a página mais lenta; continuam valendo na execução normal. Nenhum limite ou regra do Sonar mudou.
 
 Ran: divisão com e sem coleta, 344 testes das ferramentas e lint: PASS. Medição local aproximada: 37 das 45 linhas novas do produto executadas por completo. O percentual oficial só sai no GitHub.
+
+### 2026-12-26T13:13:47-03:00 — Cobertura oficial em 78,3%
+
+No commit 6c748b145 o Sonar não teve achados novos, mas mediu 78,3% (mínimo 80%). Acrescentado ao teste de divisão o caso sem sessão ativa: recarregar e "Fechar todas" não pedem confirmação. Ran: divisão com e sem coleta, 344 testes das ferramentas e lint: PASS. O `upgrade-restore` segue reprovando `nodeaccess-tls-agent` (2 altas) e `nodeaccess-guacd` (4 altas), fora desta frente.

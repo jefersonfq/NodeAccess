@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+const assert = require('node:assert/strict')
 const { artifactPath } = require('../shared/private-artifacts.cjs')
 const { chromium } = require('playwright')
 const { attachBrowserCoverage } = require('../coverage/playwright-coverage.cjs')
@@ -65,7 +66,7 @@ async function main() {
     localStorage.setItem('na_refresh_token', 'split-layout-refresh')
     localStorage.setItem('na_ui_terminal_display_mode', 'workspace')
     sessionStorage.setItem('na:pending-terminal-host', JSON.stringify(pendingHost))
-    window.__splitHarness = { inputs: {}, resizeMessages: [], errors: [], longTasks: [], layoutShifts: [] }
+    window.__splitHarness = { sockets: [], inputs: {}, resizeMessages: [], errors: [], longTasks: [], layoutShifts: [] }
     try {
       new PerformanceObserver((list) => window.__splitHarness.longTasks.push(...list.getEntries().map((entry) => entry.duration))).observe({ type: 'longtask', buffered: true })
       new PerformanceObserver((list) => window.__splitHarness.layoutShifts.push(...list.getEntries().filter((entry) => !entry.hadRecentInput).map((entry) => entry.value))).observe({ type: 'layout-shift', buffered: true })
@@ -75,6 +76,7 @@ async function main() {
       static CONNECTING = 0; static OPEN = 1; static CLOSING = 2; static CLOSED = 3
       constructor(url) {
         super(); this.url = String(url); this.readyState = 0; this.binaryType = 'arraybuffer'
+        window.__splitHarness.sockets.push(this)
         setTimeout(() => {
           this.readyState = 1; this.onopen?.(new Event('open'))
           if (!this.url.includes('/ws/ssh/')) return
@@ -436,11 +438,18 @@ async function main() {
   if (exceededBudgets.length) throw new Error(`Orçamento de performance excedido: ${exceededBudgets.map(([metric, budget]) => `${metric}=${performance[metric]} > ${budget}`).join(', ')}`)
   if (runtime.browserErrors.length) throw new Error(`Erros no navegador: ${runtime.browserErrors.join(' | ')}`)
 
-  // "Fechar todas" também confirma; sem abas, a tela do terminal é deixada.
+  // "Fechar todas" confirma enquanto há sessão ativa. Sem sessão ativa, nem recarregar nem fechar perguntam.
   const resizeMessages = await page.evaluate(() => window.__splitHarness.resizeMessages.length)
   await chooseTabAction(/^(Fechar todas|Close all tabs)$/)
-  await page.locator('.n-dialog').getByRole('button', { name: /Encerrar e fechar|End and close/ }).click()
+  await page.locator('.n-dialog').getByRole('button', { name: /^(Cancelar|Cancel)$/ }).click()
+  await page.locator('.n-dialog').waitFor({ state: 'detached' })
+  const canLeave = () => page.evaluate(() => window.dispatchEvent(new Event('beforeunload', { cancelable: true })))
+  assert.equal(await canLeave(), false, 'Sessão ativa deveria pedir confirmação ao sair')
+  await page.evaluate(() => window.__splitHarness.sockets.filter((socket) => socket.readyState === 1).forEach((socket) => socket.close()))
+  await page.waitForFunction(() => window.dispatchEvent(new Event('beforeunload', { cancelable: true })))
+  await chooseTabAction(/^(Fechar todas|Close all tabs)$/)
   await page.waitForFunction(() => document.querySelectorAll('[data-terminal-container="true"]').length === 0)
+  assert.equal(await page.locator('.n-dialog').count(), 0, 'Sem sessão ativa, fechar não deveria pedir confirmação')
 
   const report = {
     ok: true,
