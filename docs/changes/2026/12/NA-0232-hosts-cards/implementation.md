@@ -44,3 +44,7 @@ Usuário pediu o backup e a aplicação. Implementado e validado localmente, sem
 ### 2026-12-26T11:24:49-03:00 — Commit e PR
 
 Usuário abriu a tela nova no dev e autorizou o commit e o PR. A frente foi aplicada sobre a versão atual da NA-0231, da qual depende. Homologação ainda não registrada. As exceções do Sonar e do Gitleaks presas aos arquivos alterados precisam de nova revisão.
+
+### 2026-12-26T13:38:10-03:00 — Exceções e cobertura
+
+Com autorização do usuário, renovadas seis exceções do Sonar e duas do Gitleaks, com revisão independente PASS. `test:hosts-cards:web` entrou na coleta de cobertura e ganhou o caso das ações em massa. Estimativa local do código novo do produto: 89%. Ran: cartões nos dois temas, presença no terminal, 345 testes das ferramentas, lint e busca por segredos: PASS. O percentual oficial sai no GitHub.

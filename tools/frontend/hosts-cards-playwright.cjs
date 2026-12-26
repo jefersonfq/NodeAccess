@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /* Host cards: quiet actions, copyable address, optional details and the permanent offline agent warning. */
 const { artifactPath } = require('../shared/private-artifacts.cjs')
+const { attachBrowserCoverage } = require('../coverage/playwright-coverage.cjs')
 const { chromium } = require('playwright')
 const assert = require('node:assert/strict')
 
@@ -87,6 +88,19 @@ async function checkFields(page, card, offline) {
   await page.keyboard.press('Escape')
 }
 
+async function checkBulkOptions(page) {
+  const options = page.getByTestId('hosts-view-options')
+  const choose = async (label) => {
+    await options.click()
+    await page.locator('.n-popover:visible').getByText(label, { exact: true }).click()
+    await page.locator('[data-card-field="tags"]').waitFor({ state: 'hidden' })
+  }
+  await choose('Ações em massa')
+  await page.locator('[data-host-id="21"] .n-checkbox').first().waitFor()
+  await choose('Sair da seleção')
+  await page.locator('[data-host-id="21"] .n-checkbox').first().waitFor({ state: 'detached' })
+}
+
 async function main() {
   const browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH || '/usr/bin/chromium-browser' })
   try {
@@ -99,6 +113,8 @@ async function main() {
     }, { authToken: token(), theme: THEME })
     await context.route('**/api/v1/**', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify(respond(new URL(route.request().url()))) }))
     const page = await context.newPage()
+    // Opt-in (BROWSER_COVERAGE_DIR): the Sonar coverage run collects the Vue code this flow exercises.
+    await attachBrowserCoverage(page, browser)
     const errors = []
     page.on('pageerror', (error) => errors.push(error.message))
     await page.goto(`${FRONTEND}/hosts?view=all`, { waitUntil: 'domcontentloaded' })
@@ -118,6 +134,9 @@ async function main() {
     const addressBox = await card.locator('[data-host-copy-address]').boundingBox()
     assert.ok(addressBox.height < 24, 'O endereço deve caber em uma linha')
 
+    // A recarga vem antes: a coleta de cobertura descarta o que rodou na página anterior.
+    await checkFields(page, card, offline)
+
     // Copiar pelo mouse e pelo teclado não pode iniciar uma conexão.
     for (const action of ['click', 'Enter']) {
       await page.evaluate(() => navigator.clipboard.writeText(''))
@@ -131,7 +150,7 @@ async function main() {
     await card.locator('[data-host-presence-pill]').hover()
     await page.getByText('bob@example.test', { exact: false }).waitFor()
     await page.mouse.move(0, 0)
-    await checkFields(page, card, offline)
+    await checkBulkOptions(page)
 
     // A busca responde à digitação, sem botão e sem uma consulta por tecla.
     hostQueries.length = 0
