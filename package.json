@@ -58,6 +58,7 @@
     "test:webhooks:core": "vitest run apps/backend/src/modules/inbound-webhooks/inbound-webhook.routes.test.ts apps/backend/src/modules/inbound-webhooks/inbound-webhook.repository.test.ts apps/backend/src/modules/inbound-webhooks/inbound-webhook.service.test.ts apps/backend/src/modules/webhooks/webhook-dispatcher.service.test.ts apps/frontend/src/services/api-public-auth.test.ts",
     "test:webhooks:web": "node tools/frontend/webhooks-resilience-playwright.cjs",
     "test:presence:core": "vitest run apps/backend/src/modules/sessions/sessions.service.test.ts apps/backend/src/modules/sessions/sessions.repository.test.ts apps/backend/src/modules/sessions/session-runtime-control.bus.test.ts apps/frontend/src/services/session-presence-projection.test.ts",
+    "test:hosts-cards:web": "node tools/frontend/hosts-cards-playwright.cjs && UI_THEME=light node tools/frontend/hosts-cards-playwright.cjs",
     "test:presence:web": "node tools/frontend/hosts-presence-resilience-playwright.cjs",
     "test:resilience:core": "npm run test:agent-faults && vitest run apps/backend/src/modules/sessions/sessions.service.test.ts apps/frontend/src/services/session-presence-projection.test.ts apps/frontend/src/services/api-public-auth.test.ts",
     "test:resilience:web": "npm run test:sharing-flows:web && npm run test:terminal-experience:web",
