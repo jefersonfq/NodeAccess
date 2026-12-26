@@ -690,6 +690,27 @@
     }
   },
   "hosts": {
+    "card": {
+      "copyAddress": "Clique para copiar o IP",
+      "copyAddressOf": "Copiar o IP {address}",
+      "addressCopied": "IP {address} copiado.",
+      "addressCopyFailed": "Não foi possível copiar. Selecione o IP {address} e copie manualmente."
+    },
+    "viewOptions": {
+      "open": "Mais",
+      "cardFields": "Mostrar no cartão",
+      "agentNotice": "O aviso de agente offline aparece sempre, porque impede a conexão.",
+      "fields": {
+        "protocol": "Protocolo",
+        "auth": "Autenticação",
+        "route": "Rota e bastion",
+        "operatingSystem": "Sistema operacional",
+        "tags": "Tags",
+        "presence": "Pessoas conectadas",
+        "tunnels": "Túneis",
+        "links": "Links"
+      }
+    },
     "otherTenantSessions": "{count} aba(s) em outros tenants. Trocar de tenant oculta essas abas nesta lista; não encerra as conexões.",
     "loadRecovery": {
       "stale": "Não foi possível atualizar a lista. Exibindo os últimos dados carregados, que podem estar desatualizados.",
@@ -741,7 +762,7 @@
     "presence": {
       "unavailable": "Não foi possível atualizar as sessões conectadas. A ausência de indicadores não significa que não há sessões abertas. Tentaremos novamente automaticamente.",
       "inUse": "Em uso {count}",
-      "summary": "{users} usuário(s) · {sessions} sessão(ões)",
+      "summary": "1 pessoa conectada | {count} pessoas conectadas",
       "usersShort": "{count} usuário(s)",
       "title": "Sessões ativas neste host",
       "sessionCount": "{count} sessão(ões)"
@@ -959,9 +980,9 @@
     "dragHint": "Arraste para uma pasta ↑",
     "dropHere": "soltar",
     "rename": "Renomear",
-    "authPem": "🔑 PEM",
-    "authPemPassword": "🔑+🔒 PEM + senha",
-    "authPassword": "🔒 Senha",
+    "authPem": "PEM",
+    "authPemPassword": "PEM + senha",
+    "authPassword": "Senha",
     "connect": "Conectar",
     "addFavorite": "Adicionar aos favoritos",
     "removeFavorite": "Remover dos favoritos",
@@ -1091,9 +1112,9 @@
       "scopePersonal": "Pessoal",
       "scopeTeam": "Equipe",
       "scopeGlobal": "Global",
-      "authPassword": "🔒 Senha",
-      "authPem": "🔑 Chave PEM",
-      "authPemPassword": "🔑+🔒 Chave PEM + senha",
+      "authPassword": "Senha",
+      "authPem": "Chave PEM",
+      "authPemPassword": "Chave PEM + senha",
       "authPasswordHint": "Autenticação por senha SSH. Requer usuário e senha cadastrados no host.",
       "authPemHint": "Autenticação por chave privada. A chave PEM fica cifrada no sistema — a senha não é necessária.",
       "authPemPasswordHint": "Autenticação com chave PEM e senha. Use quando a chave exige passphrase adicional.",
@@ -2118,6 +2139,8 @@
       "fileReadError": "Não foi possível ler o arquivo selecionado."
     },
     "presence": {
+      "menuOthers": "Mais 1 pessoa conectada | Mais {count} pessoas conectadas",
+      "peopleAndSharing": "Pessoas e compartilhamento. {status}",
       "title": "Conectados neste host",
       "scope": "Conexões monitoradas pelo NodeAccess. Não indica participantes da sua sessão compartilhada.",
       "error": "Não foi possível atualizar a presença.",

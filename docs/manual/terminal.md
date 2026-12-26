@@ -37,7 +37,7 @@ Ao usar **Fechar outras**, **Fechar à direita** ou **Fechar todas** com sessõe
 Recarregar ou sair da página encerra as conexões. Com sessões ativas, o navegador pede confirmação antes; cancele para manter as abas.
 
 ## Ver quem está conectado ao host
-No espaço de trabalho do terminal, administradores e usuários com permissão para visualizar sessões ao vivo podem abrir **Conectados neste host**, pelo ícone de pessoas na barra lateral. O contador indica pessoas, incluindo você; a lista agrupa as sessões de cada pessoa.
+No espaço de trabalho do terminal, administradores e usuários com permissão para visualizar sessões ao vivo podem abrir **Conectados neste host** no menu de compartilhamento da barra lateral. O contador mostra quantas **outras** pessoas estão conectadas e some quando só você está no host. A lista inclui você e agrupa as sessões de cada pessoa. Se o compartilhamento não estiver disponível, a barra mostra um ícone próprio de pessoas.
 
 Confira o host no cabeçalho do painel. Cada sessão informa **Desde** (data e horário local do navegador) e o tempo decorrido. Quando uma pessoa possui várias sessões, abra **Ver horários das sessões**. Ao selecionar outra aba ou painel dividido, a lista acompanha o host ativo.
 
@@ -45,7 +45,7 @@ Uma nova pessoa conectada ao host ativo gera um aviso com avatar e nome. Ele des
 
 A atualização ocorre aproximadamente a cada cinco segundos enquanto a tela está ativa e visível. A lista representa conexões monitoradas pelo NodeAccess, não sessões SSH abertas fora dele nem necessariamente participantes da sua sessão compartilhada. Para acompanhar participantes, use o gerenciamento de compartilhamento.
 
-Se aparecer **Não foi possível atualizar a presença**, use **Tentar novamente**. Não interprete indisponibilidade como ausência de conexões. Se o ícone não aparecer, confira sua permissão com o administrador e se há um host selecionado. A janela destacada do terminal mantém seu fluxo atual; este painel está disponível no espaço de trabalho.
+Se aparecer **Não foi possível atualizar a presença**, use **Tentar novamente**. Não interprete indisponibilidade como ausência de conexões. Se a opção não aparecer, confira sua permissão com o administrador e se há um host selecionado. A janela destacada do terminal mantém seu fluxo atual; este painel está disponível no espaço de trabalho.
 
 ![Painel de conectados com pessoas e horário de início de cada sessão](/manual-assets/terminal-presence.png)
 

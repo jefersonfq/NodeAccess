@@ -348,16 +348,16 @@
     {
       "path": "apps/frontend/src/locales/en.json",
       "rule": "private-key",
-      "line": 1055,
-      "fileSha256": "affb35b9750a5114d89840467988b64e008f66b15ea3a90ac28c4245a4437dbc",
-      "reason": "NA-0231: Exemplo de formato OpenSSH com reticências, sem corpo de chave. Texto inalterado após a mudança de textos do terminal. Revisão independente do arquivo completo."
+      "line": 1076,
+      "fileSha256": "ba8902c7260eb37c39580358b2b64f19085315fac56d56b8aaad8dc5e3d02ab0",
+      "reason": "NA-0232: Exemplo de formato OpenSSH com reticências, sem corpo de chave. Texto inalterado após a mudança dos cartões de Hosts. Revisão independente do arquivo completo."
     },
     {
       "path": "apps/frontend/src/locales/pt-BR.json",
       "rule": "private-key",
-      "line": 1058,
-      "fileSha256": "7e3b6d50a427724ac2086e780be470b36866d28348cfc1ff6ed6a91d2af42837",
-      "reason": "NA-0231: Exemplo de formato OpenSSH com reticências, sem corpo de chave. Texto inalterado após a mudança de textos do terminal. Revisão independente do arquivo completo."
+      "line": 1079,
+      "fileSha256": "3cfe61449f557d0e522887a8a341fe8f5e9aeb1461dc0eb864dc0307d756f6aa",
+      "reason": "NA-0232: Exemplo de formato OpenSSH com reticências, sem corpo de chave. Texto inalterado após a mudança dos cartões de Hosts. Revisão independente do arquivo completo."
     },
     {
       "path": "docs/changes/2026/12/NA-0223-radius-login/admin-validation.json",

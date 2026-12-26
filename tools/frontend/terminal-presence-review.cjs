@@ -2,7 +2,7 @@ const assert = require('node:assert/strict')
 const { artifactPath } = require('../shared/private-artifacts.cjs')
 
 module.exports = async ({ page, host }) => {
-  const rail = page.locator('[data-terminal-rail-action="presence"]')
+  const rail = page.getByTestId('terminal-share-menu')
   const panel = page.locator('[data-terminal-presence-panel]')
   const notice = page.locator('[data-terminal-presence-notice]')
   const input = page.locator('.xterm-helper-textarea').first()
@@ -42,15 +42,15 @@ module.exports = async ({ page, host }) => {
     assert.ok(requests > before, 'Presence polling must request the current host')
     await page.waitForTimeout(150)
   }
-  const waitCount = async count => {
-    await page.waitForFunction(({ selector, count }) => {
-      const el = document.querySelector(selector)
-      return el && new RegExp(`(^|\\D)${count}(\\D|$)`).test(el.textContent)
-    }, { selector: '[data-terminal-rail-action="presence"]', count })
+  // The badge counts only the other people and disappears when nobody else is connected.
+  const waitOthers = async count => {
+    const badge = page.locator('[data-terminal-presence-count]')
+    if (!count) return badge.waitFor({ state: 'detached' })
+    await badge.getByText(String(count), { exact: true }).waitFor()
   }
   await rail.waitFor()
   await waitRequest()
-  await waitCount(1)
+  await waitOthers(0)
   assert.equal(await notice.count(), 0, 'Initial snapshot must not announce existing users')
   const socketsBefore = await page.evaluate(() => window.__terminalExperience.sockets.length)
   const boxBefore = await page.locator('[data-terminal-container]').first().boundingBox()
@@ -62,17 +62,26 @@ module.exports = async ({ page, host }) => {
   assert.deepEqual(await page.locator('[data-terminal-container]').first().boundingBox(), boxBefore, 'Entry notice must not resize the terminal')
   await page.keyboard.type('presence-check')
   assert.ok((await page.evaluate(() => window.__terminalExperience.inputSent.join(''))).includes('presence-check'))
-  await waitCount(2)
+  await waitOthers(1)
+  // Presence and sharing live in the same menu.
+  await rail.click()
+  await page.getByText('Mais 1 pessoa conectada', { exact: true }).click()
+  await panel.waitFor()
+  await rail.click()
+  await page.getByText('Mais 1 pessoa conectada', { exact: true }).click()
+  await panel.waitFor({ state: 'detached' })
   await page.screenshot({ path: artifactPath(`terminal-presence-${process.env.UI_THEME || 'dark'}-notice.png`) })
   await page.locator('[data-terminal-presence-open]').click()
   await panel.waitFor()
   await panel.locator('[data-terminal-presence-user="2"]').waitFor()
   assert.match(await panel.innerText(), /Você/)
   assert.match(await panel.innerText(), /14:|desde|Desde/)
+  await page.mouse.move(400, 500)
+  await page.waitForTimeout(400)
   await page.screenshot({ path: artifactPath(`terminal-presence-${process.env.UI_THEME || 'dark'}-desktop.png`) })
   sessions = [own, ana, secondAna]
   await waitRequest()
-  await waitCount(2)
+  await waitOthers(1)
   const anaGroup = panel.locator('[data-terminal-presence-user="2"]')
   assert.equal(await anaGroup.count(), 1, 'Multiple sessions must stay grouped under one person')
   if (await anaGroup.locator('summary').count()) await anaGroup.locator('summary').click()
@@ -81,7 +90,7 @@ module.exports = async ({ page, host }) => {
 
   sessions = [own]
   await waitRequest()
-  await waitCount(1)
+  await waitOthers(0)
   assert.equal(await panel.locator('[data-terminal-presence-user="2"]').count(), 0, 'Leaving users must disappear')
   fail = true
   await waitRequest()

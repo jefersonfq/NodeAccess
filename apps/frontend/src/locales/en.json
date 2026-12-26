@@ -690,6 +690,27 @@
     }
   },
   "hosts": {
+    "card": {
+      "copyAddress": "Click to copy the IP",
+      "copyAddressOf": "Copy IP {address}",
+      "addressCopied": "IP {address} copied.",
+      "addressCopyFailed": "Could not copy. Select IP {address} and copy it manually."
+    },
+    "viewOptions": {
+      "open": "More",
+      "cardFields": "Show on the card",
+      "agentNotice": "The offline agent warning is always shown because it blocks the connection.",
+      "fields": {
+        "protocol": "Protocol",
+        "auth": "Authentication",
+        "route": "Route and bastion",
+        "operatingSystem": "Operating system",
+        "tags": "Tags",
+        "presence": "Connected people",
+        "tunnels": "Tunnels",
+        "links": "Links"
+      }
+    },
     "otherTenantSessions": "{count} tab(s) in other tenants. Switching tenants hides those tabs from this list; it does not close the connections.",
     "loadRecovery": {
       "stale": "The list could not be refreshed. Showing the last loaded data, which may be out of date.",
@@ -741,7 +762,7 @@
     "presence": {
       "unavailable": "Connected sessions could not be refreshed. Missing indicators do not mean there are no open sessions. We will retry automatically.",
       "inUse": "In use {count}",
-      "summary": "{users} user(s) · {sessions} session(s)",
+      "summary": "1 person connected | {count} people connected",
       "usersShort": "{count} user(s)",
       "title": "Active sessions on this host",
       "sessionCount": "{count} session(s)"
@@ -956,9 +977,9 @@
     "dragHint": "Drag to a folder ↑",
     "dropHere": "drop",
     "rename": "Rename",
-    "authPem": "🔑 PEM",
-    "authPemPassword": "🔑+🔒 PEM + password",
-    "authPassword": "🔒 Password",
+    "authPem": "PEM",
+    "authPemPassword": "PEM + password",
+    "authPassword": "Password",
     "connect": "Connect",
     "addFavorite": "Add to favorites",
     "removeFavorite": "Remove from favorites",
@@ -1088,9 +1109,9 @@
       "scopePersonal": "Personal",
       "scopeTeam": "Team",
       "scopeGlobal": "Global",
-      "authPassword": "🔒 Password",
-      "authPem": "🔑 PEM Key",
-      "authPemPassword": "🔑+🔒 PEM Key + password",
+      "authPassword": "Password",
+      "authPem": "PEM Key",
+      "authPemPassword": "PEM Key + password",
       "authPasswordHint": "SSH password authentication. Requires a username and password registered on the host.",
       "authPemHint": "Private key authentication. The PEM key is stored encrypted — no password required.",
       "authPemPasswordHint": "PEM key and password authentication. Use this when your key requires an additional passphrase.",
@@ -2114,6 +2135,8 @@
       "fileReadError": "Could not read the selected file."
     },
     "presence": {
+      "menuOthers": "1 other person connected | {count} other people connected",
+      "peopleAndSharing": "People and sharing. {status}",
       "title": "Connected to this host",
       "scope": "Connections monitored by NodeAccess. These are not necessarily participants in your shared session.",
       "error": "Unable to update presence.",
