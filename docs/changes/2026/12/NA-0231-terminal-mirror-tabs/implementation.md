@@ -43,3 +43,11 @@ Usuário homologou. Quatro verificações do PR falharam. Plano e registro ajust
 ### 2026-12-24T12:19:02-03:00 — Exceções renovadas
 
 Com autorização do usuário, renovadas quatro exceções do Sonar e duas do Gitleaks. Revisão independente PASS, em `exception-review-20261224.md`. Próximo passo: verificações do PR.
+
+### 2026-12-24T18:04:28-03:00 — Sonar do PR: cobertura e um achado
+
+No commit b02ce6920, governança e busca por segredos passaram. `sonar-real` falhou por cobertura do código novo (16%, mínimo 80%) e por S2871 no teste de divisão. Causa: esse teste não fazia parte da coleta de cobertura.
+
+Correção: teste incluído na coleta (`tools/coverage/browser.mjs` e lista do diagnóstico), ordenação com comparador, e novos casos "Fechar à direita" e "Fechar todas". Os limites de desempenho do teste não são julgados durante a coleta, que deixa a página mais lenta; continuam valendo na execução normal. Nenhum limite ou regra do Sonar mudou.
+
+Ran: divisão com e sem coleta, 344 testes das ferramentas e lint: PASS. Medição local aproximada: 37 das 45 linhas novas do produto executadas por completo. O percentual oficial só sai no GitHub.
