@@ -37,7 +37,7 @@ Objetivo: janela estável e reconhecível como NodeAccess. Causa:
 
 ## Escopo
 
-`AgentSetup.ps1` e seu teste. Fora: comunicação do agente, token, atualização, instalador e número de versão.
+`AgentSetup.ps1` e seu teste. Fora: comunicação do agente, token, atualização e instalador. Versão do agente sobe de 2.1.2 para 2.1.3, para os agentes instalados receberem a correção.
 
 ## Riscos e mitigações
 

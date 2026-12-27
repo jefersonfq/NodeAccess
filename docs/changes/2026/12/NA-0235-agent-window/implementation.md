@@ -32,6 +32,13 @@ Worktree `.tmp/NA-0235`, base `3d7bd8d6f`. Sem banco nem configuração.
 
 ## Diário de interações
 
+### 2026-12-27T17:53:02-03:00 — Merge e versão 2.1.3
+
+- Pedido: usuário autorizou o merge do PR #123 e a geração da nova versão do agente.
+- Feito: agente em 2.1.3 (`package.json` e `package-lock.json`, uma linha cada). O merge anterior foi recusado pela regra da master: havia uma rodada antiga de governança reprovada no mesmo commit.
+- Limite: a versão assinada é gerada pelo responsável, conforme `docs/OPERATIONS-agent-signing-standard.md`. O pacote do CI é sem assinatura e serve só para teste.
+- Próximo passo: merge com os checks aprovados, geração assinada, `validate-agents.mjs`, instalação e homologação do ícone.
+
 ### 2026-12-27T01:15:00-03:00 — Interação
 
 - Pedido: ícone fora do padrão e janela com conteúdo piscando e rolagem subindo.
