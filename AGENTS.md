@@ -11,6 +11,7 @@ Versão enxuta desde 2026-11-08. Backup e reversão: `ai/backup/codex-config-202
 3. `docs/PRD-lite.md` só se precisar de regra de produto
 4. Um único `ai/modules/*` do domínio tocado
 5. `ai/frontend-guidelines.md` só se tocar UI/UX, terminal, SSH/WebSocket ou auth
+   Cores, estilos e peças de tela: `docs/design/padrao-visual.md` (origem única: `apps/frontend/src/theme/design-tokens.ts`; nunca cor fixa em tela)
 6. `ai/debug.md` só para investigação; `docs/PRD.txt` só para regra não coberta no lite
 7. Lifecycle de mudança: `codex/skills/nodeaccess-change-lifecycle/SKILL.md` e apenas a referência do estado atual
 

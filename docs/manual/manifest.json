@@ -3,7 +3,7 @@
     "id": "hosts",
     "title": "Hosts e sessões abertas",
     "summary": "Encontre o equipamento certo e retome seu trabalho com segurança.",
-    "reviewedAt": "2026-12-26T17:41:51.000Z",
+    "reviewedAt": "2026-12-27T03:56:09.647Z",
     "sourceFiles": [
       "apps/frontend/src/views/HostsView.vue",
       "apps/frontend/src/components/TrialResourcesPanel.vue",
@@ -98,13 +98,13 @@
       "Conferir o destino",
       "Conectar ou retomar"
     ],
-    "reviewedSourceHash": "76cb425bd63748b112f107f64ddfb89be7d575d9cdcd7b4b8968f28ff9495939"
+    "reviewedSourceHash": "be318af3df80f7a442531b082b86a861b4600c9d08d14f35cdf48968d7ab4964"
   },
   {
     "id": "terminal",
     "title": "Terminal e organização das abas",
     "summary": "Trabalhe com várias conexões mantendo o destino e o estado de cada aba claros.",
-    "reviewedAt": "2026-12-26T17:41:51.000Z",
+    "reviewedAt": "2026-12-27T03:56:09.647Z",
     "sourceFiles": [
       "apps/frontend/src/components/TerminalPresenceCount.vue",
       "apps/frontend/src/views/TerminalView.vue",
@@ -156,7 +156,7 @@
       "Organizar as abas",
       "Retomar o trabalho"
     ],
-    "reviewedSourceHash": "19cea97be1e905f01d60ee14bd4528ad06bd1107f9ba63a4d67547d1e05cb0e5"
+    "reviewedSourceHash": "9b9b7bceb81e1b3b76e0eb145fef3573449bf29073c1f1f3e2c4e5118b392432"
   },
   {
     "id": "sharing",
@@ -178,7 +178,7 @@
     "id": "sftp",
     "title": "Arquivos e SFTP",
     "summary": "Navegue, transfira e edite arquivos respeitando as permissões do destino.",
-    "reviewedAt": "2026-12-22T00:16:16.415Z",
+    "reviewedAt": "2026-12-27T03:56:09.647Z",
     "sourceFiles": [
       "apps/frontend/src/components/FileManager.vue",
       "apps/frontend/src/components/FileEditorModal.vue",
@@ -223,7 +223,7 @@
       "Abrir o arquivo",
       "Revisar e salvar"
     ],
-    "reviewedSourceHash": "4782bd8f82ba0c4bbcafd0f0f20cd2f2583d12b1200aaaab71346fba0cea486f"
+    "reviewedSourceHash": "bc78a6d480896e09597ce0529e89fa743ca7cd41b0a8df200487126c83d1e002"
   },
   {
     "id": "tenants",

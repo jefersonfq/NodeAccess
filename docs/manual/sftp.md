@@ -7,9 +7,9 @@ Confira a sessão e o diretório atual. As permissões de leitura, escrita e rem
 ## Passo a passo
 1. Na sessão desejada, abra o painel de arquivos e aguarde o estado conectado.
 2. Navegue pelas pastas e confira o caminho. Em painéis estreitos e telas menores, use **Pastas** para abrir ou recolher a árvore. Atualize a listagem quando precisar refletir mudanças realizadas por outros operadores.
-3. Use o botão de ações **⋯** ao lado do nome para editar, baixar, renomear ou excluir. O menu de botão direito continua disponível. Por teclado, use Tab para alcançar a linha ou o botão de ações; Enter abre uma pasta ou o menu de ações. Use **Nova pasta** ou **Novo arquivo** para criar um item no diretório atual.
+3. Use o botão de ações **⋯** ao lado do nome para editar, baixar, renomear ou excluir. O menu de botão direito continua disponível. Por teclado, use Tab para alcançar a linha ou o botão de ações; Enter abre uma pasta ou o menu de ações. Use **Novo** e escolha **Nova pasta** ou **Novo arquivo** para criar um item no diretório atual.
 4. Ao editar, revise o conteúdo antes de salvar e acompanhe a confirmação. Respeite os avisos de conflito, preservação de atributos ou limitações do editor.
-5. Para enviar arquivos, abra a pasta de destino e use **Upload**, arraste arquivos do computador ou cole arquivos com **Ctrl/Cmd+V** com o foco no painel. Você também pode soltar sobre uma linha de pasta. O limite é **32 MiB por arquivo**; pastas recursivas não são aceitas. Selecione até **8 arquivos na fila**. O envio usa o acesso configurado no Host, incluindo sua rota pelo agente; credenciais informadas somente na sessão SSH não são herdadas. Acompanhe a fila até **Publicado**. Um nome existente exige escolher **Manter ambos** ou informar outro nome; os demais itens da fila continuam.
+5. Para enviar arquivos, abra a pasta de destino e use **Enviar**, arraste arquivos do computador ou cole arquivos com **Ctrl/Cmd+V** com o foco no painel. Você também pode soltar sobre uma linha de pasta. O limite é **32 MiB por arquivo**; pastas recursivas não são aceitas. Selecione até **8 arquivos na fila**. O envio usa o acesso configurado no Host, incluindo sua rota pelo agente; credenciais informadas somente na sessão SSH não são herdadas. Acompanhe a fila até **Publicado**. Um nome existente exige escolher **Manter ambos** ou informar outro nome; os demais itens da fila continuam.
 6. Confirme ações de remoção somente após verificar nome e caminho.
 
 ## Exemplo de uso
@@ -20,7 +20,7 @@ Antes de ajustar uma configuração, consulte o conteúdo e prepare sua recupera
 
 **Arquivo alterado por outra pessoa:** examine o aviso de conflito e compare as versões quando a interface oferecer essa opção. Evite sobrescrever mudanças que ainda não revisou.
 
-**Erro ao listar uma pasta:** a lista anterior é removida para evitar confundir os caminhos. Confira o erro, tente novamente ou navegue para outra pasta; criação e upload ficam indisponíveis enquanto a pasta não puder ser listada.
+**Erro ao listar uma pasta:** a lista anterior é removida para evitar confundir os caminhos. Confira o erro, tente novamente ou navegue para outra pasta; **Novo** e **Enviar** ficam indisponíveis enquanto a pasta não puder ser listada. **Atualizar** a mesma pasta mantém a lista na tela até a resposta chegar.
 
 **Falha ao preservar atributos:** siga o aviso apresentado. Dependendo da política, a operação pode ser bloqueada para evitar alterar permissões, proprietário ou horários indevidamente.
 
@@ -43,9 +43,9 @@ A operação apresenta confirmação ou erro compreensível. Abrir o editor e co
 - Mudar de usuário, tenant ou sessão interrompe o download em andamento e impede salvar conteúdo recebido no contexto anterior. Aguarde a conexão correta e inicie o download novamente; não há retomada automática.
 - **Download pela sessão indisponível:** peça ao administrador para atualizar o backend/gateway antes ou junto do frontend e reconecte o terminal depois da atualização. Um gateway antigo não oferece essa função; estar conectado para navegar não garante sua disponibilidade.
 - **Limite excedido ou acesso negado:** escolha um arquivo de até 32 MiB e confira a permissão de leitura da conta conectada. Para arquivos maiores, use uma ferramenta de transferência aprovada pela equipe.
-- Use **⋯ → Copiar arquivo** ou **Ctrl/Cmd+C** com foco na linha do arquivo. Abra a pasta de destino e escolha **Colar arquivo**. O clipboard interno funciona entre painéis desta mesma janela; não sincroniza janelas destacadas.
+- Use **⋯ → Copiar arquivo** ou **Ctrl/Cmd+C** com foco na linha do arquivo. Abra a pasta de destino e escolha **Colar arquivo** (o botão aparece quando há um arquivo copiado). O clipboard interno funciona entre painéis desta mesma janela; não sincroniza janelas destacadas.
 - Também é possível arrastar um arquivo remoto para outro painel ou sobre uma pasta. Antes da cópia, abre-se **Enviar para…** para conferir e confirmar o destino.
-- Para copiar do computador, cole arquivos no painel ou arraste-os para ele. O navegador e o sistema operacional determinam quais arquivos são disponibilizados ao colar; se nenhum arquivo for recebido, a interface orienta usar **Upload** ou arrastar os arquivos. Colar texto em campos/editor mantém o comportamento normal; o terminal não recebe esses atalhos do painel.
+- Para copiar do computador, cole arquivos no painel ou arraste-os para ele. O navegador e o sistema operacional determinam quais arquivos são disponibilizados ao colar; se nenhum arquivo for recebido, a interface orienta usar **Enviar** ou arrastar os arquivos. Colar texto em campos/editor mantém o comportamento normal; o terminal não recebe esses atalhos do painel.
 - Arrastar um arquivo remoto para Explorer/Finder ou colá-lo como arquivo fora do navegador não é oferecido neste fluxo. Use **Download** como alternativa explícita. Não é necessário habilitar permissões extras de clipboard.
 
 ## Enviar para outro servidor

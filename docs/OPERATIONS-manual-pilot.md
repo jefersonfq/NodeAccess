@@ -536,3 +536,7 @@ Revisado o capítulo Terminal: novas seções sobre digitar em vários painéis 
 Revisados os capítulos Hosts (busca ao digitar, copiar IP, detalhes do cartão, agente offline, Mais) e Terminal (conectados no menu de compartilhamento, contagem só das outras pessoas). Passaram manual:capture (versão dev), test:manual, test:hosts-cards:web e a revisão de presença do terminal. Atualizadas as ilustrações de Hosts, Terminal e conectados; as demais foram preservadas. Homologação humana pendente.
 
 Revalidação em 26/12/2026: partes de Hosts e do terminal viraram componentes, sem mudança visual. A lista de pessoas conectadas também abre pelo teclado, com Enter; capítulo Hosts atualizado. Ilustrações preservadas.
+
+### NA-0234 · 27/12/2026 · Padrão visual e telas de trabalho
+
+Revisados Hosts (Início, menu lateral, cofre e usuários no padrão novo, sem mudança de procedimento), Terminal (menus **⋯** e **Mais**, filtros e recuperação da biblioteca de Snippets) e SFTP (**Novo**, **Enviar**, **Colar arquivo** e atualização da mesma pasta). Passaram manual:capture (versão dev), test:manual, a revisão das cinco telas e a de erros e instabilidade. Atualizadas as ilustrações de Hosts e SFTP. Preservadas as de Terminal, Compartilhamento e Empresas: sem mudança de procedimento, e a nova de Compartilhamento mostrava um aviso de falha da simulação. Homologação humana pendente.
