@@ -33,6 +33,31 @@ function Get-AgentProcess { return [pscustomobject]@{ Id = 717 } }
 @{ pid = 717; state = 'connected'; name = 'Agente de teste'; server = 'https://example.test'; activeConnections = 2; version = '1.3.0' } | ConvertTo-Json | Set-Content $StatusPath
 Update-AgentStatus
 if ($Status.Text -notmatch 'Conectado' -or $Status.Text -notmatch 'Conexoes ativas: 2' -or $Status.Text -notmatch 'PID 717') { throw 'Connected details are missing' }
+$Full = @{ pid = 717; state = 'connected'; name = 'Agente de teste'; server = 'https://example.test'; activeConnections = 2; version = '1.3.0'; attemptId = 'abc'; guidance = @{ message = 'Mensagem de teste'; action = 'Acao de teste' } }
+$Full | ConvertTo-Json | Set-Content $StatusPath
+Update-AgentStatus; [Windows.Forms.Application]::DoEvents()
+$script:Resizes = 0
+$Status.Add_SizeChanged({ $script:Resizes++ })
+$Layout.AutoScrollPosition = New-Object Drawing.Point(0, 9999); [Windows.Forms.Application]::DoEvents()
+$Scrolled = $Layout.AutoScrollPosition.Y
+if ($Scrolled -eq 0) { throw 'Fixture must overflow to exercise scrolling' }
+1..5 | ForEach-Object { Update-AgentStatus; [Windows.Forms.Application]::DoEvents() }
+if ($script:Resizes -ne 0) { throw "Unchanged status redrew the window $($script:Resizes) times" }
+if ($Layout.AutoScrollPosition.Y -ne $Scrolled) { throw 'Unchanged status moved the scroll position' }
+$Layout.AutoScrollPosition = New-Object Drawing.Point(0, 40); [Windows.Forms.Application]::DoEvents()
+$Full.activeConnections = 3; $Full.guidance = @{ message = 'Outra mensagem de teste'; action = 'Outra acao' }
+$Full | ConvertTo-Json | Set-Content $StatusPath
+Update-AgentStatus; [Windows.Forms.Application]::DoEvents()
+if ($Status.Text -notmatch 'Conexoes ativas: 3' -or $Layout.AutoScrollPosition.Y -ne -40) { throw 'New status was lost or moved the scroll position' }
+$Shown = $Status.Text
+'{"pid": 717, "sta' | Set-Content $StatusPath
+Update-AgentStatus
+if ($Status.Text -ne $Shown) { throw 'A partially written status file replaced the last known state' }
+1..5 | ForEach-Object { Update-AgentStatus }
+if ($Status.Text -ne 'Agente iniciando...') { throw 'Persistently unreadable status still looks current' }
+$Identity = [IntPtr]::Zero
+$null = [NodeAccess.Shell]::GetCurrentProcessExplicitAppUserModelID([ref]$Identity)
+if ([Runtime.InteropServices.Marshal]::PtrToStringUni($Identity) -ne 'NodeAccess.Agent') { throw 'Taskbar identity is missing' }
 @{ pid = 999; state = 'connected' } | ConvertTo-Json | Set-Content $StatusPath
 Update-AgentStatus
 if ($Status.Text -ne 'Agente iniciando...') { throw 'Stale status from another process accepted' }
