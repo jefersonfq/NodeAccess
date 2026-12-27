@@ -1,3 +1,18 @@
+---
+change_id: NA-0234
+title: Padrão visual único, Central de Segurança contextual e telas de trabalho
+type: feature
+status: in-review
+created_at: 2026-12-26T18:54:23-03:00
+base_branch: feature/NA-0232-20261224-hosts-cards
+base_sha: 0d247a20f349bbfc61ad45f517f81fe31bfa8010
+branch: feature/NA-0234-20261226-visual-foundation
+owner: jeferson
+planner: Claude Code
+risk: medium
+issue: null
+---
+
 # NA-0234 — Padrão visual único, Central de Segurança contextual e telas-piloto
 
 - Data: 2026-12-26 · Base: `0d247a20f349bbfc61ad45f517f81fe31bfa8010` (NA-0232, PR #121)
@@ -30,11 +45,12 @@ Fora: tela de Hosts (aprovada na NA-0232), terminal, permissões e autenticaçã
 
 ## Critérios de aceitação
 
-- Mudar uma cor em `design-tokens.ts` altera telas e componentes nos dois temas.
-- Texto com contraste mínimo de 4,5:1 nos três fundos.
-- Aviso aparece uma vez por pessoa e assunto, não bloqueia e acompanha a conta.
-- Nenhuma ação existente deixa de estar disponível.
-- Sem rolagem lateral da página em 390 px.
+- [x] Mudar uma cor em `design-tokens.ts` altera telas e componentes nos dois temas.
+- [x] Texto com contraste mínimo de 4,5:1 nos três fundos.
+- [x] Aviso aparece uma vez por pessoa e assunto, não bloqueia e acompanha a conta.
+- [x] Nenhuma ação existente deixa de estar disponível.
+- [x] Sem rolagem lateral da página em 390 px.
+- [ ] Homologação funcional por usuário e Lucien.
 
 ## Estratégia técnica
 

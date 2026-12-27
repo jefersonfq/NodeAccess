@@ -4,13 +4,43 @@
 
 Entregas A e B prontas. Commit e PR autorizados pelo usuário em 2026-12-27; SHA e checks ficam no PR. Visual da A aprovado em 2026-12-26; a B aguarda homologação. O PR parte da NA-0232 (PR #121), que entra antes.
 
+## Pedido e objetivo
+
+Aplicar um padrão visual único às telas, tirar a Central de Segurança do topo do menu e deixar claro o próximo passo e o que fazer em caso de falha, com pouca informação visual.
+
+## Implementação
+
+- Cores em `theme/design-tokens.ts`; guia em `docs/design/padrao-visual.md`; `test:design` barra cor fixa nova.
+- Peças compartilhadas em `components/ui/`; Início, Links, Túneis, Snippets, Arquivos e Agentes no padrão.
+- `useLoadState`, `LoadProblem` e `actionErrorKey` para falhas; avisos contextuais guardados na conta em `ui.seenNotices`.
+- Base `0d247a20f` (NA-0232).
+
+## Validação
+
+- Ran: unidade do frontend, serviço de usuários, schema de preferências, ferramentas, cores, manual e roteiros de navegador com API simulada. Resultados no diário e no PR.
+- Skipped: servidor, SFTP, túnel e agente reais, leitor de tela e `test:terminal-pty:real`.
+- Planned: Sonar local no fechamento da versão.
+- Manual: homologação do usuário e de Lucien.
+
 ## Recuperação
 
 Worktree `.tmp/NA-0234`, branch `feature/NA-0234-20261226-visual-foundation`, base `0d247a20f`. Visualização: Vite na porta 5234.
 
+## Pendências
+
+- Homologação funcional e entrada do PR #121 antes deste.
+- Próximas etapas: Cofre, Auditoria e relatórios; Integrações, Configurações e Plataforma; Terminal.
+- Seis exceções do gitleaks vencidas antes desta frente.
+
 ## Diário de interações
 
-### 2026-12-27 01:15 -03:00
+### 2026-12-27T09:55:00-03:00 — Commit e PR
+
+- Pedido: usuário autorizou commit e PR das frentes NA-0234 e NA-0235.
+- Feito: commits e PR #124 abertos. A checagem de governança pediu cabeçalho no plano e seções neste registro; ambos completados.
+- Próximo passo: acompanhar os checks e homologar.
+
+### 2026-12-27T01:15:00-03:00 — Interação
 
 - Pedido: repassar sucesso, erro e instabilidade nas cinco telas, enriquecer os testes visuais e melhorar o que for possível; traduzir o diagnóstico de Agentes; renovar exceções e manual; atualizar a planilha de metas. O problema da janela do agente no Windows virou a NA-0235.
 - Defeitos corrigidos: falha ao atualizar apagava a lista em Links e Snippets; Agentes não avisava quando a consulta de recursos falhava e sumia com a lista quando só os instaladores falhavam; nenhuma das cinco telas se recuperava sozinha; **Atualizar** em Links podia responder pela cópia em memória; após ação recusada, a cópia em memória mantinha item inexistente (Snippets, Agentes, Túneis); pasta da árvore com falha parecia sem subpastas; dois interruptores de Túneis sem nome para leitor de tela.
@@ -26,11 +56,11 @@ Validações executadas:
 
 Não executado: servidor, SFTP, túnel e agente reais; Sonar local; leitor de tela; `test:terminal-pty:real`.
 
-### 2026-12-26 20:15 -03:00
+### 2026-12-26T20:15:00-03:00 — Interação
 
 - Pedido: visual da entrega A aprovado; seguir e, na entrega, revisar telas, recursos e interações com Playwright, navegador e CDP.
 - Feito: entrega B do `plan.md`. Nenhum recurso removido; alguns mudaram de lugar: Novo grupo, Importar e Exportar (Snippets) em Mais; Nova pasta e Novo arquivo em Novo; Editar e Excluir (Túneis) e Definir padrão, Revogar e Excluir (Agentes) no menu ⋯. Confirmações do navegador nas exclusões de Snippets e Agentes viraram diálogo do produto.
-- Achados corrigidos: a ajuda de Links ensinava variáveis inexistentes (`{ip}` em vez de `{{HOST.IP}}`); a de Túneis dizia que a porta abre no computador; falha ao carregar agentes aparecia como lista vazia; campos sem nome para leitor de tela no failover; cinco blocos desativados em Agentes removidos.
+- Achados corrigidos: a ajuda de Links ensinava variáveis inexistentes (`{ip}` em vez de `HOST.IP` entre chaves duplas); a de Túneis dizia que a porta abre no computador; falha ao carregar agentes aparecia como lista vazia; campos sem nome para leitor de tela no failover; cinco blocos desativados em Agentes removidos.
 - Pendente: homologação da B; textos de diagnóstico de Agentes continuam só em português; capturas do manual; exceções do Sonar e capítulos do manual; Sonar local no fechamento; planilha de metas 2027; entregas C a E.
 
 Validações executadas:
@@ -41,7 +71,7 @@ Validações executadas:
 
 Não executado: servidor, SFTP, túnel e agente reais; Sonar local; leitor de tela; `test:terminal-pty:real`.
 
-### 2026-12-26 19:20 -03:00
+### 2026-12-26T19:20:00-03:00 — Interação
 
 - Pedido: seguir com a Central contextual e as sugestões da revisão visual (exceto Hosts); durante o trabalho, definir cores e estilos em lugar conhecido para futuras mudanças.
 - Feito: escopo da entrega A do `plan.md`.
