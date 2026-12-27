@@ -758,7 +758,7 @@ function preview(fw: { bindAddress?: '127.0.0.1' | '0.0.0.0'; localPort: number;
                   {{ $t('tunnels.exposed') }}
                 </StatusLabel>
               </div>
-              <label
+              <div
                 class="tunnel-row__auto"
                 :title="$t('tunnels.autoStartHint')"
               >
@@ -771,7 +771,7 @@ function preview(fw: { bindAddress?: '127.0.0.1' | '0.0.0.0'; localPort: number;
                   @update:value="toggleAutoStart(fw, $event)"
                 />
                 {{ $t('tunnels.autoStartOnRow') }}
-              </label>
+              </div>
               <div class="tunnel-row__actions">
                 <template v-if="activeTunnelFor(fw)">
                   <NButton
@@ -1158,6 +1158,6 @@ function preview(fw: { bindAddress?: '127.0.0.1' | '0.0.0.0'; localPort: number;
 .tunnel-row__state { flex: 0 0 76px; }
 .tunnel-row__text { display: flex; flex: 1 1 220px; flex-direction: column; gap: 2px; min-width: 0; color: var(--na-text-muted); font-size: 12px; overflow-wrap: anywhere; }
 .tunnel-row__text strong { color: var(--na-text-strong); font-size: 14px; font-weight: 500; }
-.tunnel-row__auto { display: inline-flex; align-items: center; gap: 8px; color: var(--na-text-muted); font-size: 12px; cursor: pointer; }
+.tunnel-row__auto { display: inline-flex; align-items: center; gap: 8px; color: var(--na-text-muted); font-size: 12px; }
 .tunnel-row__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
 </style>

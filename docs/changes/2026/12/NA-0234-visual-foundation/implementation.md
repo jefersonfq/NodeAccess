@@ -34,6 +34,16 @@ Worktree `.tmp/NA-0234`, branch `feature/NA-0234-20261226-visual-foundation`, ba
 
 ## Diário de interações
 
+### 2026-12-27T17:45:41-03:00 — Correções após o CI
+
+- Sonar do CI reprovou em `3b98f7cf3`: um achado novo, um teste unitário, o roteiro `workspace-resilience` e, por consequência, a cobertura (75,97%).
+- Achado procedente: o texto ao lado do interruptor de Túneis parecia clicável e não era. Virou elemento neutro.
+- Roteiro dependia de atrasos fixos. Agora segura e solta a resposta, e foi dividido em listas (`workspace-resilience`) e ações (`workspace-actions`), sem retirar conferências.
+- Teste unitário: não identificado, o resumo do CI não traz o nome. A suíte inteira com cobertura passou localmente (5.790).
+- Ran: três roteiros das telas no modo de cobertura do CI, Túneis (ciclo e falhas), ferramentas (498), lint, cores e manual.
+- `upgrade-restore` segue reprovando por `tls-agent` e `guacd` (PR #122).
+- Próximo passo: conferir a nova rodada do CI.
+
 ### 2026-12-27T09:55:00-03:00 — Commit e PR
 
 - Pedido: usuário autorizou commit e PR das frentes NA-0234 e NA-0235.

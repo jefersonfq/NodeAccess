@@ -61,6 +61,7 @@
     "test:visual-standard:web": "node tools/frontend/visual-standard-playwright.cjs",
     "test:workspace-screens:web": "node tools/frontend/workspace-screens-playwright.cjs",
     "test:workspace-resilience:web": "node tools/frontend/workspace-resilience-playwright.cjs",
+    "test:workspace-actions:web": "node tools/frontend/workspace-actions-playwright.cjs",
     "test:design": "node --test tools/design/check-colors.test.mjs && node tools/design/check-colors.mjs",
     "design:colors:update": "node tools/design/check-colors.mjs --update",
     "test:hosts-cards:web": "node tools/frontend/hosts-cards-playwright.cjs && UI_THEME=light node tools/frontend/hosts-cards-playwright.cjs",

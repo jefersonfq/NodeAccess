@@ -194,7 +194,7 @@ async function startSession(browser, { theme, width, locale = 'pt-BR', answer })
   }, [token(), theme, locale])
   await context.route('**/api/v1/**', (route) => answer(state, route))
   const page = await context.newPage()
-  page.setDefaultTimeout(12_000)
+  page.setDefaultTimeout(30_000)
   await attachBrowserCoverage(page, browser)
   return { page, state, label: `${theme}-${width}`, ...await watch(page) }
 }
@@ -209,14 +209,18 @@ async function runReviews(session, reviews) {
   await session.page.context().close()
 }
 
-/** Runs every variation at once and reports all the failures, not only the first. */
+/** Runs three variations at a time, to not compete for a small machine, and reports all the failures, not only the first. */
 async function runAll(variations, success) {
   const { chromium } = require('playwright')
   const browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH || '/usr/bin/chromium-browser' })
   try {
-    const results = await Promise.allSettled(variations.map((variation) => variation(browser)))
-    const failures = results.filter((result) => result.status === 'rejected')
-    if (failures.length) throw new Error(failures.map((failure) => failure.reason.message).join('\n\n'))
+    const waiting = [...variations]
+    const failures = []
+    const worker = async () => {
+      while (waiting.length) await waiting.shift()(browser).catch((error) => failures.push(error.message))
+    }
+    await Promise.all([worker(), worker(), worker()])
+    if (failures.length) throw new Error(failures.join('\n\n'))
     console.log(success)
   } finally { await browser.close() }
 }

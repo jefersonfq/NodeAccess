@@ -71,7 +71,7 @@ Variáveis `--na-*` aplicadas no `body` a partir do mesmo arquivo que alimenta a
 | Aviso por conta | `services/user-preferences.service.test.ts`, testes de `user.service` e do esquema |
 | Navegador, escuro, claro e 390 px | `npm run test:visual-standard:web` |
 | Cinco telas da entrega B, com CDP | `npm run test:workspace-screens:web`, `views/workspace-screens.test.ts` |
-| Erros e instabilidade nas cinco telas | `npm run test:workspace-resilience:web`, `services/action-error.test.ts` |
+| Erros e instabilidade nas cinco telas | `npm run test:workspace-resilience:web`, `npm run test:workspace-actions:web`, `services/action-error.test.ts` |
 | Central | `npm run test:security-center:web` |
 | Terminal e Hosts sem regressão | `test:terminal-experience:web`, `test:hosts-cards:web` |
 

@@ -34,6 +34,7 @@ export const requiredBrowserHarnesses = [
   ['visual-standard', 'tools/frontend/visual-standard-playwright.cjs'],
   ['workspace-screens', 'tools/frontend/workspace-screens-playwright.cjs'],
   ['workspace-resilience', 'tools/frontend/workspace-resilience-playwright.cjs'],
+  ['workspace-actions', 'tools/frontend/workspace-actions-playwright.cjs'],
   ['highlight-budget', 'tools/frontend/terminal-highlight-budget.mjs'],
   ['vault-extension', 'tools/vault-extension/extension-smoke.mjs'],
   ['vault-sites', 'tools/vault-extension/sites-smoke.mjs'],

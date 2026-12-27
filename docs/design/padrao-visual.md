@@ -76,7 +76,7 @@ Um lugar para cada coisa. Mude na origem e todas as telas acompanham.
 - Falha ao atualizar mantém os últimos dados, com a hora deles e **Tentar novamente**. Use `useLoadState`: ele também recarrega quando a conexão volta.
 - Ação recusada explica o motivo com `actionErrorKey`: sem permissão, item que não existe mais, servidor sem resposta. O que a pessoa digitou continua no formulário.
 - Clique duplo não repete a ação.
-- Toda tela de lista entra em `tools/frontend/workspace-resilience-playwright.cjs`.
+- Toda tela de lista entra em `tools/frontend/workspace-resilience-playwright.cjs`; ação que pode ser recusada, em `workspace-actions-playwright.cjs`.
 
 ## Como incluir um aviso novo
 
