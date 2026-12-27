@@ -29,6 +29,7 @@ jobs:
       - run: npm run db:generate -w apps/backend
       - run: npm run build -w packages/shared
       - run: npm run lint:changed
+      - run: npm run test:design
       - run: npm run typecheck
       - run: npm run test:sonar
       - run: npm run test:change-governance

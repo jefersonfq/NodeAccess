@@ -6,7 +6,7 @@ import { useTunnelPresence, uniqueTunnels } from '@/composables/useTunnelPresenc
 import { ref, computed, onMounted, watch, onBeforeUnmount } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import {
-  NAlert, NButton, NInput, NSwitch, NEmpty, NSpin, NModal, useMessage,
+  NAlert, NButton, NInput, NSwitch, NSpin, NModal, useMessage,
   NSelect,
 } from 'naive-ui'
 import { useI18n } from 'vue-i18n'
@@ -16,6 +16,16 @@ import {
   type CreatePortForwardingDto,
 } from '@/services/portForwarding.service'
 import TunnelLocalPublish from '@/components/TunnelLocalPublish.vue'
+import TunnelHelp from '@/components/tunnels/TunnelHelp.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
+import LoadProblem from '@/components/ui/LoadProblem.vue'
+import { useLoadState } from '@/composables/useLoadState'
+import { actionErrorKey } from '@/services/action-error'
+import HelpButton from '@/components/ui/HelpButton.vue'
+import PageHeader from '@/components/ui/PageHeader.vue'
+import RowMenu from '@/components/ui/RowMenu.vue'
+import StatusLabel from '@/components/ui/StatusLabel.vue'
+import type { RowAction } from '@/components/ui/row-menu'
 import { hostService } from '@/services/host.service'
 import { webAccessService } from '@/services/webAccess.service'
 import { featuresService } from '@/services/features.service'
@@ -23,8 +33,7 @@ import { tunnelService, type TunnelInfo } from '@/services/tunnel.service'
 import { useAuthStore } from '@/stores/auth'
 import type { HostPublic } from '@nodeaccess/shared'
 
-const i18n = useI18n()
-const { t } = i18n
+const { t } = useI18n()
 const message    = useMessage()
 const router     = useRouter()
 const route      = useRoute()
@@ -42,13 +51,12 @@ const tunnelPresence = useTunnelPresence()
 watch(tunnelPresence.tunnels, rows => { if (rows) activeTunnels.value = uniqueTunnels([...rows]) })
 const hosts = ref<HostPublic[]>([])
 const loading     = ref(false)
-const loadError = ref(false)
+const { failed: loadError, loadedAt, succeed, fail } = useLoadState(() => load())
 let loadRequest = 0
 onBeforeUnmount(() => { loadRequest++ })
 const portForwardingLicensed = ref(true)
 const canManageForwardings = computed(() => auth.isAdmin)
 const search      = ref('')
-const showHelp    = ref(false)
 const selectedHostFilterId = ref<number | null>(null)
 const selectedHostFilterName = ref('')
 
@@ -119,12 +127,6 @@ function hostRouteLabel(mode?: PortForwardingWithHost['hostConnectionMode']): st
   return t('tunnels.routes.direct')
 }
 
-function hostRouteBadgeStyle(mode?: PortForwardingWithHost['hostConnectionMode']): "background:rgba(14,165,233,0.16); color:#7dd3fc;" | "background:rgba(59,130,246,0.16); color:#93c5fd;" | "background:rgba(107,114,128,0.18); color:#d1d5db;" {
-  if (mode === 'PRIVATE_ACCESS_CONNECTOR') return 'background:rgba(14,165,233,0.16); color:#7dd3fc;'
-  if (mode === 'AGENT' || mode === 'AGENT_USER' || mode === 'AGENT_TENANT_FALLBACK') return 'background:rgba(59,130,246,0.16); color:#93c5fd;'
-  return 'background:rgba(107,114,128,0.18); color:#d1d5db;'
-}
-
 const localPortConflict = computed(() =>
   isLocalPortInUse(form.value.localPort, form.value.bindAddress ?? '127.0.0.1'),
 )
@@ -152,13 +154,9 @@ const hostOptions = computed(() =>
 
 function getErrorMessage(error: unknown, fallback: string): string {
   const err = error as { response?: { data?: { message?: string } } }
-  return err.response?.data?.message ?? fallback
+  const known = actionErrorKey(error)
+  return err.response?.data?.message ?? (known ? t(known) : fallback)
 }
-
-// Examples extraídos via tm() para não serializar o array
-const helpExamples = computed<Array<{ title: string; local: number; host: string; remote: number; desc: string }>>(() =>
-  i18n.tm('forwardingsPage.help.examples'),
-)
 
 // ── Data ──────────────────────────────────────────────────────────────────────
 
@@ -178,7 +176,6 @@ async function loadSelectableHosts(): Promise<{ data: Awaited<ReturnType<typeof 
 async function load(): Promise<void> {
   const request = ++loadRequest
   loading.value = true
-  loadError.value = false
   try {
     const features = await featuresService.get()
     if (request !== loadRequest) return
@@ -186,6 +183,7 @@ async function load(): Promise<void> {
     if (!portForwardingLicensed.value) {
       forwardings.value = []
       activeTunnels.value = []
+      succeed()
       return
     }
     const [{ data: forwardingData }, { data: tunnelData }, { data: hostData }] = await Promise.all([
@@ -195,7 +193,8 @@ async function load(): Promise<void> {
     forwardings.value = forwardingData
     activeTunnels.value = tunnelData
     hosts.value = hostData.data
-  } catch { if (request === loadRequest) loadError.value = true }
+    succeed()
+  } catch { if (request === loadRequest) fail() }
   finally { if (request === loadRequest) loading.value = false }
 }
 
@@ -549,6 +548,18 @@ function goToHost(hostId: number): void {
   void router.push({ name: 'hosts', query: { hostId: String(hostId) } })
 }
 
+function rowActions(): RowAction[] {
+  return [{ key: 'edit', label: t('common.edit') }, { key: 'delete', label: t('common.delete'), danger: true }]
+}
+function runRowAction(key: string, fw: PortForwardingWithHost): void {
+  if (key === 'edit') openEdit(fw)
+  else if (key === 'delete') deleting.value = fw
+}
+function endpointHint(tunnel: TunnelInfo): string {
+  return tunnel.usedPortFallback
+    ? t('tunnels.activePortHintWithFallback', { assigned: tunnel.assignedLocalPort, requested: tunnel.requestedLocalPort })
+    : t('tunnels.activePortHint', { port: tunnel.assignedLocalPort })
+}
 function preview(fw: { bindAddress?: '127.0.0.1' | '0.0.0.0'; localPort: number; remoteHost: string; remotePort: number }): string {
   return `${fw.bindAddress ?? '127.0.0.1'}:${fw.localPort} → ${fw.remoteHost}:${fw.remotePort}`
 }
@@ -556,41 +567,35 @@ function preview(fw: { bindAddress?: '127.0.0.1' | '0.0.0.0'; localPort: number;
 
 <template>
   <div>
-    <div class="p-3 sm:p-6">
-      <div class="max-w-5xl mx-auto sm:px-6 py-5 space-y-6">
-        <!-- ── Header ──────────────────────────────────────────────────────────── -->
-        <div class="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h1 class="text-xl font-semibold text-white">
-              {{ $t('forwardingsPage.title') }}
-            </h1>
-            <p class="text-gray-400 mt-1 text-sm">
-              {{ $t('forwardingsPage.subtitle') }}
-            </p>
-          </div>
-          <NButton
-            v-if="portForwardingLicensed && canManageForwardings"
-            type="primary"
-            :disabled="loading || hostOptions.length === 0"
-            @click="openCreateFromPage"
-          >
-            {{ $t('forwardingsPage.newAccess') }}
-          </NButton>
-        </div>
-        <NAlert
-          v-if="loadError || tunnelPresence.unavailable.value"
-          type="warning"
-          data-forwardings-load-error="true"
+    <div class="p-4 sm:p-6">
+      <div class="max-w-7xl space-y-5">
+        <PageHeader
+          :title="$t('forwardingsPage.title')"
+          :description="$t('forwardingsPage.subtitle')"
         >
-          {{ t('tunnels.refreshError') }}
-          <NButton
-            size="small"
-            :loading="loading"
-            @click="load"
-          >
-            {{ t('tunnels.retry') }}
-          </NButton>
-        </NAlert>
+          <template #help>
+            <HelpButton :title="$t('forwardingsPage.help.title')">
+              <TunnelHelp />
+            </HelpButton>
+          </template>
+          <template #actions>
+            <NButton
+              v-if="portForwardingLicensed && canManageForwardings"
+              type="primary"
+              :disabled="loading || hostOptions.length === 0"
+              @click="openCreateFromPage"
+            >
+              {{ $t('forwardingsPage.newAccess') }}
+            </NButton>
+          </template>
+        </PageHeader>
+        <LoadProblem
+          v-if="loadError || tunnelPresence.unavailable.value"
+          data-forwardings-load-error="true"
+          :loaded-at="loadedAt"
+          :loading="loading"
+          @retry="load"
+        />
         <NAlert
           v-if="!portForwardingLicensed"
           type="warning"
@@ -604,15 +609,15 @@ function preview(fw: { bindAddress?: '127.0.0.1' | '0.0.0.0'; localPort: number;
         </NAlert>
         <div
           v-if="portForwardingLicensed && selectedHostFilterId !== null"
-          class="flex items-center justify-between gap-3 rounded-lg border border-blue-900/40 bg-blue-950/20 px-4 py-3"
+          class="flex items-center justify-between gap-3 rounded-lg bg-[var(--na-highlight)] px-4 py-3"
         >
           <div class="min-w-0">
-            <div class="text-xs text-blue-300">
+            <div class="text-xs text-[var(--na-accent)]">
               {{ $t('forwardingsPage.filteredByHost') }}
             </div>
-            <div class="mt-1 truncate text-sm text-blue-100">
+            <div class="mt-1 truncate text-sm text-[var(--na-text-strong)]">
               <span class="font-medium">{{ selectedHostFilterName || $t('forwardingsPage.selectedHostFallback', { id: selectedHostFilterId }) }}</span>
-              <span class="ml-2 font-mono text-blue-300/70">#{{ selectedHostFilterId }}</span>
+              <span class="ml-2 font-mono text-[var(--na-accent)]/70">#{{ selectedHostFilterId }}</span>
             </div>
           </div>
           <NButton
@@ -622,80 +627,6 @@ function preview(fw: { bindAddress?: '127.0.0.1' | '0.0.0.0'; localPort: number;
           >
             {{ $t('forwardingsPage.clearHostFilter') }}
           </NButton>
-        </div>
-
-        <!-- ── Help card (retrátil) ────────────────────────────────────────────── -->
-        <div
-          v-if="portForwardingLicensed"
-          class="rounded-xl border border-gray-800 bg-[#111113] overflow-hidden"
-        >
-          <button
-            class="w-full flex items-center justify-between px-5 py-3.5 text-left"
-            @click="showHelp = !showHelp"
-          >
-            <span class="text-sm font-semibold text-gray-200">{{ $t('forwardingsPage.help.title') }}</span>
-            <span class="text-gray-500 text-xs">{{ showHelp ? '▲' : '▼' }}</span>
-          </button>
-
-          <div
-            v-if="showHelp"
-            class="border-t border-gray-800"
-          >
-            <div class="px-5 py-4 space-y-4">
-              <p class="text-sm text-gray-400">
-                {{ $t('forwardingsPage.help.desc') }}
-              </p>
-
-              <!-- Diagrama de fluxo -->
-              <div class="rounded-lg bg-[#0d0d0f] p-4 space-y-3">
-                <p class="text-xs font-semibold text-gray-300">
-                  {{ $t('forwardingsPage.help.flowTitle') }}
-                </p>
-                <div class="font-mono text-xs text-center leading-loose">
-                  <span class="text-gray-400">Seu cliente</span>
-                  <span class="text-gray-600 mx-2">──→</span>
-                  <span class="text-blue-400">{{ t('tunnelFlow.server') }} 127.0.0.1:{{ $t('forwardingsPage.help.examplePort') }}</span>
-                  <span class="text-gray-600 mx-2">──→ SSH tunnel ──→</span>
-                  <span class="text-green-400">remoteHost:port</span>
-                  <span class="text-gray-600 mx-2">──→</span>
-                  <span class="text-purple-400">{{ $t('forwardingsPage.help.flowTarget') }}</span>
-                </div>
-                <p class="text-[11px] text-gray-500 text-center">
-                  {{ $t('forwardingsPage.help.flowNote') }}
-                </p>
-              </div>
-
-              <!-- Exemplos práticos -->
-              <div>
-                <p class="text-xs font-semibold text-gray-300 mb-2">
-                  {{ $t('forwardingsPage.help.examplesTitle') }}
-                </p>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  <div
-                    v-for="(ex, i) in helpExamples"
-                    :key="i"
-                    class="rounded-lg border border-gray-700 bg-[#0d0d0f] p-3 space-y-1.5"
-                  >
-                    <p class="text-xs font-semibold text-gray-300">
-                      {{ ex.title }}
-                    </p>
-                    <pre class="text-[11px] text-blue-300 font-mono">{{ t('tunnelFlow.server') }} 127.0.0.1:{{ ex.local }} → {{ ex.host }}:{{ ex.remote }}</pre>
-                    <p class="text-[11px] text-gray-500 leading-relaxed">
-                      {{ ex.desc }}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Auto-start -->
-              <div class="rounded-lg bg-[#0d0d0f] px-4 py-3 space-y-1 text-xs text-gray-500">
-                <p class="font-medium text-gray-400">
-                  {{ $t('forwardingsPage.help.autoStartTitle') }}
-                </p>
-                <p>{{ $t('forwardingsPage.help.autoStartDesc') }}</p>
-              </div>
-            </div>
-          </div>
         </div>
 
         <section
@@ -709,93 +640,86 @@ function preview(fw: { bindAddress?: '127.0.0.1' | '0.0.0.0'; localPort: number;
             v-for="row in otherActive"
             :key="row.id"
             data-active-tunnel
-            class="flex flex-wrap items-center gap-3 rounded border border-gray-700 p-3 text-xs"
+            class="tunnel-row tunnel-row--alone"
           >
-            <span class="break-all">{{ row.hostName }} · {{ row.remoteHost }}:{{ row.remotePort }} · {{ tunnelRouteLabel(row.connectionMethod) }}</span>
-            <button
-              type="button"
-              class="text-blue-300"
-              @click="copyLocalEndpoint(row)"
-            >
-              {{ t('tunnelFlow.server') }} {{ tunnelEndpoint(row) }}
-            </button>
-            <TunnelLocalPublish
-              :tunnel="row"
-              @updated="updatePublication"
-            />
-            <NButton
-              size="small"
-              :loading="closingTunnelId === row.id"
-              @click="closeSshTunnel(row)"
-            >
-              {{ t('forwardingsPage.closeLocal') }}
-            </NButton>
+            <StatusLabel tone="success">
+              {{ t('tunnels.stateOpen') }}
+            </StatusLabel>
+            <div class="tunnel-row__text">
+              <strong>{{ row.hostName }}</strong>
+              <span>{{ row.remoteHost }}:{{ row.remotePort }} · {{ tunnelRouteLabel(row.connectionMethod) }}</span>
+            </div>
+            <div class="tunnel-row__actions">
+              <NButton
+                size="small"
+                :title="endpointHint(row)"
+                @click="copyLocalEndpoint(row)"
+              >
+                {{ t('tunnelFlow.server') }} {{ tunnelEndpoint(row) }}
+              </NButton>
+              <TunnelLocalPublish
+                :tunnel="row"
+                @updated="updatePublication"
+              />
+              <NButton
+                size="small"
+                :loading="closingTunnelId === row.id"
+                @click="closeSshTunnel(row)"
+              >
+                {{ t('forwardingsPage.closeLocal') }}
+              </NButton>
+            </div>
           </div>
         </section>
 
-        <!-- ── Busca ───────────────────────────────────────────────────────────── -->
         <NInput
-          v-if="portForwardingLicensed"
+          v-if="portForwardingLicensed && (search || groups.length > 0)"
           v-model:value="search"
           :placeholder="$t('forwardingsPage.search')"
-          size="small"
+          :input-props="{ 'aria-label': $t('forwardingsPage.search') }"
           clearable
         />
 
-        <!-- ── Grupos por host ─────────────────────────────────────────────────── -->
         <NSpin
-          v-if="loading"
+          v-if="loading && !loadedAt"
           class="flex justify-center py-12"
         />
-        <NEmpty
-          v-else-if="!portForwardingLicensed"
-          :description="$t('forwardingsPage.license.description')"
-          class="py-12"
-        />
-        <NEmpty
-          v-else-if="groups.length === 0"
-          :description="search ? $t('forwardingsPage.noResults') : $t('forwardingsPage.empty')"
-          class="py-12"
+        <EmptyState
+          v-else-if="portForwardingLicensed && loadedAt && groups.length === 0"
+          :title="search ? $t('forwardingsPage.noResults') : $t('forwardingsPage.empty')"
+          :description="search ? $t('forwardingsPage.noResultsHint') : $t('forwardingsPage.emptyHint')"
         >
-          <template #extra>
-            <NButton
-              v-if="canManageForwardings && !search"
-              type="primary"
-              size="small"
-              :disabled="hostOptions.length === 0"
-              @click="openCreateFromPage"
-            >
-              {{ $t('forwardingsPage.newAccess') }}
-            </NButton>
-          </template>
-        </NEmpty>
-        <div
-          v-else
-          class="space-y-4"
-        >
-          <div
+          <NButton
+            v-if="search"
+            @click="search = ''"
+          >
+            {{ $t('forwardingsPage.clearSearch') }}
+          </NButton>
+          <NButton
+            v-else-if="canManageForwardings"
+            :disabled="hostOptions.length === 0"
+            @click="openCreateFromPage"
+          >
+            {{ $t('forwardingsPage.newAccess') }}
+          </NButton>
+        </EmptyState>
+        <template v-else-if="portForwardingLicensed">
+          <section
             v-for="group in groups"
             :key="group.hostId"
-            class="rounded-xl border border-gray-800 bg-[#111113] overflow-hidden"
+            class="tunnel-group"
+            :aria-label="group.hostName"
           >
-            <!-- Cabeçalho do host -->
-            <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-gray-800">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="text-sm font-semibold text-white">{{ group.hostName }}</span>
-                <span class="text-xs text-gray-500 font-mono">{{ group.hostIp }}</span>
-                <span
-                  class="text-[10px] px-1.5 py-0.5 rounded"
-                  :style="hostRouteBadgeStyle(group.items[0]?.hostConnectionMode)"
-                >{{ hostRouteLabel(group.items[0]?.hostConnectionMode) }}</span>
-                <span
-                  class="text-[10px] px-1.5 py-0.5 rounded"
-                  style="background:rgba(99,102,241,0.15); color:#818cf8;"
-                >{{ group.items.length }} {{ group.items.length === 1 ? $t('forwardingsPage.tunnel') : $t('forwardingsPage.tunnels') }}</span>
+            <header>
+              <div class="tunnel-group__host">
+                <h2>{{ group.hostName }}</h2>
+                <span class="font-mono">{{ group.hostIp }}</span>
+                <span>{{ hostRouteLabel(group.items[0]?.hostConnectionMode) }}</span>
               </div>
-              <div class="flex flex-wrap items-center gap-2">
+              <div class="flex flex-wrap items-center gap-1">
                 <NButton
                   size="small"
-                  ghost
+                  quaternary
                   @click="goToHost(group.hostId)"
                 >
                   {{ $t('forwardingsPage.goToHost') }}
@@ -803,21 +727,41 @@ function preview(fw: { bindAddress?: '127.0.0.1' | '0.0.0.0'; localPort: number;
                 <NButton
                   v-if="canManageForwardings"
                   size="small"
+                  quaternary
                   @click="openCreate(group.hostId, group.hostName)"
                 >
-                  + {{ $t('forwardingsPage.addTunnel') }}
+                  {{ $t('forwardingsPage.addTunnel') }}
                 </NButton>
               </div>
-            </div>
-
-            <!-- Linhas de forwarding -->
-            <div class="divide-y divide-gray-800/60">
-              <div
-                v-for="fw in group.items"
-                :key="fw.id"
-                class="flex flex-wrap items-center gap-3 px-4 py-3 group hover:bg-[#16161a] transition-colors"
+            </header>
+            <div
+              v-for="fw in group.items"
+              :key="fw.id"
+              class="tunnel-row"
+              data-tunnel-row
+            >
+              <StatusLabel
+                class="tunnel-row__state"
+                :tone="activeTunnelFor(fw) ? 'success' : 'neutral'"
               >
-                <!-- Toggle auto-start -->
+                {{ activeTunnelFor(fw) ? $t('tunnels.stateOpen') : $t('tunnels.stateClosed') }}
+              </StatusLabel>
+              <div class="tunnel-row__text">
+                <strong>{{ fw.description || `${fw.remoteHost}:${fw.remotePort}` }}</strong>
+                <span class="font-mono">{{ preview(fw) }}</span>
+                <span v-if="activeTunnelFor(fw)">{{ tunnelRouteLabel(activeTunnelFor(fw)!.connectionMethod) }}</span>
+                <StatusLabel
+                  v-if="fw.bindAddress === '0.0.0.0'"
+                  tone="warning"
+                  :title="$t('tunnels.bindAddressWarnPublic')"
+                >
+                  {{ $t('tunnels.exposed') }}
+                </StatusLabel>
+              </div>
+              <label
+                class="tunnel-row__auto"
+                :title="$t('tunnels.autoStartHint')"
+              >
                 <NSwitch
                   :value="fw.autoStart"
                   size="small"
@@ -826,111 +770,56 @@ function preview(fw: { bindAddress?: '127.0.0.1' | '0.0.0.0'; localPort: number;
                   :aria-label="$t('tunnels.autoStart')"
                   @update:value="toggleAutoStart(fw, $event)"
                 />
-
-                <!-- Preview + descrição -->
-                <div class="flex-1 min-w-0 basis-48">
-                  <p class="text-[12px] font-mono text-blue-300 break-all">
-                    {{ preview(fw) }}
-                  </p>
-                  <p
-                    v-if="fw.description"
-                    class="text-xs text-gray-400 truncate mt-0.5"
+                {{ $t('tunnels.autoStartOnRow') }}
+              </label>
+              <div class="tunnel-row__actions">
+                <template v-if="activeTunnelFor(fw)">
+                  <NButton
+                    size="small"
+                    :title="endpointHint(activeTunnelFor(fw)!)"
+                    data-copy-endpoint
+                    @click="copyLocalEndpointFor(fw)"
                   >
-                    {{ fw.description }}
-                  </p>
-                </div>
-
-                <!-- Badge auto-start ativo -->
-                <span
-                  v-if="fw.autoStart"
-                  class="text-[10px] px-1.5 py-0.5 rounded shrink-0"
-                  style="background:rgba(34,197,94,0.15); color:#4ade80;"
-                >{{ $t('tunnels.autoStart') }}</span>
-                <button
-                  v-if="activeTunnelFor(fw)"
-                  type="button"
-                  class="text-xs px-1.5 py-0.5 rounded max-w-full"
-                  style="background:rgba(34,197,94,0.16); color:#86efac;"
-                  :title="activeTunnelFor(fw)?.usedPortFallback
-                    ? $t('tunnels.activePortHintWithFallback', {
-                      assigned: activeTunnelFor(fw)?.assignedLocalPort,
-                      requested: activeTunnelFor(fw)?.requestedLocalPort,
-                    })
-                    : $t('tunnels.activePortHint', { port: activeTunnelFor(fw)?.assignedLocalPort })"
-                  @click="copyLocalEndpointFor(fw)"
-                >
-                  {{ t('tunnelFlow.server') }} {{ tunnelEndpoint(activeTunnelFor(fw)!) }}
-                  · {{ tunnelRouteLabel(activeTunnelFor(fw)!.connectionMethod) }}
-                </button>
-                <span
-                  class="text-[10px] px-1.5 py-0.5 rounded shrink-0"
-                  :style="fw.bindAddress === '0.0.0.0'
-                    ? 'background:rgba(239,68,68,0.14); color:#fca5a5;'
-                    : 'background:rgba(107,114,128,0.18); color:#d1d5db;'"
-                >{{ fw.bindAddress }}</span>
+                    {{ t('tunnelFlow.server') }} {{ tunnelEndpoint(activeTunnelFor(fw)!) }}
+                  </NButton>
+                  <NButton
+                    v-if="fw.webEnabled"
+                    size="small"
+                    @click="openWebAccess(fw)"
+                  >
+                    {{ $t('tunnels.openWeb') }}
+                  </NButton>
+                  <TunnelLocalPublish
+                    :key="activeTunnelFor(fw)!.id"
+                    :tunnel="activeTunnelFor(fw)!"
+                    @updated="updatePublication"
+                  />
+                  <NButton
+                    size="small"
+                    :loading="closingTunnelId === activeTunnelFor(fw)?.id"
+                    @click="closeSshTunnel(activeTunnelFor(fw))"
+                  >
+                    {{ $t('forwardingsPage.closeLocal') }}
+                  </NButton>
+                </template>
                 <NButton
-                  v-if="fw.webEnabled && activeTunnelFor(fw)"
+                  v-else
                   size="small"
-                  quaternary
-                  type="info"
-                  class="shrink-0 px-1.5"
-                  @click="openWebAccess(fw)"
-                >
-                  {{ $t('tunnels.webEnabledBadge', { protocol: fw.webProtocol.toUpperCase() }) }}
-                </NButton>
-                <NButton
-                  v-if="!activeTunnelFor(fw)"
-                  size="small"
-                  secondary
-                  class="shrink-0"
                   :loading="openingTunnelId === fw.id"
                   @click="openSshTunnel(fw)"
                 >
                   {{ $t('forwardingsPage.openLocal') }}
                 </NButton>
-                <NButton
-                  v-else
-                  size="small"
-                  secondary
-                  type="error"
-                  class="shrink-0"
-                  :loading="closingTunnelId === activeTunnelFor(fw)?.id"
-                  @click="closeSshTunnel(activeTunnelFor(fw))"
-                >
-                  {{ $t('forwardingsPage.closeLocal') }}
-                </NButton>
-
-                <TunnelLocalPublish
-                  v-if="activeTunnelFor(fw)"
-                  :key="activeTunnelFor(fw)!.id"
-                  :tunnel="activeTunnelFor(fw)!"
-                  @updated="updatePublication"
+                <RowMenu
+                  v-if="canManageForwardings"
+                  :name="fw.description || `${fw.remoteHost}:${fw.remotePort}`"
+                  :actions="rowActions()"
+                  @select="(key: string) => runRowAction(key, fw)"
                 />
-                <!-- Ações -->
-                <div class="flex items-center gap-1.5 shrink-0">
-                  <NButton
-                    v-if="canManageForwardings"
-                    size="small"
-                    text
-                    style="color:#9ca3af;"
-                    @click="openEdit(fw)"
-                  >
-                    {{ $t('common.edit') }}
-                  </NButton>
-                  <NButton
-                    v-if="canManageForwardings"
-                    size="small"
-                    text
-                    style="color:#ef4444;"
-                    @click="deleting = fw"
-                  >
-                    {{ $t('common.delete') }}
-                  </NButton>
-                </div>
               </div>
             </div>
-          </div>
-        </div>
+          </section>
+        </template>
       </div>
     </div>
 
@@ -959,24 +848,24 @@ function preview(fw: { bindAddress?: '127.0.0.1' | '0.0.0.0'; localPort: number;
         </NAlert>
         <div
           v-if="editId !== null"
-          class="rounded border border-gray-800 bg-[#111113] px-3 py-2 text-xs"
+          class="rounded border border-[var(--na-border)] bg-[var(--na-surface-soft)] px-3 py-2 text-xs"
         >
-          <div class="text-gray-500">
+          <div class="text-[var(--na-text-muted)]">
             {{ $t('forwardingsPage.selectedHost') }}
           </div>
-          <div class="mt-1 text-gray-200">
+          <div class="mt-1 text-[var(--na-text)]">
             <span class="font-medium">{{ modalHostName || $t('forwardingsPage.selectedHostFallback', { id: modalHostId }) }}</span>
-            <span class="ml-2 font-mono text-gray-500">#{{ modalHostId }}</span>
+            <span class="ml-2 font-mono text-[var(--na-text-muted)]">#{{ modalHostId }}</span>
           </div>
         </div>
         <section
           v-else
-          class="rounded border border-gray-800 bg-[#111113] p-3"
+          class="rounded border border-[var(--na-border)] bg-[var(--na-surface-soft)] p-3"
         >
-          <p class="text-xs font-semibold text-gray-200">
+          <p class="text-xs font-semibold text-[var(--na-text)]">
             {{ $t('forwardingsPage.chooseHostTitle') }}
           </p>
-          <p class="mt-1 text-xs text-gray-500">
+          <p class="mt-1 text-xs text-[var(--na-text-muted)]">
             {{ $t('forwardingsPage.chooseHostHint') }}
           </p>
           <NSelect
@@ -990,14 +879,14 @@ function preview(fw: { bindAddress?: '127.0.0.1' | '0.0.0.0'; localPort: number;
           />
         </section>
 
-        <section class="rounded border border-blue-900/40 bg-blue-950/20 p-3">
+        <section class="rounded border border-[var(--na-border)] p-3">
           <div class="flex items-start gap-3">
-            <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-900/70 text-xs font-semibold text-blue-100">1</span>
+            <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--na-highlight)] text-xs font-semibold text-[var(--na-text-strong)]">1</span>
             <div class="min-w-0 flex-1">
-              <p class="text-xs font-semibold text-blue-100">
+              <p class="text-xs font-semibold text-[var(--na-text-strong)]">
                 {{ $t('forwardingsPage.templateTitle') }}
               </p>
-              <p class="mt-1 text-xs text-blue-200/70">
+              <p class="mt-1 text-xs text-[var(--na-text-muted)]">
                 {{ $t('forwardingsPage.templateHint') }}
               </p>
               <NSelect
@@ -1011,21 +900,21 @@ function preview(fw: { bindAddress?: '127.0.0.1' | '0.0.0.0'; localPort: number;
         </section>
 
         <div class="grid gap-4 md:grid-cols-2">
-          <section class="rounded border border-gray-800 bg-[#111113] p-3">
+          <section class="rounded border border-[var(--na-border)] bg-[var(--na-surface-soft)] p-3">
             <div class="mb-3 flex items-start gap-3">
-              <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gray-800 text-xs font-semibold text-gray-200">2</span>
+              <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--na-highlight)] text-xs font-semibold text-[var(--na-text)]">2</span>
               <div>
-                <p class="text-xs font-semibold text-gray-200">
+                <p class="text-xs font-semibold text-[var(--na-text)]">
                   {{ $t('forwardingsPage.destinationTitle') }}
                 </p>
-                <p class="mt-1 text-xs text-gray-500">
+                <p class="mt-1 text-xs text-[var(--na-text-muted)]">
                   {{ $t('forwardingsPage.destinationHint') }}
                 </p>
               </div>
             </div>
             <div class="space-y-3">
               <div>
-                <p class="text-xs text-gray-400 mb-1">
+                <p class="text-xs text-[var(--na-text-muted)] mb-1">
                   {{ $t('tunnels.remoteHost') }}
                 </p>
                 <NInput
@@ -1034,7 +923,7 @@ function preview(fw: { bindAddress?: '127.0.0.1' | '0.0.0.0'; localPort: number;
                 />
               </div>
               <div>
-                <p class="text-xs text-gray-400 mb-1">
+                <p class="text-xs text-[var(--na-text-muted)] mb-1">
                   {{ $t('tunnels.remotePort') }}
                 </p>
                 <NInput
@@ -1046,21 +935,21 @@ function preview(fw: { bindAddress?: '127.0.0.1' | '0.0.0.0'; localPort: number;
             </div>
           </section>
 
-          <section class="rounded border border-gray-800 bg-[#111113] p-3">
+          <section class="rounded border border-[var(--na-border)] bg-[var(--na-surface-soft)] p-3">
             <div class="mb-3 flex items-start gap-3">
-              <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gray-800 text-xs font-semibold text-gray-200">3</span>
+              <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--na-highlight)] text-xs font-semibold text-[var(--na-text)]">3</span>
               <div>
-                <p class="text-xs font-semibold text-gray-200">
+                <p class="text-xs font-semibold text-[var(--na-text)]">
                   {{ $t('forwardingsPage.sshTunnelTitle') }}
                 </p>
-                <p class="mt-1 text-xs text-gray-500">
+                <p class="mt-1 text-xs text-[var(--na-text-muted)]">
                   {{ $t('forwardingsPage.sshTunnelHint') }}
                 </p>
               </div>
             </div>
             <div class="space-y-3">
               <div>
-                <p class="text-xs text-gray-400 mb-1">
+                <p class="text-xs text-[var(--na-text-muted)] mb-1">
                   {{ $t('tunnels.localPort') }}
                 </p>
                 <NInput
@@ -1076,13 +965,13 @@ function preview(fw: { bindAddress?: '127.0.0.1' | '0.0.0.0'; localPort: number;
                 </p>
                 <p
                   v-else-if="adjustedLocalPortFrom !== null"
-                  class="mt-1 text-xs text-blue-300"
+                  class="mt-1 text-xs text-[var(--na-accent)]"
                 >
                   {{ $t('forwardingsPage.localPortAdjusted', { from: adjustedLocalPortFrom, to: form.localPort }) }}
                 </p>
               </div>
               <div>
-                <p class="text-xs text-gray-400 mb-1">
+                <p class="text-xs text-[var(--na-text-muted)] mb-1">
                   {{ $t('tunnels.description') }} ({{ $t('snippetsPage.optional') }})
                 </p>
                 <NInput
@@ -1094,41 +983,43 @@ function preview(fw: { bindAddress?: '127.0.0.1' | '0.0.0.0'; localPort: number;
           </section>
         </div>
 
-        <section class="rounded border border-gray-800 bg-[#111113] p-3 space-y-3">
+        <section class="rounded border border-[var(--na-border)] bg-[var(--na-surface-soft)] p-3 space-y-3">
           <div>
-            <p class="text-xs font-semibold text-gray-200">
+            <p class="text-xs font-semibold text-[var(--na-text)]">
               {{ $t('forwardingsPage.behaviorTitle') }}
             </p>
-            <p class="mt-1 text-xs text-gray-500">
+            <p class="mt-1 text-xs text-[var(--na-text-muted)]">
               {{ $t('forwardingsPage.behaviorHint') }}
             </p>
           </div>
           <div class="flex items-center justify-between gap-3">
             <div>
-              <div class="text-xs text-gray-300">
+              <div class="text-xs text-[var(--na-text)]">
                 {{ $t('tunnels.autoStart') }}
               </div>
-              <div class="text-xs text-gray-500">
+              <div class="text-xs text-[var(--na-text-muted)]">
                 {{ $t('tunnels.autoStartHint') }}
               </div>
             </div>
             <NSwitch
               v-model:value="form.autoStart"
               size="small"
+              :aria-label="$t('tunnels.autoStart')"
             />
           </div>
           <div class="flex items-center justify-between gap-3">
             <div>
-              <div class="text-xs text-gray-300">
+              <div class="text-xs text-[var(--na-text)]">
                 {{ $t('tunnels.webEnabled') }}
               </div>
-              <div class="text-xs text-gray-500">
+              <div class="text-xs text-[var(--na-text-muted)]">
                 {{ $t('tunnels.webEnabledHint') }}
               </div>
             </div>
             <NSwitch
               v-model:value="form.webEnabled"
               size="small"
+              :aria-label="$t('tunnels.webEnabled')"
             />
           </div>
           <div
@@ -1136,13 +1027,13 @@ function preview(fw: { bindAddress?: '127.0.0.1' | '0.0.0.0'; localPort: number;
             class="grid grid-cols-2 gap-3"
           >
             <div>
-              <p class="text-xs text-gray-400 mb-1">
+              <p class="text-xs text-[var(--na-text-muted)] mb-1">
                 {{ $t('tunnels.webProtocol') }}
               </p>
               <select
                 v-model="form.webProtocol"
                 :aria-label="$t('tunnels.webProtocol')"
-                class="w-full rounded border border-gray-700 bg-[#18181c] px-3 py-2 text-sm text-gray-200"
+                class="w-full rounded border border-[var(--na-border)] bg-[var(--na-surface-soft)] px-3 py-2 text-sm text-[var(--na-text)]"
               >
                 <option value="http">
                   HTTP
@@ -1155,32 +1046,32 @@ function preview(fw: { bindAddress?: '127.0.0.1' | '0.0.0.0'; localPort: number;
           </div>
           <p
             v-if="form.webEnabled"
-            class="text-xs text-gray-500"
+            class="text-xs text-[var(--na-text-muted)]"
           >
             {{ $t('tunnels.webEnabledNote') }}
           </p>
         </section>
 
-        <div class="rounded border border-gray-800 bg-[#111113] p-3">
+        <div class="rounded border border-[var(--na-border)] bg-[var(--na-surface-soft)] p-3">
           <button
             type="button"
             class="flex w-full items-center justify-between text-left"
             @click="showAdvancedOptions = !showAdvancedOptions"
           >
-            <span class="text-xs font-medium text-gray-300">{{ $t('tunnels.advancedTitle') }}</span>
-            <span class="text-xs text-gray-500">{{ showAdvancedOptions ? '▲' : '▼' }}</span>
+            <span class="text-xs font-medium text-[var(--na-text)]">{{ $t('tunnels.advancedTitle') }}</span>
+            <span class="text-xs text-[var(--na-text-muted)]">{{ showAdvancedOptions ? '−' : '+' }}</span>
           </button>
           <div
             v-if="showAdvancedOptions"
             class="mt-3"
           >
-            <p class="text-xs text-gray-400 mb-1">
+            <p class="text-xs text-[var(--na-text-muted)] mb-1">
               {{ $t('tunnels.bindAddress') }}
             </p>
             <select
               v-model="form.bindAddress"
               :aria-label="$t('tunnels.bindAddress')"
-              class="w-full rounded border border-gray-700 bg-[#18181c] px-3 py-2 text-sm text-gray-200"
+              class="w-full rounded border border-[var(--na-border)] bg-[var(--na-surface-soft)] px-3 py-2 text-sm text-[var(--na-text)]"
             >
               <option
                 v-for="option in bindAddressOptions"
@@ -1190,7 +1081,7 @@ function preview(fw: { bindAddress?: '127.0.0.1' | '0.0.0.0'; localPort: number;
                 {{ option.label }}
               </option>
             </select>
-            <p class="mt-2 text-xs text-gray-500">
+            <p class="mt-2 text-xs text-[var(--na-text-muted)]">
               {{ form.bindAddress === '0.0.0.0' ? $t('tunnels.bindAddressWarnPublic') : $t('tunnels.bindAddressWarnLocal') }}
             </p>
           </div>
@@ -1198,12 +1089,12 @@ function preview(fw: { bindAddress?: '127.0.0.1' | '0.0.0.0'; localPort: number;
         <!-- Preview em tempo real -->
         <div
           v-if="form.localPort && form.remoteHost && form.remotePort"
-          class="rounded border border-green-900/40 bg-green-950/20 p-3"
+          class="rounded border border-[var(--na-border)] bg-[var(--na-highlight)] p-3"
         >
-          <div class="text-xs font-semibold text-green-100">
+          <div class="text-xs font-semibold text-[var(--na-text-strong)]">
             {{ $t('forwardingsPage.summaryTitle') }}
           </div>
-          <div class="mt-2 text-sm text-green-100">
+          <div class="mt-2 text-sm text-[var(--na-text-strong)]">
             {{ $t('forwardingsPage.summaryText', {
               service: selectedTemplateLabel,
               local: `${form.bindAddress}:${form.localPort}`,
@@ -1211,7 +1102,7 @@ function preview(fw: { bindAddress?: '127.0.0.1' | '0.0.0.0'; localPort: number;
               host: modalHostName || $t('forwardingsPage.selectedHostFallback', { id: modalHostId }),
             }) }}
           </div>
-          <div class="mt-2 font-mono text-xs text-green-300">
+          <div class="mt-2 font-mono text-xs text-[var(--na-text-strong)]">
             {{ preview(form) }}
           </div>
         </div>
@@ -1256,3 +1147,17 @@ function preview(fw: { bindAddress?: '127.0.0.1' | '0.0.0.0'; localPort: number;
     </NModal>
   </div>
 </template>
+
+<style scoped>
+.tunnel-group { border: 1px solid var(--na-border); border-radius: 10px; background: var(--na-surface); }
+.tunnel-group > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 10px 16px; }
+.tunnel-group__host { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; min-width: 0; color: var(--na-text-muted); font-size: 12px; }
+.tunnel-group__host h2 { margin: 0; color: var(--na-text-strong); font-size: 14px; font-weight: 600; }
+.tunnel-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 16px; border-top: 1px solid var(--na-border); font-size: 13px; }
+.tunnel-row--alone { border: 1px solid var(--na-border); border-radius: 10px; background: var(--na-surface); }
+.tunnel-row__state { flex: 0 0 76px; }
+.tunnel-row__text { display: flex; flex: 1 1 220px; flex-direction: column; gap: 2px; min-width: 0; color: var(--na-text-muted); font-size: 12px; overflow-wrap: anywhere; }
+.tunnel-row__text strong { color: var(--na-text-strong); font-size: 14px; font-weight: 500; }
+.tunnel-row__auto { display: inline-flex; align-items: center; gap: 8px; color: var(--na-text-muted); font-size: 12px; cursor: pointer; }
+.tunnel-row__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+</style>

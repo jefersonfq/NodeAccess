@@ -223,7 +223,7 @@ module.exports = async function reviewSftpTransfers({ frontend = process.env.FRO
       data.setData('text/plain', 'synthetic clipboard text')
       element.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true }))
     })
-    await page.getByText('O navegador não disponibilizou arquivos. Use Upload ou arraste arquivos do computador.', { exact: true }).waitFor()
+    await page.getByText('O navegador não disponibilizou arquivos. Use Enviar ou arraste arquivos do computador.', { exact: true }).waitFor()
     assert.equal(uploads.length, beforeUnsupportedPaste, 'Text-only clipboard must offer fallback without upload')
     const beforeEditablePaste = uploads.length
     await root.evaluate(element => {

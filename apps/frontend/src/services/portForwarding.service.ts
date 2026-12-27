@@ -2,6 +2,8 @@ import api from './api'
 import { cacheTtls } from './cache-ttl.service'
 import { createTimedPromiseCache } from './service-cache'
 
+// A refused or interrupted change also clears the cached list: it may be gone, or have been applied without an answer.
+
 export interface PortForwarding {
   id:          number
   hostId:      number
@@ -36,29 +38,26 @@ export interface CreatePortForwardingDto {
 const forwardingsListCache = createTimedPromiseCache<{ data: PortForwardingWithHost[] }>(cacheTtls.forwardingsList, { name: 'forwardings:list-all' })
 
 export const portForwardingService = {
-  listAll: () =>
+  listAll: (): Promise<{ data: PortForwardingWithHost[] }> =>
     forwardingsListCache.get(() => api.get<PortForwardingWithHost[]>('/forwardings')),
 
-  list:   (hostId: number) =>
+  list:   (hostId: number): ReturnType<typeof api.get<PortForwarding[]>> =>
     api.get<PortForwarding[]>(`/forwardings/${hostId}`),
 
-  create: (hostId: number, data: CreatePortForwardingDto) =>
-    api.post<PortForwarding>(`/forwardings/${hostId}`, data).then((res) => {
+  create: (hostId: number, data: CreatePortForwardingDto): ReturnType<typeof api.post<PortForwarding>> =>
+    api.post<PortForwarding>(`/forwardings/${hostId}`, data).finally(() => {
       forwardingsListCache.clear('forwarding:create')
-      return res
     }),
 
-  update: (hostId: number, id: number, data: Partial<Omit<PortForwarding, 'id' | 'hostId' | 'createdAt'>>) =>
-    api.patch<PortForwarding>(`/forwardings/${hostId}/${id}`, data).then((res) => {
+  update: (hostId: number, id: number, data: Partial<Omit<PortForwarding, 'id' | 'hostId' | 'createdAt'>>): ReturnType<typeof api.patch<PortForwarding>> =>
+    api.patch<PortForwarding>(`/forwardings/${hostId}/${id}`, data).finally(() => {
       forwardingsListCache.clear('forwarding:update')
-      return res
     }),
 
-  remove: (hostId: number, id: number) =>
-    api.delete(`/forwardings/${hostId}/${id}`).then((res) => {
+  remove: (hostId: number, id: number): ReturnType<typeof api.delete> =>
+    api.delete(`/forwardings/${hostId}/${id}`).finally(() => {
       forwardingsListCache.clear('forwarding:remove')
-      return res
     }),
 
-  clear: (reason = 'manual-clear') => forwardingsListCache.clear(reason),
+  clear: (reason = 'manual-clear'): void => forwardingsListCache.clear(reason),
 }

@@ -23,6 +23,7 @@ import { createVaultTransport } from '@/services/vault-http'
 import { deliveryBlock, deliveryFor, isVaultManager, vaultAvailability, vaultPortalIdentity } from '@/services/vault-manager'
 import { createVaultDelivery } from '@/services/vault-delivery'
 import { browserWebauthn } from '@/services/vault-webauthn'
+import SecurityTopicLink from '@/components/ui/SecurityTopicLink.vue'
 
 const VaultSites = defineAsyncComponent(() => import('@/components/vault/VaultSites.vue'))
 const { t, locale } = useI18n()
@@ -170,12 +171,15 @@ const columns = computed<DataTableColumns<VaultEntry>>(() => [
   >
     <header class="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
       <div>
-        <h1
-          id="vault-title"
-          class="text-xl font-semibold"
-        >
-          VaultNAccess
-        </h1>
+        <div class="flex items-center gap-1.5">
+          <h1
+            id="vault-title"
+            class="text-xl font-semibold"
+          >
+            VaultNAccess
+          </h1>
+          <SecurityTopicLink topic="credentials" />
+        </div>
         <NText depth="3">
           {{ t('vault.subtitle') }}
         </NText>

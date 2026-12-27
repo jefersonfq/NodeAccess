@@ -8,7 +8,7 @@ const current = ref<Locale>(getLocale())
 
 watch(locale, (v) => { current.value = v as Locale })
 
-function toggle(l: Locale) {
+function toggle(l: Locale): void {
   setLocale(l)
   current.value = l
 }
@@ -59,10 +59,6 @@ function toggle(l: Locale) {
 
 .locale-switcher__option.is-active {
   background: var(--na-primary-soft);
-  color: #4f46e5;
-}
-
-:global(body[data-theme='dark']) .locale-switcher__option.is-active {
-  color: #818cf8;
+  color: var(--na-accent);
 }
 </style>

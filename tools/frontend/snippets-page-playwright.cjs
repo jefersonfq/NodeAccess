@@ -58,9 +58,10 @@ async function main() {
   await page.getByRole('heading', { name: /Snippets/ }).waitFor()
   await page.getByText('Status nginx', { exact: true }).waitFor()
 
-  const newGroupButton = page.getByRole('button', { name: /Novo grupo|New group/ })
-  const newGroupText = (await newGroupButton.textContent()).replace(/\s+/g, ' ').trim()
-  if (!/^\+ (Novo grupo|New group)$/.test(newGroupText)) throw new Error(`Microcopy duplicada no botão de grupo: ${newGroupText}`)
+  await page.locator('[data-snippets-more]').click()
+  await page.locator('.n-dropdown-option').filter({ hasText: /^(Novo grupo|New group)$/ }).waitFor()
+  await page.keyboard.press('Escape')
+  if (await page.locator('[data-snippets-new]').count() !== 1) throw new Error('A tela precisa de uma única ação principal')
 
   const flatButton = page.locator('[data-snippet-view="flat"]')
   const groupedButton = page.locator('[data-snippet-view="grouped"]')
@@ -92,6 +93,7 @@ async function main() {
   const after = Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((metric) => [metric.name, metric.value]))
   const deltaMs = (name) => Math.round(((after[name] || 0) - (before[name] || 0)) * 1000)
 
+  await page.locator('[data-snippet-filters]').click()
   await page.setViewportSize({ width: 390, height: 844 })
   await page.waitForTimeout(150)
   const responsive = await page.locator('.snippet-filter-panel').evaluate((panel) => ({ clientWidth: panel.clientWidth, scrollWidth: panel.scrollWidth, viewportWidth: innerWidth }))
@@ -117,7 +119,7 @@ async function main() {
   if (exceeded.length) throw new Error(`Budget de performance excedido: ${exceeded.map(([metric, budget]) => `${metric}=${performance[metric]} > ${budget}`).join(', ')}`)
   if (runtime.errors.length) throw new Error(`Erros no navegador: ${runtime.errors.join(' | ')}`)
 
-  const report = { ok: true, snippets: snippets.length, buckets: 3, newGroupText, responsive, performance, budgets: BUDGETS, browserErrors: runtime.errors }
+  const report = { ok: true, snippets: snippets.length, buckets: 3, responsive, performance, budgets: BUDGETS, browserErrors: runtime.errors }
   fs.writeFileSync(REPORT_PATH, JSON.stringify(report, null, 2))
   console.log(JSON.stringify(report, null, 2))
   await browser.close()

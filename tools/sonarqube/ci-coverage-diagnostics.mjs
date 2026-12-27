@@ -89,7 +89,7 @@ function tlsLaboratoryDiagnostics(directory) {
 }
 
 // Exact harness names allowed in the sanitized CI summary; must match tools/coverage/browser.mjs (tested).
-export const BROWSER_HARNESSES = Object.freeze(['frontend', 'table', 'terminal', 'terminal-split', 'terminal-presence', 'platform', 'flows', 'sftp-transfers', 'forwardings', 'forwarding-lifecycle', 'oidc-admin', 'jira-integration', 'sftp-manager', 'ha', 'audit-input', 'tacacs-tls', 'security-center', 'connected-devices', 'hosts-cards',
+export const BROWSER_HARNESSES = Object.freeze(['frontend', 'table', 'terminal', 'terminal-split', 'terminal-presence', 'platform', 'flows', 'sftp-transfers', 'forwardings', 'forwarding-lifecycle', 'oidc-admin', 'jira-integration', 'sftp-manager', 'ha', 'audit-input', 'tacacs-tls', 'security-center', 'connected-devices', 'hosts-cards', 'visual-standard', 'workspace-screens', 'workspace-resilience',
   'highlight-budget', 'vault-extension', 'vault-sites', 'vault-adoption', 'vault-site-assistance', 'vault-site-terminal', 'vault-sites-volume', 'vault-site-assistance-dom'])
 function errorCategory(message) {
   if (typeof message !== 'string') return 'UNCLASSIFIED'

@@ -1152,14 +1152,14 @@
       "file": "apps/frontend/src/components/FileManager.vue",
       "hash": "cdc25cdd05ee25c9ea83a53a4aa750dd",
       "range": {
-        "startLine": 768,
-        "endLine": 774,
+        "startLine": 767,
+        "endLine": 773,
         "startOffset": 6,
         "endOffset": 7
       },
-      "sourceSha256": "a7f22f093c4be2e5797bfa644fe7849e9d31c0852ee20703bc0862ac00db44dc",
+      "sourceSha256": "b307f70f0f222106b706ffed34c6d6d035a3414176b2dea48e467d9aba7e7346",
       "ruleSha256": "364063b4ce150ed114c1a468ac33e4685efcba303096bd136991b75e4031bd4a",
-      "rationale": "O input uploadRef de seleção múltipla de arquivos do gerenciador usa class hidden (display:none) e não é o controle apresentado ao usuário. A seleção é aberta por acionador visível nomeado; adicionar label ao elemento oculto não corrige uma falta de nome na interface. A regra exige nome/associação para controles apresentados ao usuário; este controle com display:none não participa da árvore de acessibilidade. Não se usa tabindex=-1 isoladamente como justificativa.",
+      "rationale": "O input uploadRef de seleção múltipla de arquivos do gerenciador usa class hidden (display:none) e não é o controle apresentado ao usuário. A seleção é aberta por acionador visível nomeado; adicionar label ao elemento oculto não corrige uma falta de nome na interface. A regra exige nome/associação para controles apresentados ao usuário; este controle com display:none não participa da árvore de acessibilidade. Não se usa tabindex=-1 isoladamente como justificativa. NA-0234: seletor de arquivos continua oculto por class=\"hidden\" e acionado pelo botão visível Enviar, antes chamado Upload; o seletor em si só mudou de linha.",
       "evidence": [
         "docs/changes/2026/11/NA-0093-sonar-delivery/reconciliation/frontend.json",
         "apps/frontend/src/components/FileManager.vue",
@@ -1439,14 +1439,14 @@
       "file": "apps/frontend/src/components/snippets/SnippetTransfer.vue",
       "hash": "cdc25cdd05ee25c9ea83a53a4aa750dd",
       "range": {
-        "startLine": 44,
-        "endLine": 51,
+        "startLine": 46,
+        "endLine": 53,
         "startOffset": 4,
         "endOffset": 5
       },
-      "sourceSha256": "0a8bfe4bea8b0d4dccd8ee6d3425159d255c8e8ded00c3e36e5fa9042c277826",
+      "sourceSha256": "79ab7a87dc0b3fe28b2db27a6df8155aa78544bcf838d557dbabc13afcec263e",
       "ruleSha256": "364063b4ce150ed114c1a468ac33e4685efcba303096bd136991b75e4031bd4a",
-      "rationale": "O input file de importação JSON de snippets usa class hidden (display:none) e não é o controle apresentado ao usuário. A seleção é aberta por acionador visível nomeado; adicionar label ao elemento oculto não corrige uma falta de nome na interface. A regra exige nome/associação para controles apresentados ao usuário; este controle com display:none não participa da árvore de acessibilidade. Não se usa tabindex=-1 isoladamente como justificativa.",
+      "rationale": "O input file de importação JSON de snippets usa class hidden (display:none) e não é o controle apresentado ao usuário. A seleção é aberta por acionador visível nomeado; adicionar label ao elemento oculto não corrige uma falta de nome na interface. A regra exige nome/associação para controles apresentados ao usuário; este controle com display:none não participa da árvore de acessibilidade. Não se usa tabindex=-1 isoladamente como justificativa. NA-0234: seletor de arquivos continua oculto por class=\"hidden\" e agora é acionado pelo item Importar do menu Mais.",
       "evidence": [
         "docs/changes/2026/11/NA-0093-sonar-delivery/reconciliation/frontend.json",
         "apps/frontend/src/components/snippets/SnippetTransfer.vue"
@@ -2473,9 +2473,9 @@
         "startOffset": 258,
         "endOffset": 269
       },
-      "sourceSha256": "ec1882138e803d948031225ed3c82799f1dcf50d1848917af5594253a7e9a194",
+      "sourceSha256": "ff439a70bd4b0464eb4c5ae5285189452f1fdb6f04454f73573aad6c6473a4eb",
       "ruleSha256": "47a5ad141f589cc10929bc37af67e1b72748bafba5026868b88f10f0dc5977a0",
-      "rationale": "Literal representa remoteIp do agente mock. Não é endereço de infraestrutura configurado pelo produto: o consumidor recebe dado sintético através da fronteira de simulação verificada.",
+      "rationale": "Literal representa remoteIp do agente mock. Não é endereço de infraestrutura configurado pelo produto: o consumidor recebe dado sintético através da fronteira de simulação verificada. NA-0234: mesmo dado sintético; mudaram seletores, idioma fixado, textos esperados e a saída em erro do roteiro.",
       "evidence": [
         "docs/changes/2026/11/NA-0093-sonar-delivery/reconciliation/tooling.json",
         "tools/frontend/agents-experience-playwright.cjs"
@@ -2492,9 +2492,9 @@
         "startOffset": 411,
         "endOffset": 422
       },
-      "sourceSha256": "ec1882138e803d948031225ed3c82799f1dcf50d1848917af5594253a7e9a194",
+      "sourceSha256": "ff439a70bd4b0464eb4c5ae5285189452f1fdb6f04454f73573aad6c6473a4eb",
       "ruleSha256": "47a5ad141f589cc10929bc37af67e1b72748bafba5026868b88f10f0dc5977a0",
-      "rationale": "Literal representa lastRemoteIp do agente mock. Não é endereço de infraestrutura configurado pelo produto: o consumidor recebe dado sintético através da fronteira de simulação verificada.",
+      "rationale": "Literal representa lastRemoteIp do agente mock. Não é endereço de infraestrutura configurado pelo produto: o consumidor recebe dado sintético através da fronteira de simulação verificada. NA-0234: mesmo dado sintético; mudaram seletores, idioma fixado, textos esperados e a saída em erro do roteiro.",
       "evidence": [
         "docs/changes/2026/11/NA-0093-sonar-delivery/reconciliation/tooling.json",
         "tools/frontend/agents-experience-playwright.cjs"
@@ -2511,9 +2511,9 @@
         "startOffset": 259,
         "endOffset": 273
       },
-      "sourceSha256": "ec1882138e803d948031225ed3c82799f1dcf50d1848917af5594253a7e9a194",
+      "sourceSha256": "ff439a70bd4b0464eb4c5ae5285189452f1fdb6f04454f73573aad6c6473a4eb",
       "ruleSha256": "47a5ad141f589cc10929bc37af67e1b72748bafba5026868b88f10f0dc5977a0",
-      "rationale": "Literal representa CIDR de permissão do conector mock. Não é endereço de infraestrutura configurado pelo produto: o consumidor recebe dado sintético através da fronteira de simulação verificada.",
+      "rationale": "Literal representa CIDR de permissão do conector mock. Não é endereço de infraestrutura configurado pelo produto: o consumidor recebe dado sintético através da fronteira de simulação verificada. NA-0234: mesmo dado sintético; mudaram seletores, idioma fixado, textos esperados e a saída em erro do roteiro.",
       "evidence": [
         "docs/changes/2026/11/NA-0093-sonar-delivery/reconciliation/tooling.json",
         "tools/frontend/agents-experience-playwright.cjs"
@@ -2525,14 +2525,14 @@
       "file": "tools/frontend/agents-experience-playwright.cjs",
       "hash": "54f3d56d26e87e76dd19f2746d588522",
       "range": {
-        "startLine": 62,
-        "endLine": 62,
+        "startLine": 63,
+        "endLine": 63,
         "startOffset": 91,
         "endOffset": 103
       },
-      "sourceSha256": "ec1882138e803d948031225ed3c82799f1dcf50d1848917af5594253a7e9a194",
+      "sourceSha256": "ff439a70bd4b0464eb4c5ae5285189452f1fdb6f04454f73573aad6c6473a4eb",
       "ruleSha256": "47a5ad141f589cc10929bc37af67e1b72748bafba5026868b88f10f0dc5977a0",
-      "rationale": "Literal representa host retornado por API mock de agentes. Não é endereço de infraestrutura configurado pelo produto: o consumidor recebe dado sintético através da fronteira de simulação verificada.",
+      "rationale": "Literal representa host retornado por API mock de agentes. Não é endereço de infraestrutura configurado pelo produto: o consumidor recebe dado sintético através da fronteira de simulação verificada. NA-0234: mesmo dado sintético; mudaram seletores, idioma fixado, textos esperados e a saída em erro do roteiro.",
       "evidence": [
         "docs/changes/2026/11/NA-0093-sonar-delivery/reconciliation/tooling.json",
         "tools/frontend/agents-experience-playwright.cjs"

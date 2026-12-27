@@ -473,6 +473,10 @@ export class UserService {
         ...current.hosts,
         ...(patch.hosts ?? {}),
       },
+      snippets: {
+        ...current.snippets,
+        ...(patch.snippets ?? {}),
+      },
     })
 
     await this.userRepo.updatePreferences(id, next)

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
 import {
-  NAlert, NButton, NInput, NSelect, NEmpty, NSpin, NModal, NTag, NTooltip, useMessage,
+  NAlert, NButton, NDropdown, NInput, NSelect, NSpin, NModal, NTag, NTooltip, useDialog, useMessage,
 } from 'naive-ui'
 import { useI18n } from 'vue-i18n'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
@@ -35,6 +35,16 @@ import {
 import type { SecretPublic } from '@nodeaccess/shared'
 import { featuresService } from '@/services/features.service'
 import { snippetPageView, setSnippetPageView } from '@/services/snippet-view-preferences.service'
+import SnippetHelp from '@/components/snippets/SnippetHelp.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
+import LoadProblem from '@/components/ui/LoadProblem.vue'
+import { useLoadState } from '@/composables/useLoadState'
+import { actionErrorKey } from '@/services/action-error'
+import HelpButton from '@/components/ui/HelpButton.vue'
+import PageHeader from '@/components/ui/PageHeader.vue'
+import RowMenu from '@/components/ui/RowMenu.vue'
+import SegmentedControl from '@/components/ui/SegmentedControl.vue'
+import { rowMenuOptions, type RowAction } from '@/components/ui/row-menu'
 import SnippetCard from '@/components/snippets/SnippetCard.vue'
 import type { SnippetCardMeta } from '@/components/snippets/snippet-card-meta'
 
@@ -44,6 +54,7 @@ const auth    = useAuthStore()
 const library = useSnippetLibrary()
 const libraryMode = ref('all')
 const message = useMessage()
+const dialog = useDialog()
 const router  = useRouter()
 
 // ── View mode: synced with account preferences ────────────────────────────────
@@ -56,7 +67,7 @@ function setViewMode(mode: 'flat' | 'grouped'): void { setSnippetPageView(mode) 
 const snippets         = ref<Snippet[]>([])
 const groups           = ref<SnippetGroup[]>([])
 const secrets          = ref<SecretPublic[]>([])
-const loadError = ref(false)
+const { failed: loadError, loadedAt, succeed, fail } = useLoadState(() => load())
 const partialError = ref(false)
 const formError = ref('')
 const loading          = ref(false)
@@ -68,7 +79,8 @@ const scopeFilter      = ref<'ALL' | 'PERSONAL' | 'TEAM'>('ALL')
 const kindFilter       = ref<'ALL' | 'COMMAND' | 'SEQUENCE' | 'EXPECT_SEND' | 'MACRO'>('ALL')
 const groupFilter      = ref<number | 'ALL' | 'NONE'>('ALL')
 const secretFilter     = ref<'ALL' | 'WITH_SECRET' | 'WITHOUT_SECRET'>('ALL')
-const showHelp         = ref(false)
+const showFilters      = ref(false)
+const transfer         = ref<InstanceType<typeof SnippetTransfer> | null>(null)
 
 // Snippet modal
 const showModal = ref(false)
@@ -219,15 +231,10 @@ const currentSnippetTemplates = computed(() =>
   snippetTemplates.value.filter(template => template.kind === form.value.kind),
 )
 
-const helpExamples = computed<Array<{ title: string; cmd: string; desc: string }>>(() =>
-  i18n.tm('snippetsPage.help.examples'),
-)
-
 // ── Load ──────────────────────────────────────────────────────────────────────
 
 async function load(): Promise<void> {
   loading.value = true
-  loadError.value = false
   partialError.value = false
   try {
     const [features, { data: sRows }, { data: gRows }] = await Promise.all([
@@ -240,12 +247,14 @@ async function load(): Promise<void> {
       snippets.value = []
       groups.value   = []
       secrets.value  = []
+      succeed()
       return
     }
     snippets.value = sRows
     groups.value   = gRows
+    succeed()
     void loadSecrets()
-  } catch { loadError.value = true } finally {
+  } catch { fail() } finally {
     loading.value = false
   }
 }
@@ -318,15 +327,40 @@ const filtered = computed(() => {
 const groupedBuckets = computed(() => groupSnippets(filtered.value, groups.value))
 const personalCount  = computed(() => snippets.value.filter(s => s.scope === 'PERSONAL').length)
 const teamCount      = computed(() => snippets.value.filter(s => s.scope === 'TEAM').length)
-const secretCount     = computed(() => snippets.value.filter(s => (snippetMeta(s)?.secretAliases.length ?? 0) > 0).length)
-const sequenceCount   = computed(() => snippets.value.filter(s => snippetMeta(s)?.kind !== 'COMMAND').length)
 const activeFilterCount = computed(() =>
   (scopeFilter.value !== 'ALL' ? 1 : 0) +
   (kindFilter.value !== 'ALL' ? 1 : 0) +
   (groupFilter.value !== 'ALL' ? 1 : 0) +
-  (secretFilter.value !== 'ALL' ? 1 : 0) +
-  (search.value.trim() ? 1 : 0),
+  (secretFilter.value !== 'ALL' ? 1 : 0),
 )
+const isNarrowed = computed(() => activeFilterCount.value > 0 || !!search.value.trim() || libraryMode.value !== 'all')
+const libraryOptions = computed(() => [
+  { value: 'all', label: t('common.all') },
+  { value: 'favorites', label: t('snippetsPage.favorites') },
+  { value: 'recent', label: t('snippetsPage.recent') },
+])
+const scopeFilterOptions = computed(() => [
+  { value: 'ALL', label: t('common.all') },
+  { value: 'PERSONAL', label: `${t('snippets.scopePersonal')} (${personalCount.value})` },
+  { value: 'TEAM', label: `${t('snippets.scopeTeam')} (${teamCount.value})` },
+])
+const moreOptions = computed(() => rowMenuOptions([
+  { key: 'group', label: t('snippets.groups.new') },
+  { key: 'import', label: t('snippets.macro.import') },
+  { key: 'export', label: t('snippets.macro.export'), disabled: filtered.value.length === 0 },
+]))
+function runMore(key: string): void {
+  if (key === 'group') openCreateGroup()
+  else if (key === 'import') transfer.value?.pick()
+  else transfer.value?.download()
+}
+function groupActions(): RowAction[] {
+  return [{ key: 'edit', label: t('common.edit') }, { key: 'delete', label: t('common.delete'), danger: true }]
+}
+function runGroupAction(key: string, group: SnippetGroup): void {
+  if (key === 'edit') openEditGroup(group)
+  else removeGroup(group)
+}
 
 // ── Form computed ─────────────────────────────────────────────────────────────
 
@@ -415,15 +449,22 @@ async function save(): Promise<void> {
     }
     showModal.value = false
     await load()
-  } catch { message.error(t('snippets.saveError')) }
+  } catch (error) { reportFailure(error, 'snippets.saveError') }
   finally { saving.value = false }
 }
 
-async function remove(s: Snippet): Promise<void> {
-  if (!snippetsLicensed.value) return
-  if (!window.confirm(t('snippets.deleteConfirm', { name: s.name }))) return
+function reportFailure(error: unknown, fallback: string): void { message.error(t(actionErrorKey(error) ?? fallback)) }
+
+function confirmDelete(content: string, onPositiveClick: () => Promise<void>): void {
+  dialog.warning({ title: t('snippetsPage.confirmDelete'), content, positiveText: t('common.delete'), negativeText: t('common.cancel'), onPositiveClick })
+}
+
+function remove(s: Snippet): void {
+  if (snippetsLicensed.value) confirmDelete(t('snippets.deleteConfirm', { name: s.name }), () => deleteSnippet(s))
+}
+async function deleteSnippet(s: Snippet): Promise<void> {
   try { await snippetService.remove(s.id); await load(); message.success(t('snippets.deleted')) }
-  catch { message.error(t('snippets.deleteError')) }
+  catch (error) { reportFailure(error, 'snippets.deleteError'); await load() }
 }
 
 function isOwner(s: Snippet): boolean { return s.createdBy.id === Number(auth.user?.id ?? -1) }
@@ -443,12 +484,13 @@ async function duplicateSnippet(s: Snippet): Promise<void> {
     })
     await load()
     message.success(t('snippetsPage.duplicated'))
-  } catch {
-    message.error(t('snippets.saveError'))
+  } catch (error) {
+    reportFailure(error, 'snippets.saveError')
   }
 }
 
 function clearFilters(): void {
+  libraryMode.value = 'all'
   search.value = ''
   scopeFilter.value = 'ALL'
   kindFilter.value = 'ALL'
@@ -470,7 +512,7 @@ function openEditGroup(g: SnippetGroup): void {
 }
 
 async function saveGroup(): Promise<void> {
-  if (!groupForm.value.name.trim()) return
+  if (savingGroup.value || !groupForm.value.name.trim()) return
   savingGroup.value = true
   try {
     const dto = { name: groupForm.value.name.trim(), description: groupForm.value.description.trim() || null, scope: groupForm.value.scope }
@@ -481,15 +523,17 @@ async function saveGroup(): Promise<void> {
     }
     showGroupModal.value = false; await load()
   } catch (err: unknown) {
-    message.error((err as { response?: { data?: { code?: string } } })?.response?.data?.code === 'SNIPPET_GROUP_DUPLICATE'
-      ? t('snippets.groups.duplicateError') : t('snippets.groups.saveError'))
+    if ((err as { response?: { data?: { code?: string } } })?.response?.data?.code === 'SNIPPET_GROUP_DUPLICATE') message.error(t('snippets.groups.duplicateError'))
+    else reportFailure(err, 'snippets.groups.saveError')
   } finally { savingGroup.value = false }
 }
 
-async function removeGroup(g: SnippetGroup): Promise<void> {
-  if (!window.confirm(t('snippets.groups.deleteConfirm', { name: g.name }))) return
+function removeGroup(g: SnippetGroup): void {
+  confirmDelete(t('snippets.groups.deleteConfirm', { name: g.name }), () => deleteGroup(g))
+}
+async function deleteGroup(g: SnippetGroup): Promise<void> {
   try { await snippetGroupService.remove(g.id); await load(); message.success(t('snippets.groups.deleted')) }
-  catch { message.error(t('snippets.groups.deleteError')) }
+  catch (error) { reportFailure(error, 'snippets.groups.deleteError'); await load() }
 }
 
 function isGroupOwner(g: SnippetGroup): boolean { return g.createdById === Number(auth.user?.id ?? -1) }
@@ -528,36 +572,40 @@ async function copySecretPlaceholder(alias: string): Promise<void> {
 
 <template>
   <div>
-    <div class="p-3 sm:p-6">
-      <div class="max-w-4xl mx-auto sm:px-6 py-4 sm:py-8 space-y-4">
-        <!-- Header -->
-        <div class="flex flex-col sm:flex-row items-start justify-between gap-4">
-          <div>
-            <h1 class="text-xl font-semibold text-white">
-              {{ $t('snippetsPage.title') }}
-            </h1>
-            <p class="text-gray-400 mt-1 text-sm">
-              {{ $t('snippetsPage.subtitle') }}
-            </p>
-          </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <NButton
-              size="small"
-              :disabled="!snippetsLicensed"
-              @click="openCreateGroup"
+    <div class="p-4 sm:p-6">
+      <div class="max-w-7xl space-y-4">
+        <PageHeader
+          :title="$t('snippetsPage.title')"
+          :description="$t('snippetsPage.subtitle')"
+        >
+          <template #help>
+            <HelpButton :title="$t('snippetsPage.help.title')">
+              <SnippetHelp />
+            </HelpButton>
+          </template>
+          <template
+            v-if="snippetsLicensed"
+            #actions
+          >
+            <NDropdown
+              trigger="click"
+              placement="bottom-end"
+              :options="moreOptions"
+              @select="runMore"
             >
-              + {{ $t('snippets.groups.new') }}
-            </NButton>
+              <NButton data-snippets-more>
+                {{ $t('snippetsPage.more') }}
+              </NButton>
+            </NDropdown>
             <NButton
               type="primary"
-              :disabled="!snippetsLicensed"
+              data-snippets-new
               @click="openCreate"
             >
-              + {{ $t('snippets.new') }}
+              {{ $t('snippetsPage.createTitle') }}
             </NButton>
-          </div>
-        </div>
-
+          </template>
+        </PageHeader>
         <NAlert
           v-if="!snippetsLicensed"
           type="warning"
@@ -570,145 +618,46 @@ async function copySecretPlaceholder(alias: string): Promise<void> {
           {{ $t('snippetsPage.license.description') }}
         </NAlert>
 
-        <div
-          v-if="snippetsLicensed"
-          class="snippet-summary-grid"
-        >
-          <div class="snippet-summary-card">
-            <span>{{ $t('snippetsPage.summary.total') }}</span>
-            <strong>{{ snippets.length }}</strong>
-          </div>
-          <div class="snippet-summary-card">
-            <span>{{ $t('snippetsPage.summary.team') }}</span>
-            <strong>{{ teamCount }}</strong>
-          </div>
-          <div class="snippet-summary-card">
-            <span>{{ $t('snippetsPage.summary.secrets') }}</span>
-            <strong>{{ secretCount }}</strong>
-          </div>
-          <div class="snippet-summary-card">
-            <span>{{ $t('snippetsPage.summary.automations') }}</span>
-            <strong>{{ sequenceCount }}</strong>
-          </div>
-        </div>
-
-        <!-- Help -->
-        <div
-          v-if="snippetsLicensed"
-          class="na-panel rounded-xl border overflow-hidden"
-        >
-          <button
-            class="w-full flex items-center justify-between px-5 py-3.5 text-left"
-            @click="showHelp = !showHelp"
-          >
-            <span class="text-sm font-semibold text-gray-200">{{ $t('snippetsPage.help.title') }}</span>
-            <span class="text-gray-500 text-xs">{{ showHelp ? '▲' : '▼' }}</span>
-          </button>
-          <div
-            v-if="showHelp"
-            class="border-t border-gray-800"
-          >
-            <div class="px-5 py-4 space-y-4">
-              <p class="text-sm text-gray-400">
-                {{ $t('snippetsPage.help.desc') }}
-              </p>
-              <div>
-                <p class="text-xs font-semibold text-gray-300 mb-2">
-                  {{ $t('snippetsPage.help.examplesTitle') }}
-                </p>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  <div
-                    v-for="(ex, i) in helpExamples"
-                    :key="i"
-                    class="na-code rounded-lg border p-3 space-y-1"
-                  >
-                    <p class="text-xs font-medium text-gray-300">
-                      {{ ex.title }}
-                    </p>
-                    <pre class="text-[11px] text-green-400 font-mono whitespace-pre-wrap">{{ ex.cmd }}</pre>
-                    <p class="text-[11px] text-gray-500 leading-relaxed">
-                      {{ ex.desc }}
-                    </p>
-                  </div>
-                </div>
-              </div>
-              <div class="na-code rounded-lg p-4 space-y-2">
-                <p class="text-xs font-semibold text-gray-300 mb-1">
-                  {{ $t('snippetsPage.help.flowTitle') }}
-                </p>
-                <div
-                  v-for="n in 3"
-                  :key="n"
-                  class="flex items-start gap-3 text-xs text-gray-400"
-                >
-                  <span class="shrink-0 w-5 h-5 rounded-full bg-blue-900 text-blue-300 flex items-center justify-center text-[10px] font-bold mt-0.5">{{ n }}</span>
-                  <p>{{ $t(`snippetsPage.help.flow${n}`) }}</p>
-                </div>
-              </div>
-              <div class="na-code rounded-lg px-4 py-3 space-y-1 text-xs text-gray-500">
-                <p class="font-medium text-gray-400">
-                  {{ $t('snippetsPage.help.scopeTitle') }}
-                </p>
-                <p><span class="text-indigo-400 font-medium">{{ $t('snippets.scopeTeam') }}</span> — {{ $t('snippetsPage.help.scopeTeam') }}</p>
-                <p><span class="text-gray-400 font-medium">{{ $t('snippets.scopePersonal') }}</span> — {{ $t('snippetsPage.help.scopePersonal') }}</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
         <SnippetTransfer
           v-if="snippetsLicensed"
+          ref="transfer"
           :snippets="filtered"
           @imported="load"
         />
-        <NSelect
-          v-if="snippetsLicensed"
-          v-model:value="libraryMode"
-          :aria-label="t('snippets.title')"
-          :options="[{label:t('common.all'),value:'all'},{label:t('snippets.macro.favorite'),value:'favorites'},{label:t('snippets.macro.recent'),value:'recent'}]"
-        />
-        <!-- Filters + view toggle -->
         <div
-          v-if="snippetsLicensed"
+          v-if="snippetsLicensed && (snippets.length > 0 || isNarrowed)"
           class="snippet-filter-panel"
         >
-          <!-- Scope filter -->
           <div class="snippet-filter-row">
-            <div class="flex flex-wrap rounded-lg border border-gray-700 overflow-hidden max-w-full">
-              <button
-                v-for="opt in [['ALL', $t('common.all'), snippets.length], ['PERSONAL', $t('snippets.scopePersonal'), personalCount], ['TEAM', $t('snippets.scopeTeam'), teamCount]] as const"
-                :key="opt[0]"
-                class="px-3 py-1.5 text-xs font-medium transition-colors"
-                :class="[
-                  opt[0] !== 'ALL' && 'border-l border-gray-700',
-                  scopeFilter === opt[0] ? 'bg-blue-600 text-white' : 'bg-transparent text-gray-400 hover:text-gray-200',
-                ]"
-                @click="scopeFilter = opt[0] as any"
-              >
-                {{ opt[1] }} ({{ opt[2] }})
-              </button>
-            </div>
-
             <NInput
               v-model:value="search"
               :input-props="{ 'aria-label': $t('snippets.search') }"
               :placeholder="$t('snippets.search')"
-              size="small"
               clearable
-              style="flex:1;min-width:220px;"
+              class="snippet-search"
             />
-
+            <SegmentedControl
+              v-model="libraryMode"
+              :options="libraryOptions"
+              :label="$t('snippetsPage.show')"
+            />
+            <NButton
+              quaternary
+              :aria-expanded="showFilters"
+              data-snippet-filters
+              @click="showFilters = !showFilters"
+            >
+              {{ activeFilterCount > 0 ? $t('snippetsPage.filters.active', { count: activeFilterCount }) : $t('snippetsPage.filters.title') }}
+            </NButton>
             <!-- View mode toggle -->
             <div
-              class="flex flex-wrap rounded-lg border border-gray-700 overflow-hidden max-w-full"
+              class="snippet-switch"
               role="group"
               :aria-label="$t('snippets.groups.viewMode')"
             >
               <NTooltip trigger="hover">
                 <template #trigger>
                   <button
-                    class="px-2.5 py-1.5 text-xs transition-colors"
-                    :class="viewMode === 'flat' ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-gray-200'"
                     :aria-label="$t('snippets.groups.viewFlat')"
                     :aria-pressed="viewMode === 'flat'"
                     data-snippet-view="flat"
@@ -722,8 +671,6 @@ async function copySecretPlaceholder(alias: string): Promise<void> {
               <NTooltip trigger="hover">
                 <template #trigger>
                   <button
-                    class="px-2.5 py-1.5 text-xs border-l border-gray-700 transition-colors"
-                    :class="viewMode === 'grouped' ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-gray-200'"
                     :aria-label="$t('snippets.groups.viewGrouped')"
                     :aria-pressed="viewMode === 'grouped'"
                     data-snippet-view="grouped"
@@ -737,7 +684,20 @@ async function copySecretPlaceholder(alias: string): Promise<void> {
             </div>
           </div>
 
-          <div class="snippet-filter-row">
+          <div
+            v-if="showFilters"
+            class="snippet-filter-row"
+          >
+            <div class="snippet-filter-field">
+              <label for="snippet-scope-filter"><span>{{ $t('snippetsPage.scope') }}</span></label>
+              <NSelect
+                v-model:value="scopeFilter"
+                filterable
+                :input-props="{ id: 'snippet-scope-filter', 'aria-label': $t('snippetsPage.scope') }"
+                :options="scopeFilterOptions"
+                size="small"
+              />
+            </div>
             <div class="snippet-filter-field">
               <label for="snippet-kind-filter"><span>{{ $t('snippets.kind.label') }}</span></label>
               <NSelect
@@ -771,7 +731,7 @@ async function copySecretPlaceholder(alias: string): Promise<void> {
             <NButton
               v-if="activeFilterCount > 0"
               size="small"
-              secondary
+              quaternary
               @click="clearFilters"
             >
               {{ $t('snippetsPage.filters.clear') }}
@@ -787,55 +747,41 @@ async function copySecretPlaceholder(alias: string): Promise<void> {
             {{ t('snippets.macro.retry') }}
           </NButton>
         </NAlert>
+        <LoadProblem
+          v-if="loadError"
+          :loaded-at="loadedAt"
+          :loading="loading"
+          @retry="load"
+        />
         <!-- List -->
-        <div>
+        <div v-if="loadedAt || !loadError">
           <NSpin
-            v-if="loading"
+            v-if="!loadedAt"
             class="flex justify-center py-12"
           />
-          <NAlert
-            v-else-if="loadError"
-            type="error"
+          <EmptyState
+            v-else-if="snippetsLicensed && filtered.length === 0"
+            :title="isNarrowed ? $t('snippets.noResults') : $t('snippetsPage.emptyTitle')"
+            :description="isNarrowed ? $t('snippetsPage.noResultsHint') : $t('snippetsPage.emptyHint')"
           >
-            {{ t('snippets.macro.loadError') }} <NButton @click="load">
-              {{ t('snippets.macro.retry') }}
+            <NButton
+              v-if="isNarrowed"
+              @click="clearFilters"
+            >
+              {{ $t('snippetsPage.filters.clear') }}
             </NButton>
-          </NAlert>
-          <NEmpty
-            v-else-if="!snippetsLicensed"
-            :description="$t('snippetsPage.license.description')"
-            class="py-12"
-          />
-          <NEmpty
-            v-else-if="filtered.length === 0"
-            :description="activeFilterCount > 0 ? $t('snippets.noResults') : $t('snippets.empty')"
-            class="py-12"
-          >
-            <template #extra>
-              <div class="flex items-center gap-2 justify-center">
-                <NButton
-                  v-if="activeFilterCount > 0"
-                  size="small"
-                  @click="clearFilters"
-                >
-                  {{ $t('snippetsPage.filters.clear') }}
-                </NButton>
-                <NButton
-                  v-else
-                  type="primary"
-                  size="small"
-                  @click="openCreate"
-                >
-                  {{ $t('snippets.new') }}
-                </NButton>
-              </div>
-            </template>
-          </NEmpty>
+            <NButton
+              v-else
+              @click="openCreate"
+            >
+              {{ $t('snippetsPage.createTitle') }}
+            </NButton>
+          </EmptyState>
 
           <!-- ── Flat view ── -->
           <div
-            v-else-if="viewMode === 'flat'"
-            class="space-y-2"
+            v-else-if="snippetsLicensed && viewMode === 'flat'"
+            class="snippet-list"
           >
             <SnippetCard
               v-for="s in filtered"
@@ -855,7 +801,7 @@ async function copySecretPlaceholder(alias: string): Promise<void> {
 
           <!-- ── Grouped view ── -->
           <div
-            v-else
+            v-else-if="snippetsLicensed"
             class="space-y-4"
           >
             <div
@@ -863,67 +809,38 @@ async function copySecretPlaceholder(alias: string): Promise<void> {
               :key="bucket.group?.id ?? (bucket.unavailableGroupId != null ? `unavailable-${bucket.unavailableGroupId}` : 'ungrouped')"
               :data-snippet-bucket="bucket.group?.id ?? (bucket.unavailableGroupId != null ? `unavailable-${bucket.unavailableGroupId}` : 'ungrouped')"
             >
-              <!-- Group header -->
-              <div
-                class="flex items-center gap-2 px-3 py-2 rounded-lg mb-2 group/header cursor-pointer select-none"
-                :class="bucket.group ? 'na-panel border' : bucket.unavailableGroupId != null ? 'border border-amber-500/25 bg-amber-500/5' : 'bg-transparent'"
-                @click="toggleCollapse(bucket.group?.id ?? bucket.unavailableGroupId ?? null)"
-              >
-                <span
-                  class="text-xs transition-transform shrink-0"
-                  :class="collapsedGroups.has(bucket.group?.id ?? bucket.unavailableGroupId ?? null) ? '-rotate-90' : ''"
-                >▾</span>
-                <span
-                  class="text-xs font-semibold flex-1"
-                  :class="bucket.group ? 'text-gray-200' : 'text-gray-500'"
+              <div class="snippet-group">
+                <button
+                  type="button"
+                  :aria-expanded="!collapsedGroups.has(bucket.group?.id ?? bucket.unavailableGroupId ?? null)"
+                  @click="toggleCollapse(bucket.group?.id ?? bucket.unavailableGroupId ?? null)"
                 >
-                  {{ bucket.group ? bucket.group.name : bucket.unavailableGroupId != null ? $t('snippets.groups.unavailable') : $t('snippets.groups.noGroup') }}
-                </span>
-                <template v-if="bucket.group">
-                  <NTag
-                    size="tiny"
-                    :type="bucket.group.scope === 'TEAM' ? 'info' : 'default'"
-                  >
-                    {{ bucket.group.scope === 'TEAM' ? $t('snippets.scopeTeam') : $t('snippets.scopePersonal') }}
-                  </NTag>
-                  <span class="text-[11px] text-gray-500">{{ bucket.snippets.length }}</span>
-                  <template v-if="isGroupOwner(bucket.group)">
-                    <NButton
-                      size="tiny"
-                      text
-                      class="opacity-0 group-hover/header:opacity-100 transition-opacity"
-                      style="color:#9ca3af;"
-                      @click.stop="openEditGroup(bucket.group!)"
-                    >
-                      ✏
-                    </NButton>
-                    <NButton
-                      size="tiny"
-                      text
-                      class="opacity-0 group-hover/header:opacity-100 transition-opacity"
-                      style="color:#ef4444;"
-                      @click.stop="removeGroup(bucket.group!)"
-                    >
-                      ✕
-                    </NButton>
-                  </template>
-                </template>
-                <template v-else>
-                  <NTag
-                    v-if="bucket.unavailableGroupId != null"
-                    size="tiny"
-                    type="warning"
-                  >
-                    {{ $t('snippets.groups.unavailableBadge') }}
-                  </NTag>
-                  <span class="text-[11px] text-gray-600">{{ bucket.snippets.length }}</span>
-                </template>
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="14"
+                    height="14"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    aria-hidden="true"
+                  ><path d="m9 6 6 6-6 6" /></svg>
+                  <strong>{{ bucket.group ? bucket.group.name : bucket.unavailableGroupId != null ? $t('snippets.groups.unavailable') : $t('snippets.groups.noGroup') }}</strong>
+                  <span v-if="bucket.group">{{ bucket.group.scope === 'TEAM' ? $t('snippets.scopeTeam') : $t('snippets.scopePersonal') }}</span>
+                  <span v-if="bucket.unavailableGroupId != null">{{ $t('snippets.groups.unavailableBadge') }}</span>
+                  <span>{{ bucket.snippets.length }}</span>
+                </button>
+                <RowMenu
+                  v-if="bucket.group && isGroupOwner(bucket.group)"
+                  :name="bucket.group.name"
+                  :actions="groupActions()"
+                  @select="(key: string) => runGroupAction(key, bucket.group!)"
+                />
               </div>
 
               <!-- Snippets in bucket -->
               <div
                 v-if="!collapsedGroups.has(bucket.group?.id ?? bucket.unavailableGroupId ?? null)"
-                class="space-y-2 pl-3"
+                class="snippet-list"
               >
                 <SnippetCard
                   v-for="s in bucket.snippets"
@@ -956,7 +873,7 @@ async function copySecretPlaceholder(alias: string): Promise<void> {
     >
       <div class="space-y-3">
         <div>
-          <p class="text-xs text-gray-400 mb-1">
+          <p class="text-xs text-[var(--na-text-muted)] mb-1">
             {{ $t('common.name') }}
           </p>
           <NInput
@@ -966,7 +883,7 @@ async function copySecretPlaceholder(alias: string): Promise<void> {
           />
         </div>
         <div>
-          <p class="text-xs text-gray-400 mb-1">
+          <p class="text-xs text-[var(--na-text-muted)] mb-1">
             {{ $t('snippets.kind.label') }}
           </p>
           <NSelect
@@ -987,14 +904,14 @@ async function copySecretPlaceholder(alias: string): Promise<void> {
             @click="showSnippetTemplates = !showSnippetTemplates"
           >
             <div>
-              <p class="text-xs font-semibold text-gray-300">
+              <p class="text-xs font-semibold text-[var(--na-text)]">
                 {{ $t('snippetsPage.templates.title') }}
               </p>
-              <p class="text-[11px] text-gray-500">
+              <p class="text-[11px] text-[var(--na-text-muted)]">
                 {{ $t('snippetsPage.templates.hint') }}
               </p>
             </div>
-            <span class="text-xs text-gray-500">{{ showSnippetTemplates ? '▲' : '▼' }}</span>
+            <span class="text-xs text-[var(--na-text-muted)]">{{ showSnippetTemplates ? '−' : '+' }}</span>
           </button>
           <div
             v-if="showSnippetTemplates"
@@ -1032,14 +949,14 @@ async function copySecretPlaceholder(alias: string): Promise<void> {
             @click="showSecretCatalog = !showSecretCatalog"
           >
             <div>
-              <p class="text-xs font-semibold text-gray-300">
+              <p class="text-xs font-semibold text-[var(--na-text)]">
                 {{ $t('snippets.secretVariablesTitle') }}
               </p>
-              <p class="text-[11px] text-gray-500">
+              <p class="text-[11px] text-[var(--na-text-muted)]">
                 {{ $t('snippets.secretVariablesHint') }}
               </p>
             </div>
-            <span class="text-xs text-gray-500">{{ showSecretCatalog ? '▲' : '▼' }}</span>
+            <span class="text-xs text-[var(--na-text-muted)]">{{ showSecretCatalog ? '−' : '+' }}</span>
           </button>
 
           <template v-if="showSecretCatalog">
@@ -1088,7 +1005,7 @@ async function copySecretPlaceholder(alias: string): Promise<void> {
                   </div>
                   <p
                     v-if="secret.description"
-                    class="mt-1 truncate text-[11px] text-gray-500"
+                    class="mt-1 truncate text-[11px] text-[var(--na-text-muted)]"
                   >
                     {{ secret.description }}
                   </p>
@@ -1131,7 +1048,7 @@ async function copySecretPlaceholder(alias: string): Promise<void> {
         </div>
 
         <div>
-          <p class="text-xs text-gray-400 mb-1">
+          <p class="text-xs text-[var(--na-text-muted)] mb-1">
             {{ $t('common.description') }} ({{ $t('snippetsPage.optional') }})
           </p>
           <NInput
@@ -1142,7 +1059,7 @@ async function copySecretPlaceholder(alias: string): Promise<void> {
         </div>
         <div class="flex gap-3">
           <div class="flex-1">
-            <p class="text-xs text-gray-400 mb-1">
+            <p class="text-xs text-[var(--na-text-muted)] mb-1">
               {{ $t('snippetsPage.scope') }}
             </p>
             <NSelect
@@ -1152,7 +1069,7 @@ async function copySecretPlaceholder(alias: string): Promise<void> {
             />
           </div>
           <div class="flex-1">
-            <p class="text-xs text-gray-400 mb-1">
+            <p class="text-xs text-[var(--na-text-muted)] mb-1">
               {{ $t('snippets.groups.label') }}
             </p>
             <NSelect
@@ -1167,10 +1084,10 @@ async function copySecretPlaceholder(alias: string): Promise<void> {
         <!-- Scope mismatch warning -->
         <div
           v-if="showScopeMismatch"
-          class="rounded-lg border border-amber-700/50 bg-amber-950/40 px-3 py-2.5 text-xs text-amber-200 space-y-1"
+          class="snippet-warning space-y-1"
         >
           <p class="font-medium">
-            ⚠ {{ $t('snippets.groups.scopeMismatchTitle') }}
+            {{ $t('snippets.groups.scopeMismatchTitle') }}
           </p>
           <p>{{ $t('snippets.groups.scopeMismatchHint') }}</p>
         </div>
@@ -1188,7 +1105,7 @@ async function copySecretPlaceholder(alias: string): Promise<void> {
 
         <div
           v-if="formSecretAliases.length > 0"
-          class="rounded-lg border border-amber-900/60 bg-amber-950/30 px-3 py-2 text-xs text-amber-200"
+          class="snippet-warning"
         >
           <p>{{ $t('snippets.usesSecretAliases', { aliases: formSecretAliases.join(', ') }) }}</p>
           <div class="mt-2 flex flex-wrap gap-1.5">
@@ -1203,14 +1120,14 @@ async function copySecretPlaceholder(alias: string): Promise<void> {
           </div>
           <p
             v-if="formHasMissingSecretAliases"
-            class="mt-2 text-amber-100"
+            class="mt-2"
           >
             {{ $t('snippets.secretAliasMissingHint') }}
           </p>
         </div>
         <div
           v-if="formSensitivePatternKeys.length > 0"
-          class="rounded-lg border border-red-900/60 bg-red-950/30 px-3 py-2 text-xs text-red-100"
+          class="snippet-warning"
         >
           <p class="font-medium">
             {{ $t('snippets.sensitivePatternWarning') }}
@@ -1251,7 +1168,7 @@ async function copySecretPlaceholder(alias: string): Promise<void> {
     >
       <div class="space-y-3">
         <div>
-          <p class="text-xs text-gray-400 mb-1">
+          <p class="text-xs text-[var(--na-text-muted)] mb-1">
             {{ $t('common.name') }}
           </p>
           <NInput
@@ -1261,19 +1178,19 @@ async function copySecretPlaceholder(alias: string): Promise<void> {
           />
         </div>
         <div>
-          <p class="text-xs text-gray-400 mb-1">
+          <p class="text-xs text-[var(--na-text-muted)] mb-1">
             {{ $t('snippetsPage.scope') }}
           </p>
           <NSelect
             v-model:value="groupForm.scope"
             :options="scopeOptions"
           />
-          <p class="text-[11px] text-gray-500 mt-1">
+          <p class="text-[11px] text-[var(--na-text-muted)] mt-1">
             {{ groupForm.scope === 'TEAM' ? $t('snippets.groups.scopeTeamHint') : $t('snippets.groups.scopePersonalHint') }}
           </p>
         </div>
         <div>
-          <p class="text-xs text-gray-400 mb-1">
+          <p class="text-xs text-[var(--na-text-muted)] mb-1">
             {{ $t('common.description') }} ({{ $t('snippetsPage.optional') }})
           </p>
           <NInput
@@ -1300,45 +1217,25 @@ async function copySecretPlaceholder(alias: string): Promise<void> {
 </template>
 
 <style scoped>
-.snippet-summary-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.snippet-summary-card {
-  display: grid;
-  gap: 4px;
-  padding: 14px 16px;
-  border: 1px solid var(--na-border);
-  border-radius: 8px;
-  background: var(--na-surface-soft);
-}
-
-.snippet-summary-card span {
-  color: var(--na-text-muted);
-  font-size: 12px;
-}
-
-.snippet-summary-card strong {
-  color: var(--na-text-strong);
-  font-size: 22px;
-  line-height: 1.1;
-}
-
-.snippet-filter-panel {
-  display: grid;
-  gap: 10px;
-  padding: 12px;
-  border: 1px solid var(--na-border);
-  border-radius: 8px;
-  background: var(--na-surface-soft);
-}
+.snippet-filter-panel { display: grid; gap: 12px; }
+.snippet-search { flex: 1 1 220px; }
+.snippet-switch { display: inline-flex; max-width: 100%; padding: 2px; border: 1px solid var(--na-border); border-radius: 8px; }
+.snippet-switch button { min-height: 28px; padding: 0 10px; border-radius: 6px; color: var(--na-text-muted); font-size: 13px; }
+.snippet-switch button:hover { color: var(--na-text-strong); }
+.snippet-switch button[aria-pressed='true'] { background: var(--na-highlight); color: var(--na-text-strong); font-weight: 500; }
+.snippet-switch button:focus-visible, .snippet-group > button:focus-visible { outline: 2px solid var(--na-accent); outline-offset: 1px; }
+.snippet-list { overflow: hidden; border: 1px solid var(--na-border); border-radius: 10px; background: var(--na-surface); }
+.snippet-group { display: flex; align-items: center; gap: 4px; margin-bottom: 6px; }
+.snippet-group > button { display: flex; flex: 1; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; padding: 6px 4px; border-radius: 6px; color: var(--na-text-muted); font-size: 12px; text-align: left; }
+.snippet-group strong { color: var(--na-text-strong); font-size: 14px; font-weight: 600; }
+.snippet-group svg { align-self: center; transition: transform 0.15s ease; }
+.snippet-group > button[aria-expanded='true'] svg { transform: rotate(90deg); }
+.snippet-warning { padding: 10px 12px; border: 1px solid var(--na-border); border-left: 3px solid var(--na-warning-text); border-radius: 8px; color: var(--na-text); font-size: 12px; }
 
 .snippet-filter-row {
   display: flex;
   align-items: end;
-  gap: 12px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
@@ -1374,7 +1271,7 @@ async function copySecretPlaceholder(alias: string): Promise<void> {
 
 .snippet-template-header:focus-visible {
   border-radius: 6px;
-  outline: 2px solid #60a5fa;
+  outline: 2px solid var(--na-accent);
   outline-offset: 3px;
 }
 
@@ -1398,7 +1295,7 @@ async function copySecretPlaceholder(alias: string): Promise<void> {
 
 .snippet-template-button:hover,
 .snippet-template-button:focus-visible {
-  border-color: #60a5fa;
+  border-color: var(--na-accent);
   background: var(--na-sidebar-hover);
   outline: none;
 }
@@ -1440,7 +1337,7 @@ async function copySecretPlaceholder(alias: string): Promise<void> {
 
 .snippet-secret-catalog-header:focus-visible {
   border-radius: 6px;
-  outline: 2px solid #60a5fa;
+  outline: 2px solid var(--na-accent);
   outline-offset: 3px;
 }
 
@@ -1469,7 +1366,7 @@ async function copySecretPlaceholder(alias: string): Promise<void> {
 .snippet-secret-code {
   min-width: 0;
   overflow: hidden;
-  color: #86efac;
+  color: var(--na-text-strong);
   font-size: 11px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1487,9 +1384,9 @@ async function copySecretPlaceholder(alias: string): Promise<void> {
   display: grid;
   gap: 8px;
   padding: 12px;
-  border: 1px solid #1f3b2c;
+  border: 1px solid var(--na-border);
   border-radius: 8px;
-  background: rgba(16, 185, 129, 0.08);
+  background: var(--na-surface-soft);
 }
 
 .snippet-form-preview__header {
@@ -1501,13 +1398,13 @@ async function copySecretPlaceholder(alias: string): Promise<void> {
 
 .snippet-form-preview__header p {
   margin: 0;
-  color: #d1fae5;
+  color: var(--na-text-strong);
   font-size: 12px;
   font-weight: 600;
 }
 
 .snippet-form-preview__header span {
-  color: #6ee7b7;
+  color: var(--na-text-muted);
   font-size: 11px;
 }
 
@@ -1518,7 +1415,7 @@ async function copySecretPlaceholder(alias: string): Promise<void> {
   padding: 8px;
   border-radius: 6px;
   background: var(--na-surface-code);
-  color: #86efac;
+  color: var(--na-text-strong);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 12px;
   white-space: pre-wrap;
@@ -1526,15 +1423,12 @@ async function copySecretPlaceholder(alias: string): Promise<void> {
 }
 
 @media (max-width: 900px) {
-  .snippet-summary-grid,
   .snippet-template-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 640px) {
-  .snippet-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .snippet-summary-card { padding: 8px; }
   .snippet-template-list {
     grid-template-columns: 1fr;
   }

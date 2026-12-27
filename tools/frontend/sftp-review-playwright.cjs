@@ -23,7 +23,7 @@ async function main() {
   fs.mkdirSync(out, { recursive: true })
   const browser = process.env.CHROMIUM_CDP_URL
     ? await chromium.connectOverCDP(process.env.CHROMIUM_CDP_URL)
-    : await chromium.launch({ executablePath: '/usr/bin/chromium-browser', headless: true })
+    : await chromium.launch({ executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH || '/usr/bin/chromium-browser', headless: true })
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
   const token = `${Buffer.from('{"alg":"none"}').toString('base64url')}.${Buffer.from(JSON.stringify({ sub: '20', tenantId: 1, role: 'admin', stage: 'authenticated', exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url')}.review`
   await context.addInitScript(token => {
@@ -90,7 +90,8 @@ async function main() {
   }
   try {
     await fresh('mkdir')
-    await page.getByRole('button', { name: /Nova pasta/i }).click()
+    await page.locator('[data-sftp-create]').click()
+    await page.getByText('Nova pasta', { exact: true }).click()
     await page.getByLabel('Nome da pasta', { exact: true }).fill('review-folder')
     await page.getByRole('button', { name: 'Criar', exact: true }).click()
     await page.getByText('Pasta criada', { exact: true }).waitFor()

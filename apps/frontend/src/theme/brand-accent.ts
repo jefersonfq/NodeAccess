@@ -1,16 +1,15 @@
 import type { GlobalThemeOverrides } from 'naive-ui'
+import { accentFill as FILL, colors } from './design-tokens'
 
-const WHITE = '#ffffff'
-const FILL = { base: '#2f5cf5', hover: '#4a72f7', pressed: '#2449cc' }
+const WHITE = FILL.text
 
 /**
  * Brand blue for actions and selection. Green, amber and red stay reserved for state.
  * The dark theme uses a lighter tone for text and outlines; filled buttons keep the same blue.
  */
 export function brandAccentOverrides(isDark: boolean): GlobalThemeOverrides {
-  const accent = isDark
-    ? { base: '#8ba4ff', hover: '#a5b8ff', pressed: '#6f8cf5' }
-    : FILL
+  const c = colors[isDark ? 'dark' : 'light']
+  const accent = { base: c.accent, hover: c.accentHover, pressed: c.accentPressed }
   return {
     common: {
       primaryColor: accent.base,

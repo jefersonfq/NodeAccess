@@ -88,6 +88,13 @@ describe('UserService tenant and credential behavior', () => {
     await expect(service.changePassword(7, 99, undefined, 'NewPass123')).rejects.toThrow()
     expect(repo.update).not.toHaveBeenCalled(); expect(repo.setActive).not.toHaveBeenCalled()
   })
+  it('keeps snippet views and guidance already read when another preference changes (NA-0234)', async () => {
+    const { service, repo } = fixture()
+    const saved = await service.updatePreferences(7, 2, { snippets: { pageView: 'grouped' }, ui: { seenNotices: ['audit'] } })
+    expect(saved).toMatchObject({ snippets: { pageView: 'grouped' }, ui: { seenNotices: ['audit'] } })
+    repo.findPreferencesByIdInTenant.mockResolvedValue(saved)
+    expect(await service.updatePreferences(7, 2, { ui: { themeMode: 'light' } })).toMatchObject({ snippets: { pageView: 'grouped' }, ui: { themeMode: 'light', seenNotices: ['audit'] } })
+  })
   it('publishes revocation only after persisted permission version changes', async () => {
     const { service, repo, events, user } = fixture()
     repo.update.mockResolvedValueOnce({ ...user, role: 'ADMIN', sessionVersion: 1 })

@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import type { VNodeChild } from 'vue'
 import { ref, onMounted, onUnmounted, h, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
-  NDataTable, NButton, NSpace, NAlert, NModal, NForm, NSpin,
+  NDataTable, NButton, NAlert, NModal, NForm, NSpin,
   NFormItem, NInput, NPagination, NSelect, NText, NDrawer, NDrawerContent,
   NEmpty, NTag, useMessage, useDialog,
 } from 'naive-ui'
@@ -10,6 +11,11 @@ import type { DataTableColumns } from 'naive-ui'
 import type { GroupPublic, CreateGroupDto } from '@nodeaccess/shared'
 import { groupService, type GroupInventoryAclEntry } from '@/services/group.service'
 import SkeletonTable from '@/components/SkeletonTable.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
+import HelpButton from '@/components/ui/HelpButton.vue'
+import PageHeader from '@/components/ui/PageHeader.vue'
+import RowMenu from '@/components/ui/RowMenu.vue'
+import type { RowAction } from '@/components/ui/row-menu'
 
 const { t } = useI18n()
 
@@ -24,7 +30,6 @@ const page    = ref(1)
 const limit   = ref(20)
 const search  = ref('')
 
-const showHelp     = ref(false)
 const showModal    = ref(false)
 const modalLoading = ref(false)
 const editingId    = ref<number | null>(null)
@@ -47,20 +52,30 @@ const helpScenarios = computed(() => ['noc', 'dba', 'support'])
 const helpSteps = computed(() => ['createGroup', 'addUsers', 'grantAcl'])
 const helpRules = computed(() => ['notFolder', 'multipleFolders', 'bastion'])
 
+const groupActions = computed<RowAction[]>(() => [
+  { key: 'access', label: t('admin.groups.actions.access') },
+  { key: 'edit', label: t('admin.groups.actions.edit') },
+  { key: 'delete', label: t('admin.groups.actions.delete'), danger: true },
+])
+
+function onGroupAction(key: string, group: GroupPublic): void {
+  if (key === 'access') void openAccessDrawer(group)
+  else if (key === 'edit') openEdit(group)
+  else if (key === 'delete') void remove(group)
+}
+
 const columns = computed<DataTableColumns<GroupPublic>>(() => [
   { title: t('admin.groups.columns.name'),        key: 'name' },
-  { title: t('admin.groups.columns.description'), key: 'description', render: (r) => r.description ?? '—' },
+  { title: t('admin.groups.columns.description'), key: 'description', render: (r): VNodeChild => r.description ?? '—' },
   {
-    title: t('admin.groups.columns.actions'), key: 'actions',
-    render: (row) => h(NSpace, {}, () => [
-      h(NButton, { size: 'small', onClick: () => openAccessDrawer(row) }, () => t('admin.groups.actions.access')),
-      h(NButton, { size: 'small', onClick: () => openEdit(row) }, () => t('admin.groups.actions.edit')),
-      h(NButton, { size: 'small', type: 'error', onClick: () => remove(row) }, () => t('admin.groups.actions.delete')),
-    ]),
+    title: '', key: 'actions',
+    align: 'right',
+    width: 80,
+    render: (row): VNodeChild => h(RowMenu, { name: row.name, actions: groupActions.value, onSelect: (key: string) => onGroupAction(key, row) }),
   },
 ])
 
-async function load() {
+async function load(): Promise<void> {
   loading.value = true
   error.value   = null
   try {
@@ -74,7 +89,7 @@ async function load() {
     page.value   = data.page
     limit.value  = data.limit
   } catch {
-    error.value = 'Erro ao carregar grupos'
+    error.value = t('admin.groups.messages.loadError')
   } finally {
     loading.value = false
   }
@@ -93,24 +108,24 @@ watch(search, () => {
   }, 300)
 })
 
-function onPageChange(nextPage: number) {
+function onPageChange(nextPage: number): void {
   page.value = nextPage
   void load()
 }
 
-function onPageSizeChange(nextLimit: number) {
+function onPageSizeChange(nextLimit: number): void {
   limit.value = nextLimit
   page.value = 1
   void load()
 }
 
-function openCreate() {
+function openCreate(): void {
   editingId.value = null
   form.value      = { name: '', description: '' }
   showModal.value = true
 }
 
-function openEdit(group: GroupPublic) {
+function openEdit(group: GroupPublic): void {
   editingId.value      = group.id
   form.value.name        = group.name
   form.value.description = group.description ?? ''
@@ -126,7 +141,7 @@ function permissionLabels(entry: GroupInventoryAclEntry): string[] {
   ].filter((label): label is string => typeof label === 'string')
 }
 
-async function openAccessDrawer(group: GroupPublic) {
+async function openAccessDrawer(group: GroupPublic): Promise<void> {
   accessDrawerGroup.value = group
   accessLoading.value = true
   accessError.value = ''
@@ -141,13 +156,13 @@ async function openAccessDrawer(group: GroupPublic) {
   }
 }
 
-function closeAccessDrawer() {
+function closeAccessDrawer(): void {
   accessDrawerGroup.value = null
   accessEntries.value = []
   accessError.value = ''
 }
 
-async function save() {
+async function save(): Promise<void> {
   modalLoading.value = true
   try {
     if (editingId.value) {
@@ -168,7 +183,7 @@ async function save() {
   }
 }
 
-async function remove(group: GroupPublic) {
+function remove(group: GroupPublic): void {
   dialog.warning({
     title:        t('admin.groups.deleteDialog.title', { name: group.name }),
     content:      t('admin.groups.deleteDialog.content'),
@@ -191,82 +206,168 @@ async function remove(group: GroupPublic) {
 
 <template>
   <div class="p-6 max-w-5xl">
-    <div class="flex items-center justify-between mb-6">
-      <h1 class="text-xl font-semibold text-white">{{ $t('admin.groups.title') }}</h1>
-      <NButton type="primary" @click="openCreate">{{ $t('admin.groups.newGroup') }}</NButton>
-    </div>
+    <PageHeader
+      :title="$t('admin.groups.title')"
+      :description="$t('admin.groups.subtitle')"
+    >
+      <template #help>
+        <HelpButton :title="$t('admin.groups.help.title')">
+          <div class="space-y-4">
+            <p class="text-sm text-gray-400">
+              {{ $t('admin.groups.help.description') }}
+            </p>
 
-    <NAlert v-if="error" type="error" class="mb-4" :title="error" />
-
-    <!-- Help section -->
-    <div class="mb-4 na-panel rounded-xl border overflow-hidden">
-      <button class="w-full flex items-center justify-between px-5 py-3.5 text-left" @click="showHelp = !showHelp">
-        <span class="text-sm font-semibold text-gray-200">{{ $t('admin.groups.help.title') }}</span>
-        <span class="text-gray-500 text-xs">{{ showHelp ? '▲' : '▼' }}</span>
-      </button>
-      <div v-if="showHelp" class="border-t border-gray-800">
-        <div class="px-5 py-4 space-y-4">
-
-          <p class="text-sm text-gray-400">
-            {{ $t('admin.groups.help.description') }}
-          </p>
-
-          <!-- Cenários práticos -->
-          <div>
-            <p class="text-xs font-semibold text-gray-300 mb-2">{{ $t('admin.groups.help.scenariosTitle') }}</p>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-
-              <div v-for="scenario in helpScenarios" :key="scenario" class="na-code rounded-lg border p-3 space-y-1.5">
-                <div class="flex items-center gap-2">
-                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0">
-                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-                  </svg>
-                  <p class="text-xs font-medium text-gray-200">{{ $t(`admin.groups.help.scenarios.${scenario}.title`) }}</p>
+            <!-- Cenários práticos -->
+            <div>
+              <p class="text-xs font-semibold text-gray-300 mb-2">
+                {{ $t('admin.groups.help.scenariosTitle') }}
+              </p>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div
+                  v-for="scenario in helpScenarios"
+                  :key="scenario"
+                  class="na-code rounded-lg border p-3 space-y-1.5"
+                >
+                  <div class="flex items-center gap-2">
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="14"
+                      height="14"
+                      fill="none"
+                      stroke="#60a5fa"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      class="shrink-0"
+                    >
+                      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle
+                        cx="9"
+                        cy="7"
+                        r="4"
+                      /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                    </svg>
+                    <p class="text-xs font-medium text-gray-200">
+                      {{ $t(`admin.groups.help.scenarios.${scenario}.title`) }}
+                    </p>
+                  </div>
+                  <p class="text-[11px] text-gray-500 leading-relaxed">
+                    {{ $t(`admin.groups.help.scenarios.${scenario}.description`) }}
+                  </p>
                 </div>
-                <p class="text-[11px] text-gray-500 leading-relaxed">{{ $t(`admin.groups.help.scenarios.${scenario}.description`) }}</p>
               </div>
+            </div>
 
+            <!-- Como funciona -->
+            <div class="na-code rounded-lg p-4 space-y-2">
+              <p class="text-xs font-semibold text-gray-300 mb-1">
+                {{ $t('admin.groups.help.flowTitle') }}
+              </p>
+              <div
+                v-for="(step, i) in helpSteps"
+                :key="step"
+                class="flex items-start gap-3 text-xs text-gray-400"
+              >
+                <span class="shrink-0 w-5 h-5 rounded-full bg-blue-900 text-blue-300 flex items-center justify-center text-[10px] font-bold mt-0.5">{{ i + 1 }}</span>
+                <p>{{ $t(`admin.groups.help.steps.${step}`) }}</p>
+              </div>
+            </div>
+
+            <!-- Comportamentos -->
+            <div class="na-code rounded-lg px-4 py-3 space-y-1 text-xs text-gray-500">
+              <p class="font-medium text-gray-400">
+                {{ $t('admin.groups.help.rulesTitle') }}
+              </p>
+              <p
+                v-for="rule in helpRules"
+                :key="rule"
+              >
+                {{ $t(`admin.groups.help.rules.${rule}`) }}
+              </p>
+              <p>{{ $t('admin.groups.activeHostsHint') }}</p>
             </div>
           </div>
+        </HelpButton>
+      </template>
+      <template #actions>
+        <NButton
+          type="primary"
+          @click="openCreate"
+        >
+          {{ $t('admin.groups.newGroup') }}
+        </NButton>
+      </template>
+    </PageHeader>
 
-          <!-- Como funciona -->
-          <div class="na-code rounded-lg p-4 space-y-2">
-            <p class="text-xs font-semibold text-gray-300 mb-1">{{ $t('admin.groups.help.flowTitle') }}</p>
-            <div v-for="(step, i) in helpSteps" :key="step" class="flex items-start gap-3 text-xs text-gray-400">
-              <span class="shrink-0 w-5 h-5 rounded-full bg-blue-900 text-blue-300 flex items-center justify-center text-[10px] font-bold mt-0.5">{{ i + 1 }}</span>
-              <p>{{ $t(`admin.groups.help.steps.${step}`) }}</p>
-            </div>
-          </div>
+    <NAlert
+      v-if="error"
+      type="error"
+      class="mb-4"
+      :title="error"
+    >
+      <NButton
+        size="small"
+        @click="load"
+      >
+        {{ $t('common.retry') }}
+      </NButton>
+    </NAlert>
 
-          <!-- Comportamentos -->
-          <div class="na-code rounded-lg px-4 py-3 space-y-1 text-xs text-gray-500">
-            <p class="font-medium text-gray-400">{{ $t('admin.groups.help.rulesTitle') }}</p>
-            <p v-for="rule in helpRules" :key="rule">{{ $t(`admin.groups.help.rules.${rule}`) }}</p>
-            <p>{{ $t('admin.groups.activeHostsHint') }}</p>
-          </div>
+    <NInput
+      v-if="total > 0 || hasSearch"
+      v-model:value="search"
+      clearable
+      class="mb-4 max-w-md"
+      :placeholder="$t('admin.groups.searchPlaceholder')"
+      :aria-label="$t('admin.groups.searchPlaceholder')"
+    />
 
-        </div>
-      </div>
-    </div>
-
-    <div class="mb-4 na-panel rounded-xl border p-4">
-      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-        <div class="w-full md:max-w-md">
-          <NInput
-            v-model:value="search"
-            clearable
-            :placeholder="$t('admin.groups.searchPlaceholder')"
-            aria-label="Pesquisar grupos"
+    <SkeletonTable
+      v-if="loading && groups.length === 0"
+      :rows="4"
+      :columns="3"
+    />
+    <NSpin
+      v-else
+      :show="loading"
+    >
+      <NDataTable
+        :columns="columns"
+        :data="groups"
+        :row-key="(r) => r.id"
+        :bordered="false"
+      >
+        <template
+          v-if="!loading && !error && groups.length === 0"
+          #empty
+        >
+          <EmptyState
+            v-if="hasSearch"
+            :title="$t('admin.groups.emptySearch')"
           />
-        </div>
-      </div>
-    </div>
+          <EmptyState
+            v-else
+            :title="$t('admin.groups.emptyTitle')"
+            :description="$t('admin.groups.emptyDesc')"
+          >
+            <NButton
+              type="primary"
+              @click="openCreate"
+            >
+              {{ $t('admin.groups.createFirst') }}
+            </NButton>
+          </EmptyState>
+        </template>
+      </NDataTable>
+    </NSpin>
 
     <div
-      v-if="total > 0"
-      class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gray-800 bg-[#17171c] px-3 py-2"
+      v-if="total > pageSizeOptions[0].value"
+      class="mt-4 flex flex-wrap items-center justify-between gap-3"
     >
-      <NText depth="3" class="text-xs">
+      <NText
+        depth="3"
+        class="text-xs"
+      >
         {{ $t('admin.groups.showingRange', { start: visibleRangeStart, end: visibleRangeEnd, total }) }}
       </NText>
       <div class="flex items-center gap-3">
@@ -287,30 +388,28 @@ async function remove(group: GroupPublic) {
       </div>
     </div>
 
-    <SkeletonTable v-if="loading && groups.length === 0" :rows="4" :columns="3" />
-    <NSpin v-else :show="loading">
-      <NDataTable :columns="columns" :data="groups" :row-key="(r) => r.id" :bordered="false">
-        <template v-if="!loading && groups.length === 0" #empty>
-          <div class="py-16 flex flex-col items-center gap-3">
-            <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="#444" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M3 7v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-6l-2-2H5a2 2 0 0 0-2 2z"/>
-            </svg>
-            <p class="text-sm text-gray-500">{{ hasSearch ? $t('admin.groups.emptySearch') : $t('admin.groups.emptyDesc') }}</p>
-            <NButton v-if="!hasSearch" type="primary" size="small" @click="openCreate">{{ $t('admin.groups.createFirst') }}</NButton>
-          </div>
-        </template>
-      </NDataTable>
-    </NSpin>
-
-    <NModal v-model:show="showModal" preset="card" :title="editingId ? $t('admin.groups.modal.editTitle') : $t('admin.groups.modal.createTitle')" style="width: 420px">
+    <NModal
+      v-model:show="showModal"
+      preset="card"
+      :title="editingId ? $t('admin.groups.modal.editTitle') : $t('admin.groups.modal.createTitle')"
+      style="width: 420px"
+    >
       <NForm @submit.prevent="save">
         <NFormItem :label="$t('admin.groups.modal.nameLabel')">
           <NInput v-model:value="form.name" />
         </NFormItem>
         <NFormItem :label="$t('admin.groups.modal.descriptionLabel')">
-          <NInput v-model:value="form.description" type="textarea" :rows="2" />
+          <NInput
+            v-model:value="form.description"
+            type="textarea"
+            :rows="2"
+          />
         </NFormItem>
-        <NButton type="primary" :loading="modalLoading" @click="save">
+        <NButton
+          type="primary"
+          :loading="modalLoading"
+          @click="save"
+        >
           {{ editingId ? $t('admin.groups.modal.save') : $t('admin.groups.modal.create') }}
         </NButton>
       </NForm>
@@ -322,12 +421,24 @@ async function remove(group: GroupPublic) {
       placement="right"
       @update:show="(value) => { if (!value) closeAccessDrawer() }"
     >
-      <NDrawerContent :title="$t('admin.groups.access.title', { name: accessDrawerGroup?.name ?? '' })" closable>
+      <NDrawerContent
+        :title="$t('admin.groups.access.title', { name: accessDrawerGroup?.name ?? '' })"
+        closable
+      >
         <NSpin :show="accessLoading">
-          <NAlert v-if="accessError" type="error" class="mb-4">
+          <NAlert
+            v-if="accessError"
+            type="error"
+            class="mb-4"
+          >
             {{ accessError }}
           </NAlert>
-          <NAlert v-else type="info" :show-icon="false" class="mb-4">
+          <NAlert
+            v-else
+            type="info"
+            :show-icon="false"
+            class="mb-4"
+          >
             {{ $t('admin.groups.access.description') }}
           </NAlert>
 
@@ -336,7 +447,10 @@ async function remove(group: GroupPublic) {
             :description="$t('admin.groups.access.empty')"
           />
 
-          <div v-else class="space-y-3">
+          <div
+            v-else
+            class="space-y-3"
+          >
             <div
               v-for="entry in accessEntries"
               :key="entry.aclEntryId"
@@ -345,7 +459,10 @@ async function remove(group: GroupPublic) {
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div class="min-w-0">
                   <div class="flex flex-wrap items-center gap-2">
-                    <NTag size="small" :type="entry.inventoryNodeType === 'HOST' ? 'warning' : 'info'">
+                    <NTag
+                      size="small"
+                      :type="entry.inventoryNodeType === 'HOST' ? 'warning' : 'info'"
+                    >
                       {{ entry.inventoryNodeType === 'ROOT' ? $t('hosts.inventoryFolders.root') : entry.inventoryNodeType }}
                     </NTag>
                     <span class="truncate text-sm font-semibold text-white">

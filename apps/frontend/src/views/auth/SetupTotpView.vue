@@ -22,7 +22,7 @@ const tokenInput = ref<InputInst | null>(null)
 
 onMounted(async () => {
   if (!auth.tempToken) {
-    router.push({ name: 'login', query: { reason: 'mfa_setup_expired', redirect: getSafeRedirectTarget(route.query) } })
+    void router.push({ name: 'login', query: { reason: 'mfa_setup_expired', redirect: getSafeRedirectTarget(route.query) } })
     return
   }
   loading.value = true
@@ -39,7 +39,7 @@ onMounted(async () => {
   }
 })
 
-async function confirm() {
+async function confirm(): Promise<void> {
   if (!token.value || token.value.length !== 6) {
     error.value = t('auth.setupTotp.codeLength')
     return
@@ -52,7 +52,7 @@ async function confirm() {
       setupToken: auth.tempToken!,
     })
     auth.completeLogin(data.accessToken, data.refreshToken)
-    router.push(getSafeRedirectTarget(route.query))
+    void router.push(getSafeRedirectTarget(route.query))
   } catch {
     error.value = t('auth.setupTotp.invalidCode')
   } finally {
@@ -62,21 +62,41 @@ async function confirm() {
 </script>
 
 <template>
-  <NCard :bordered="false" style="background: #1e1e22;">
-    <NSteps :current="step" class="mb-6">
+  <NCard :bordered="false">
+    <NSteps
+      :current="step"
+      class="mb-6"
+    >
       <NStep :title="$t('auth.setupTotp.scanStep')" />
       <NStep :title="$t('auth.setupTotp.confirmStep')" />
     </NSteps>
 
     <NSpin v-if="loading && !qrCode" />
 
-    <NAlert v-if="error" type="error" class="mb-4" :title="error" />
+    <NAlert
+      v-if="error"
+      type="error"
+      class="mb-4"
+      :title="error"
+    />
 
     <template v-if="qrCode">
-      <NSpace vertical align="center">
+      <NSpace
+        vertical
+        align="center"
+      >
         <NText>{{ $t('auth.setupTotp.scanInstructions') }}</NText>
-        <img :src="qrCode" alt="QR Code TOTP" class="w-48 h-48 rounded" />
-        <NText depth="3" class="text-sm">{{ $t('auth.setupTotp.enterCode') }}</NText>
+        <img
+          :src="qrCode"
+          alt="QR Code TOTP"
+          class="w-48 h-48 rounded"
+        >
+        <NText
+          depth="3"
+          class="text-sm"
+        >
+          {{ $t('auth.setupTotp.enterCode') }}
+        </NText>
       </NSpace>
 
       <div class="mt-6">
@@ -89,7 +109,13 @@ async function confirm() {
           class="text-center text-2xl tracking-widest"
           @keyup.enter="confirm"
         />
-        <NButton type="primary" block class="mt-3" :loading="loading" @click="confirm">
+        <NButton
+          type="primary"
+          block
+          class="mt-3"
+          :loading="loading"
+          @click="confirm"
+        >
           {{ $t('auth.setupTotp.submit') }}
         </NButton>
       </div>

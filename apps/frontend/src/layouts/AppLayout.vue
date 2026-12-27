@@ -408,7 +408,6 @@ const menuOptions = computed<MenuOption[]>(() => {
     { key: 'dashboard', label: t('nav.home'), icon: icon(ICONS.home) },
     ...(canSupervise.value ? [{ key: 'session-supervision', label: 'Supervisão de sessões', icon: icon(ICONS.hosts) }] : []),
     ...(manual.enabled ? [{ key: 'manual', label: t('manual.title'), icon: icon('<path d="M12 5v15M3 4c4-1 6 0 9 1 3-1 5-2 9-1v15c-4-1-6 0-9 1-3-1-5-2-9-1Z"/>') }] : []),
-    { key: 'security-center', label: t('securityCenter.title'), icon: icon('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>') },
     { key: 'hosts', label: renderMenuLabel('hosts', t('nav.hosts')), icon: icon(ICONS.hosts) },
     ...(secretsLicensed.value || auth.user?.canManageHosts || auth.isAdmin ? [
       { key: 'vault', label: t('nav.vault'), icon: icon(ICONS.secrets) },
@@ -467,6 +466,7 @@ function onMenuSelect(key: string): void {
 
 const userOptions = computed(() => [
   { label: t('nav.profile'), key: 'profile' },
+  { label: t('securityCenter.title'), key: 'security-center' },
   {
     label: ui.isDark ? t('nav.useLightTheme') : t('nav.useDarkTheme'),
     key: 'toggle-theme',
@@ -568,7 +568,7 @@ async function submitQuickFeedback(): Promise<void> {
             <!-- Icon mark -->
             <div
               class="flex items-center justify-center rounded-lg shrink-0"
-              style="width:28px; height:28px; background: linear-gradient(135deg,#3b82f6,#6366f1);"
+              style="width:28px; height:28px; background: var(--na-accent-fill);"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -698,6 +698,7 @@ async function submitQuickFeedback(): Promise<void> {
             >
               <div
                 class="sidebar-user-trigger"
+                data-user-menu
                 :class="{ 'justify-center': sidebarCollapsed }"
                 style="height: 52px;"
               >
@@ -1015,7 +1016,7 @@ async function submitQuickFeedback(): Promise<void> {
 }
 
 .sidebar-logo.is-collapsed:hover .sidebar-expand-hint {
-  color: #6366f1;
+  color: var(--na-accent);
 }
 
 .sidebar-collapse-btn {

@@ -55,10 +55,11 @@ async function main() {
     page.setDefaultTimeout(10000)
     const button = name => page.getByRole('button', { name, exact: true })
     await page.goto(FRONTEND + '/forwardings')
-    const edit = button('Edit')
-    await edit.waitFor({ timeout: 20000 })
+    const menu = page.locator('[data-tunnel-row] [data-row-menu]')
+    const choose = async name => { await menu.click(); await page.locator('.n-dropdown-option').filter({ hasText: name }).last().click() }
+    await menu.waitFor({ timeout: 20000 })
     await page.mouse.move(0, 0)
-    await edit.focus()
+    await menu.focus()
     await page.waitForFunction(() => {
       for (let node = document.activeElement; node; node = node.parentElement) {
         if (Number(getComputedStyle(node).opacity) === 0) return false
@@ -66,10 +67,11 @@ async function main() {
       return true
     })
     assert.match(await page.locator('body').innerText(), /Automatic/)
-    assert.match(await page.locator('body').innerText(), /Server.*127\.0\.0\.1:24000.*User agent/i)
+    assert.match(await page.locator('body').innerText(), /Server.*127\.0\.0\.1:24000/i)
+    assert.match(await page.locator('[data-tunnel-row]').innerText(), /User agent/i)
 
     // Hold the HTTP response until the new form values have been rendered.
-    await edit.click()
+    await choose('Edit')
     const target = page.getByPlaceholder('e.g. 127.0.0.1 or 10.0.0.25')
     const pending = page.waitForRequest('**/tunnels/test')
     await button('Test target').click()
@@ -91,21 +93,20 @@ async function main() {
     await active.getByRole('button', { name: 'Close', exact: true }).waitFor()
     templates = [template]
     await page.reload()
-    await edit.waitFor()
+    await menu.waitFor()
 
     // Hit testing also catches clipped controls inside overflow:hidden ancestors.
     await page.setViewportSize({ width: 390, height: 844 })
-    for (const name of ['Close', 'Publish on my computer', 'Edit', 'Delete']) {
-      const control = button(name)
+    for (const [name, control] of [['Close', button('Close')], ['Publish on my computer', button('Publish on my computer')], ['Menu', menu]]) {
       await control.scrollIntoViewIfNeeded()
       const box = await control.boundingBox()
       assert.ok(box && box.x >= 0 && box.x + box.width <= 390, name + ' clipped on mobile')
       await control.click({ trial: true })
     }
-    await button('Delete').click()
+    await choose('Delete')
     await button('Cancel').click()
     assert.deepEqual(actions, [])
-    await button('Delete').click()
+    await choose('Delete')
     await button('Keep running').click()
     await active.waitFor()
     assert.deepEqual(actions, ['forwardings/7/8'])
@@ -117,14 +118,14 @@ async function main() {
     failClose = true
     actions.length = 0
     await page.reload()
-    await button('Delete').click()
+    await choose('Delete')
     await button('Delete and close').click()
     await page.getByText('Deletion could not be completed.', { exact: false }).waitFor()
     assert.deepEqual(actions, ['tunnels/live-1'])
     assert.equal(templates.length, 1)
     assert.equal(live.length, 1)
     await button('Delete and close').click()
-    await edit.waitFor({ state: 'hidden' })
+    await menu.waitFor({ state: 'hidden' })
     assert.deepEqual(actions, ['tunnels/live-1', 'tunnels/live-1', 'forwardings/7/8'])
     console.log('PASS: keyboard, route, server endpoint, stale target, mobile actions, edit, cancel, preserve, close failure and retry')
   } finally { await browser.close() }

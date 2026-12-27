@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import {
   NDataTable, NButton, NSpace, NTag, NInput, NAlert, NSpin,
   NModal, NForm, NFormItem, NSelect, NSwitch, NTransfer, NCheckbox,
-  NDrawer, NDrawerContent, NEmpty, NTooltip, NDropdown, useMessage, useDialog,
+  NDrawer, NDrawerContent, NEmpty, NTooltip, useMessage, useDialog,
 } from 'naive-ui'
 import type { DataTableColumns, DropdownDividerOption, DropdownOption } from 'naive-ui'
 import type { UserPublic, UserListItem, CreateUserDto, UpdateUserDto } from '@nodeaccess/shared'
@@ -14,6 +14,10 @@ import { groupService } from '@/services/group.service'
 import { platformAdminService } from '@/services/platform-admin.service'
 import { useAuthStore } from '@/stores/auth'
 import SkeletonTable from '@/components/SkeletonTable.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
+import PageHeader from '@/components/ui/PageHeader.vue'
+import RowMenu from '@/components/ui/RowMenu.vue'
+import StatusLabel from '@/components/ui/StatusLabel.vue'
 import SessionSupervisionPermission from '@/components/SessionSupervisionPermission.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
 import VaultAdministration from '@/components/vault/VaultAdministration.vue'
@@ -406,29 +410,25 @@ const columns = computed<DataTableColumns<UserListItem>>(() => {
   },
   {
     title: t('admin.users.columns.status'), key: 'active',
-    align: 'center',
-    width: 92,
-    render: (row): VNode => renderStateIcon(row.active && !row.deletedAt, userStatusLabel(row), userStatusLabel(row)),
+    width: 120,
+    render: (row): VNode => h(StatusLabel, { tone: row.active && !row.deletedAt ? 'success' : 'neutral' }, () => userStatusLabel(row)),
   },
   {
     title: t('admin.users.columns.groups'), key: 'groupIds',
     render: (row): VNode => h(NTag, { type: row.groupIds.length > 0 ? 'info' : 'default', size: 'small' }, () =>
       row.groupIds.length > 0
-        ? t('admin.users.groupsCount', { count: row.groupIds.length })
+        ? t('admin.users.groupsCount', { count: row.groupIds.length }, row.groupIds.length)
         : t('admin.users.noGroups'),
     ),
   },
   {
-    title: t('admin.users.columns.actions'), key: 'actions',
+    title: '', key: 'actions',
     align: 'right',
     width: 96,
-    render: (row): VNode => h(NDropdown, {
-      trigger: 'click',
-      placement: 'bottom-end',
+    render: (row): VNode => h(RowMenu, {
+      name: row.name,
       options: userActionOptions(row),
       onSelect: (key: string) => { void handleUserAction(key as UserActionKey, row) },
-    }, {
-      default: () => h(NButton, { size: 'small', secondary: true }, () => t('admin.users.columns.actions')),
     }),
   },
   ]
@@ -590,17 +590,19 @@ function confirmPromotePlatformAdmin(user: UserPublic): void {
 
 <template>
   <div class="p-6">
-    <div class="flex items-center justify-between mb-6">
-      <h1 class="text-xl font-semibold text-white">
-        {{ $t('admin.users.title') }}
-      </h1>
-      <NButton
-        type="primary"
-        @click="openCreate"
-      >
-        {{ $t('admin.users.newUser') }}
-      </NButton>
-    </div>
+    <PageHeader
+      :title="$t('admin.users.title')"
+      :description="$t('admin.users.subtitle')"
+    >
+      <template #actions>
+        <NButton
+          type="primary"
+          @click="openCreate"
+        >
+          {{ $t('admin.users.newUser') }}
+        </NButton>
+      </template>
+    </PageHeader>
 
     <NSpace
       class="mb-4"
@@ -685,36 +687,15 @@ function confirmPromotePlatformAdmin(user: UserPublic): void {
           v-if="!error && !loading && users.length === 0"
           #empty
         >
-          <div class="py-16 flex flex-col items-center gap-3">
-            <svg
-              viewBox="0 0 24 24"
-              width="40"
-              height="40"
-              fill="none"
-              stroke="#444"
-              stroke-width="1.5"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle
-                cx="9"
-                cy="7"
-                r="4"
-              />
-              <path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />
-            </svg>
-            <p class="text-sm text-gray-500">
-              {{ $t(vaultManagersOnly ? 'admin.users.vaultManagersEmpty' : 'admin.users.emptyDesc') }}
-            </p>
+          <EmptyState :title="$t(vaultManagersOnly ? 'admin.users.vaultManagersEmpty' : 'admin.users.emptyDesc')">
             <NButton
               v-if="!vaultManagersOnly"
               type="primary"
-              size="small"
               @click="openCreate"
             >
               {{ $t('admin.users.createFirst') }}
             </NButton>
-          </div>
+          </EmptyState>
         </template>
       </NDataTable>
     </NSpin>
@@ -1033,12 +1014,11 @@ function confirmPromotePlatformAdmin(user: UserPublic): void {
 }
 
 :deep(.user-state-cell--yes) {
-  color: #22c55e;
+  color: var(--na-success-text);
 }
 
 :deep(.user-state-cell--no) {
-  color: #ef4444;
-  opacity: 0.88;
+  color: var(--na-text-subtle);
 }
 
 :deep(.user-state-icon) {
@@ -1048,7 +1028,7 @@ function confirmPromotePlatformAdmin(user: UserPublic): void {
 }
 
 :deep(.user-action-danger) {
-  color: #f87171;
+  color: var(--na-danger-text);
 }
 
 :deep(.users-name-cell) {
@@ -1075,16 +1055,16 @@ function confirmPromotePlatformAdmin(user: UserPublic): void {
 :deep(.users-name-cell__name) {
   white-space: normal;
   overflow-wrap: anywhere;
-  color: #f9fafb;
+  color: var(--na-text-strong);
   font-weight: 600;
 }
 
 :deep(.users-name-cell__email) {
-  color: #9ca3af;
+  color: var(--na-text-muted);
   font-size: 12px;
 }
 .users-vault-help {
-  color: var(--na-text-muted, #9ca3af);
+  color: var(--na-text-muted);
   font-size: 13px;
   line-height: 1.5;
 }
