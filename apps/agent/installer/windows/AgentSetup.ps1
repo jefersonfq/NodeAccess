@@ -141,6 +141,11 @@ if (-not $Created) {
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 [Windows.Forms.Application]::EnableVisualStyles()
+# The window belongs to powershell.exe. Its own identity keeps the NodeAccess icon on the taskbar.
+try {
+  Add-Type -Namespace NodeAccess -Name Shell -MemberDefinition '[DllImport("shell32.dll", CharSet = CharSet.Unicode)] public static extern int SetCurrentProcessExplicitAppUserModelID(string id); [DllImport("shell32.dll", CharSet = CharSet.Unicode)] public static extern int GetCurrentProcessExplicitAppUserModelID(out System.IntPtr id);'
+  $null = [NodeAccess.Shell]::SetCurrentProcessExplicitAppUserModelID('NodeAccess.Agent')
+} catch { Write-Verbose 'Taskbar identity unavailable.' }
 $Form = New-Object Windows.Forms.Form
 $Form.Text = 'NodeAccess Agent - Configuracao e status'
 $Form.Size = New-Object Drawing.Size(660, 680)
@@ -171,6 +176,13 @@ function Add-Label([string]$Text) {
   $Label.Margin = New-Object Windows.Forms.Padding(0, 4, 0, 6)
   $Layout.Controls.Add($Label)
   return $Label
+}
+# Repeating the same text or writing it in pieces resizes the label, and the window jumps to another scroll position.
+function Set-LabelText($Label, [string]$Text) {
+  if ($Label.Text -ceq $Text) { return }
+  $Top = -$Layout.AutoScrollPosition.Y
+  $Label.Text = $Text
+  if (-$Layout.AutoScrollPosition.Y -ne $Top) { $Layout.AutoScrollPosition = New-Object Drawing.Point(0, $Top) }
 }
 $Heading = Add-Label 'Sua rede, conectada com seguranca.'
 $Heading.Font = New-Object Drawing.Font('Segoe UI', 14, [Drawing.FontStyle]::Bold)
@@ -382,24 +394,27 @@ $Timer = New-Object Windows.Forms.Timer
 $Timer.Interval = 1000
 $script:LastConnectionState = $null
 $script:LastConnectionNotificationAt = [DateTime]::MinValue
+$script:StatusReadFailures = 0
 function Update-AgentStatus {
   Update-AgentButtons
-  if (-not $script:Compatible) { $Status.Text = 'Instalacao precisa de reparo.'; return }
-  if (-not (Test-Path $ConfigPath)) { $Status.Text = 'Ainda nao configurado. Informe servidor e token.'; return }
-  if (-not (Get-AgentProcess)) { $Status.Text = 'Agente parado.'; return }
+  if (-not $script:Compatible) { Set-LabelText $Status 'Instalacao precisa de reparo.'; return }
+  if (-not (Test-Path $ConfigPath)) { Set-LabelText $Status 'Ainda nao configurado. Informe servidor e token.'; return }
+  if (-not (Get-AgentProcess)) { Set-LabelText $Status 'Agente parado.'; return }
   try {
     $State = Get-Content $StatusPath -Raw | ConvertFrom-Json
     $StateLabel = switch ($State.state) { 'connected' { 'Conectado' } 'connecting' { 'Conectando' } default { 'Desconectado / reconectando' } }
     $AgentProcess = Get-AgentProcess
-    if ($State.pid -ne $AgentProcess.Id) { $Status.Text = 'Agente iniciando...'; return }
-    $Status.Text = "$StateLabel - $($State.name)`nServidor: $($State.server)`nConexoes ativas: $($State.activeConnections) | Versao: $($State.version)`nProcesso: nodeaccess-agent.exe (PID $($AgentProcess.Id))"
-    if ($State.guidance) { $Status.Text += "`n$($State.guidance.message)`n$($State.guidance.action)" }
+    if ($State.pid -ne $AgentProcess.Id) { Set-LabelText $Status 'Agente iniciando...'; return }
+    $Text = "$StateLabel - $($State.name)`nServidor: $($State.server)`nConexoes ativas: $($State.activeConnections) | Versao: $($State.version)`nProcesso: nodeaccess-agent.exe (PID $($AgentProcess.Id))"
+    if ($State.guidance) { $Text += "`n$($State.guidance.message)`n$($State.guidance.action)" }
     if ($State.nextRetryAt) {
       $Seconds = [Math]::Max(0, [Math]::Ceiling(([DateTimeOffset]::Parse($State.nextRetryAt) - [DateTimeOffset]::UtcNow).TotalSeconds))
-      $Status.Text += "`nNova tentativa em $Seconds s."
+      $Text += "`nNova tentativa em $Seconds s."
     }
-    if ($State.attemptId) { $Status.Text += "`nReferencia: $($State.attemptId)" }
-    if ($State.state -eq 'connected') { $Status.Text += "`nSessoes SSH interrompidas precisam ser abertas novamente." }
+    if ($State.attemptId) { $Text += "`nReferencia: $($State.attemptId)" }
+    if ($State.state -eq 'connected') { $Text += "`nSessoes SSH interrompidas precisam ser abertas novamente." }
+    Set-LabelText $Status $Text
+    $script:StatusReadFailures = 0
     if ($State.state -in @('connected', 'disconnected')) {
       if ($script:LastConnectionState -and $script:LastConnectionState -ne $State.state) {
         $Recovered = $State.state -eq 'connected'
@@ -411,9 +426,11 @@ function Update-AgentStatus {
       }
       $script:LastConnectionState = $State.state
     }
-
-
-  } catch { $Status.Text = 'Agente iniciando...' }
+  } catch {
+    # The agent may be rewriting the file: one failed read does not mean that the state changed.
+    $script:StatusReadFailures++
+    if ($script:StatusReadFailures -ge 5 -or -not (Test-Path $StatusPath)) { Set-LabelText $Status 'Agente iniciando...' }
+  }
 }
 $Timer.Add_Tick({
   if ($OpenEvent.WaitOne(0)) { Show-AgentWindow }
