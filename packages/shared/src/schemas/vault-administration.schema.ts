@@ -8,6 +8,7 @@ export const VaultAdministrationChangeSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('item'), secretId: z.number().int().positive(), enabled: z.boolean() }).strict(),
   z.object({ kind: z.literal('policy'), reveal: z.boolean(), copy: z.boolean(), tenantQuota: z.number().int().min(1).max(300) }).strict(),
   /** NA-0186: how long an unlock stays valid for reveal/copy in the tenant (60 s default, 15 min max). */
+  z.object({ kind: z.literal('agentRequired'), enabled: z.boolean() }).strict(),
   z.object({ kind: z.literal('confirmation'), seconds: z.number().int().min(60).max(900).multipleOf(60) }).strict(),
   /** NA-0188: vault manager added/removed by two other managers; how long proposals stay open (2 min–24 h). */
   z.object({ kind: z.literal('manager'), userId: z.number().int().positive(), enabled: z.boolean() }).strict(),
@@ -29,7 +30,7 @@ export const VaultAdministrationOverviewSchema = z.object({
     beneficiary: z.object({ id: z.number().int().positive(), name: z.string().max(255), email: z.string().max(320) }).strict().nullable(),
     item: z.object({ id: z.number().int().positive(), alias: z.string().max(120) }).strict().nullable(),
   }).strict()).max(50),
-  policy: z.object({ confirmationSeconds: z.number().int().min(60).max(900).multipleOf(60),
+  policy: z.object({ agentAvailable: z.boolean().optional(), agentRequired: z.boolean().optional(), confirmationSeconds: z.number().int().min(60).max(900).multipleOf(60),
     proposalSeconds: z.number().int().min(120).max(86400).multipleOf(60),
     reveal: z.boolean(), copy: z.boolean(), tenantQuota: z.number().int().min(1).max(300) }).strict(),
   items: z.array(z.object({ id: z.number().int().positive(), alias: z.string().max(120) }).strict()).max(1000),

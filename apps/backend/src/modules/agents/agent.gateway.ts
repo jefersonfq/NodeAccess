@@ -1,3 +1,5 @@
+import { bindVaultBridge } from './vault-agent-bridge.js'
+import type { ChannelConfig } from '../vault-security/vault-agent-channel.js'
 import { assertTrialCapability, monitorTrialAccess } from '../trials/trial-policy.js'
 import { agentDisconnectCode } from '@nodeaccess/shared'
 import { createHash, randomUUID } from 'node:crypto'
@@ -8,6 +10,7 @@ import type { AgentService } from './agent.service.js'
 import { logger } from '../../config/logger.js'
 
 export interface AgentConnectionMeta {
+  secureTransport?: boolean
   remoteIp?: string
   version?:  string
   hostname?: string
@@ -23,6 +26,7 @@ export class AgentGateway {
     private readonly registry = agentRegistry,
     private readonly heartbeatIntervalMs = 30_000,
     private readonly heartbeatTimeoutMs = 75_000,
+    private readonly channel?: ChannelConfig,
   ) {}
 
   async handleConnection(ws: WebSocket, rawToken: string, meta: AgentConnectionMeta = {}): Promise<void> {
@@ -72,8 +76,18 @@ export class AgentGateway {
     ws.once('close', stopTrial)
     this.registry.register(activeAgent)
 
+    const vaultRelay = this.channel && meta.secureTransport === true && meta.tlsMode === 'verified' && agent.agentMode === 'USER_BOUND' && agent.agentType === 'PROXY_AGENT'
+      ? this.channel : undefined
+    if (vaultRelay) {
+      bindVaultBridge(ws, vaultRelay, { agentId: agent.id, userId: agent.createdById, tenantId: agent.tenantId }, async () => {
+        const current = await this.agentService.authenticate(rawToken)
+        return !!current && current.id === agent.id && current.createdById === agent.createdById && current.tenantId === agent.tenantId
+          && current.agentMode === 'USER_BOUND' && current.agentType === 'PROXY_AGENT' && !current.maintenanceMode
+          && ws.readyState === ws.OPEN && this.registry.isRegistered(activeAgent)
+      })
+    }
     // 3. Confirmar registro + enviar heartbeat periódico
-    ws.send(JSON.stringify({ type: 'registered', agentId: agent.id, name: agent.name, connectionId: activeAgent.connectionId, accessMode: 'managed_acl', tenantId: agent.tenantId, ownerId: agent.createdById, agentMode: agent.agentMode }))
+    ws.send(JSON.stringify({ type: 'registered', ...(vaultRelay && { vaultOrigin: vaultRelay.origin }), agentId: agent.id, name: agent.name, connectionId: activeAgent.connectionId, accessMode: 'managed_acl', tenantId: agent.tenantId, ownerId: agent.createdById, agentMode: agent.agentMode }))
     logger.info({
       agentId: agent.id,
       name: agent.name,

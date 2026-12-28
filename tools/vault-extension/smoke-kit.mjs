@@ -131,7 +131,7 @@ export async function siteFill({ req, res, path, body, send, seen, items, operat
 }
 
 // XTest sends an OS keyboard gesture to the headed Chromium window. It does not modify extension APIs.
-const xkeys = String.raw`
+export const xkeys = String.raw`
 import ctypes, os
 X=ctypes.CDLL('libX11.so.6'); T=ctypes.CDLL('libXtst.so.6')
 X.XOpenDisplay.argtypes=[ctypes.c_char_p]; X.XOpenDisplay.restype=ctypes.c_void_p

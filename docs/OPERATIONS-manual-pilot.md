@@ -530,3 +530,7 @@ Revalidado o capítulo Terminal. Um clique no navegador de sessões continua abr
 ### NA-0231 · 24/12/2026 · Espelhamento e fechamento de abas
 
 Revisado o capítulo Terminal: novas seções sobre digitar em vários painéis e sobre fechar abas ou recarregar. Passaram manual:capture (versão dev), test:manual, a experiência do terminal nos dois temas e a divisão de tela, que cobre espelhamento, recarga e "Fechar outras". Conferida a captura do terminal, sem mudança visual; ilustrações existentes preservadas. Homologação humana pendente.
+
+### NA-0236 · 27/12/2026 · Agente pessoal da extensão
+
+Revisado o capítulo Hosts no worktree NA-0236. Incluídos registro do host nativo, permissão, seleção de rota, queda, recuperação e aprovação por dois gestores. Após uma primeira expiração na espera do menu de compartilhamento, passaram manual:capture (dev, cinco demonstrações conferidas), test:manual (18) e manual:check-reviewed. Popup conferido na demonstração da extensão, com os três modos exercitados no Chromium com o agente Linux empacotado e dados sintéticos. Sem validação de instalação em Windows ou macOS.

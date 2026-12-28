@@ -118,3 +118,25 @@ Depois de gerar o pacote público pelo procedimento de assinatura acima, informe
 O empacotador exige exatamente ZIP, CRX, update.xml e release.json, confere nomes, versão, origem, ID, tamanhos e hashes e recusa symlinks. Copia os arquivos públicos para `vaultnaccess/`, registra `manifest.extensionPackage` e `VAULTNACCESS-CHECKSUMS.txt`. Somente o Compose PROD gerado recebe a montagem somente leitura na API e `VAULT_EXTENSION_PACKAGE_DIR`. Não altera o Compose fonte, TLS, HA, dados ou flags de habilitação. A validação desta etapa é de integridade; use exclusivamente a saída do gerador de assinatura confiável, não um pacote arbitrário.
 
 Na implantação, preserve a composição e os volumes efetivamente usados pelo ambiente. Configure explicitamente `VAULT_EXTENSION_ENABLED=true`, o ID correspondente em `VAULT_EXTENSION_IDS` e a versão mínima aplicável. Esses valores não são habilitados automaticamente pelo empacotador. A chave privada fica fora do Git, do pacote e do servidor de aplicação; mantenha sua custódia e backup seguro para preservar o ID nas atualizações. Preparar o pacote não equivale a implantar nem aprovar um checkout com gates pendentes.
+
+## Agente pessoal e política da organização (NA-0236)
+
+A configuração padrão usa HTTPS direto. Para o piloto, distribua em conjunto a API, o gateway, o agente com suporte a Native Messaging e a extensão com permissão opcional. Agentes antigos não oferecem o canal. Use apenas o ID oficial verificado. Mantenha a exigência desativada até testar as estações e o procedimento de recuperação.
+
+1. Configure `VAULT_EXTENSION_ENABLED=true`, a lista `VAULT_EXTENSION_IDS` e `VAULT_AGENT_PORTAL_ORIGIN` na API e no gateway. Use a origem HTTPS canônica do portal sem caminho nem barra final. O gateway precisa alcançar essa origem por HTTPS e compartilhar o segredo de autenticação da instalação com a API. Restrinja `TRUST_PROXY` aos proxies confiáveis que substituem os cabeçalhos encaminhados. Bloqueie acesso externo direto ao serviço interno.
+2. Na API, monte uma chave privada EC P-256 dedicada em PEM, acessível apenas ao serviço. Indique o caminho em `VAULT_AGENT_KEY_FILE` e use a mesma chave em todas as réplicas. Sem arquivo, use apenas uma instância para testes. A chave efêmera muda a cada reinício. Após rotação, selecione **Reconectar** para obter a chave pública atual. Não inclua a chave privada em imagens, repositórios ou registros.
+3. Conecte o agente pessoal da mesma conta e organização via WSS com certificado verificado. No perfil do usuário do navegador, execute o binário instalado com `--install-vault-extension <ID_DA_EXTENSÃO>`. Registre novamente se mover o binário ou alterar o ID. O host local usa o perfil do usuário e comunicação entre processos, sem porta TCP de extensão. Não use contas de sistema compartilhadas.
+4. Siga o capítulo **Escolher a conexão do cofre** em Hosts. Teste consentimento, consulta, perda do túnel e retorno explícito. Só então proponha exigir agente e peça a aprovação de outro gestor. Verifique a recusa da conexão direta. Para reverter, aprove a permissão de HTTPS direto antes de retirar o gateway ou reverter o software. Faça nova autorização em cada navegador. Revogue dispositivos antigos pelo portal se o encerramento remoto falhar.
+5. O vínculo autentica a conta, a organização, o agente e a chave da extensão. O conteúdo fica cifrado entre navegador e API. A conexão continua usando a rede. Autorização no portal, consulta inicial da chave, atualização e navegação permanecem independentes. Proteja também a estação e o perfil local. Não registre quadros, tokens ou conteúdos do cofre.
+
+Para reproduzir em Linux com Chromium do Playwright, Xvfb, XTest, Python 3, OpenSSL e dependências locais, execute na raiz do projeto em ambiente de testes. Use diretório temporário curto dentro de `.tmp` por causa do limite de sockets Unix.
+
+```sh
+npm run build -w packages/shared
+npm run build:linux -w apps/agent
+mkdir -p .tmp/agent-lab
+openssl req -x509 -newkey rsa:2048 -nodes -subj /CN=127.0.0.1 -addext subjectAltName=IP:127.0.0.1 -keyout .tmp/agent-lab/key.pem -out .tmp/agent-lab/cert.pem -days 1
+TMPDIR="$PWD/.tmp" NODE_EXTRA_CA_CERTS="$PWD/.tmp/agent-lab/cert.pem" node --import tsx tools/vault-extension/agent-smoke.mts
+```
+
+O laboratório usa o binário Linux real, perfil descartável, WebSocket TLS e DPoP com consentimento e dados sintéticos. A autorização da ponte é simulada. Execute também `npm run test:vault:real` com o MySQL descartável e valide revogação no gateway do ambiente de homologação.

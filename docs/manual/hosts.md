@@ -118,6 +118,14 @@ Em **VaultNAccess**, o botão **Dispositivos conectados**, ao lado de **Importar
 
 **Fechar a extensão:** use o **X (Fechar extensão)** no cabeçalho ou clique fora do popup para recolhê-lo. Isso não desconecta o dispositivo; **Desconectar** continua sendo uma ação separada. Campos ainda não enviados são descartados ao fechar. Depois de enviar uma gravação, confira a lista ao reabrir antes de tentar novamente. O popup tem rolagem para formulários longos e mantém o X acessível no cabeçalho. Os botões **Novo secret** e **Importar PEM** ficam separados acima da busca; as transições respeitam a preferência de movimento reduzido do sistema.
 
+### Escolher a conexão do cofre
+
+- **HTTPS direto** é o padrão. A extensão funciona sem instalar o agente quando a organização permite essa opção.
+- **Agente pessoal opcional** usa o túnel do agente para as operações do cofre. Instale uma versão compatível e conecte o agente pessoal à mesma organização e conta, com certificado válido. No usuário do sistema que abre o navegador, execute `nodeaccess-agent --install-vault-extension <ID_DA_EXTENSÃO>` com o ID oficial fornecido pelo administrador. Use o caminho do executável instalado.
+- Abra a extensão, escolha **Usar agente** e conceda a permissão de comunicação com aplicativos nativos. Se solicitado, reinicie o navegador e escolha **Usar agente** novamente. **Agente detectado** ainda indica HTTPS direto. Aguarde **Canal verificado pelo agente pessoal** e conecte o cofre novamente. O túnel também usa a internet. O portal de autorização e a consulta da chave pública na ativação ou reconexão usam HTTPS direto.
+- Se o agente desconectar, as operações ficam pausadas. Restabeleça a conexão e use **Reconectar**. Confira se uma gravação foi concluída antes de repeti-la. No modo opcional, **Voltar ao HTTPS direto** exige uma nova conexão ao cofre.
+- **Agente pessoal obrigatório** impede o uso direto pela extensão. Em **Configurações → Cofre (VaultNAccess)** ou **Permissões do cofre (gestores)**, um gestor seleciona **Propor exigir agente pessoal** e outro aprova. Teste o agente antes de exigir seu uso. Para reverter, use **Propor permitir HTTPS direto** e obtenha a aprovação de outro gestor. Reconecte o agente para atualizar a política. Se estiver desconectado, abra **Reconectar**, escolha iniciar uma nova autorização por HTTPS e conecte-se ao cofre. O servidor recusa essa autorização se a exigência continuar ativa.
+
 ### Criar e editar itens pessoais na extensão
 
 Com a extensão conectada e o servidor atualizado, **Novo secret** abre o cadastro pessoal. Preencha o alias (letras, números, ponto, sublinhado, dois-pontos ou hífen), a descrição opcional e a senha/valor. **Gerar senha** preenche uma senha aleatória; selecione **Salvar** para cadastrá-la. O item aparece na lista, respeitando o filtro de busca atual.

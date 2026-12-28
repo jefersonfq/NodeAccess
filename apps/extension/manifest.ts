@@ -20,6 +20,7 @@ export function manifest(origin: string, extensionVersion: string, key?: string,
     commands: { _execute_action: { suggested_key: { default: 'Alt+Shift+V' }, description: 'Abrir o VaultNAccess' } },
     background: { service_worker: 'background.js', type: 'module' },
     permissions: ['identity', 'storage', 'activeTab', 'scripting'],
+    optional_permissions: ['nativeMessaging'],
     host_permissions: [`${origin}/*`],
     content_security_policy: { extension_pages: "script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'" },
   }
