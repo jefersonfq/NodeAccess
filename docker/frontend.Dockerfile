@@ -64,19 +64,18 @@ ARG APP_VERSION=dev
 LABEL org.opencontainers.image.version="${APP_VERSION}"
 COPY --from=python-runtime /usr/local /usr/local
 COPY docker/tls-requirements.txt /tmp/tls-requirements.txt
-# Static serving and the Python/Node TLS worker do not use curl or libcurl.
+# Static serving and the Python/Node TLS worker do not use curl, libcurl or SQLite.
 RUN sed -i 's/dl-cdn.alpinelinux.org/dl-4.alpinelinux.org/g' /etc/apk/repositories \
   && apk --no-network del nginx-module-image-filter curl libcurl \
   && apk --timeout 30 upgrade --no-cache \
   && apk --timeout 30 add --no-cache "busybox>=1.37.0-r35" "zlib>=1.4-r0" "libxslt>=1.1.43-r4" \
-  && apk --timeout 30 add --no-cache libstdc++ openssl ca-certificates libbz2 libexpat libffi gdbm xz-libs ncurses-libs readline sqlite-libs libuuid \
+  && apk --timeout 30 add --no-cache libstdc++ openssl ca-certificates libbz2 libexpat libffi gdbm xz-libs ncurses-libs readline libuuid \
   && python3 -m venv --without-pip /opt/certbot \
   && python3 -m pip --python /opt/certbot/bin/python install --no-cache-dir --only-binary=:all: -r /tmp/tls-requirements.txt \
   && python3 -m pip uninstall --yes pip \
-  && rm /tmp/tls-requirements.txt
-# Pin only the signed SQLite library from Alpine edge, without the CLI.
-ADD --checksum=sha256:fe362008f747976163fef057d47ae5560836abb8c4baa742f7447b3053f496d3 https://dl-cdn.alpinelinux.org/alpine/edge/main/x86_64/sqlite-libs-3.55.0-r0.apk /tmp/sqlite-libs-3.55.0-r0.apk
-RUN apk add --no-cache /tmp/sqlite-libs-3.55.0-r0.apk && rm /tmp/sqlite-libs-3.55.0-r0.apk && test ! -e /usr/bin/sqlite3
+  && rm /tmp/tls-requirements.txt \
+  && rm -r /usr/local/lib/python3.*/sqlite3 /usr/local/lib/python3.*/lib-dynload/_sqlite3.*.so \
+  && test -z "$(find / -xdev -name 'libsqlite3*')"
 ENV PATH="/opt/certbot/bin:${PATH}"
 COPY --from=node-runtime /usr/local/bin/node /usr/local/bin/node
 COPY docker/nginx.https.conf /etc/nginx/nginx.conf
