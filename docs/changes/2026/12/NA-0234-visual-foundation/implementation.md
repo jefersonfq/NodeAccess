@@ -2,7 +2,7 @@
 
 ## Resumo atual
 
-Entregas A e B prontas. Commit e PR autorizados pelo usuário em 2026-12-27; SHA e checks ficam no PR. Visual da A aprovado em 2026-12-26; a B aguarda homologação. O PR parte da NA-0232 (PR #121), que entra antes.
+Entregas A e B prontas. Commit e PR autorizados pelo usuário em 2026-12-27; SHA e checks ficam no PR. Visual da A aprovado em 2026-12-26; a B aguarda homologação, que o usuário decidiu fazer na VPS. O PR #124 aponta para a master e reúne NA-0232 e NA-0235.
 
 ## Pedido e objetivo
 
@@ -33,6 +33,19 @@ Worktree `.tmp/NA-0234`, branch `feature/NA-0234-20261226-visual-foundation`, ba
 - Seis exceções do gitleaks vencidas antes desta frente.
 
 ## Diário de interações
+
+### 2026-12-28T10:10:03-03:00 — Largura e posição, e integração para a publicação
+
+- Pedido: merge das frentes, release e VPS; antes, enriquecer os testes de tela com largura das páginas e posição dos elementos.
+- Achado no teste antigo: media só o documento, mas a tela rola em um painel interno. O corte lateral podia passar despercebido.
+- Novo: `layout-checks.cjs` e dois roteiros. `page-layout`: 11 telas em 10 larguras, com nomes longos, menu aberto no computador e inglês em quatro larguras. `page-layout-other`: 17 telas em 3 larguras. Recusam rolagem lateral, item cortado ou sobreposto, título que muda de lugar e margens diferentes; o próprio detector é testado. Entraram na cobertura do CI.
+- Corrigido: três larguras máximas e duas margens de celular diferentes viraram a classe `na-page` (1600 px; 24 ou 16 px); Perfil estourava 151 px no celular; datas da Auditoria SFTP se sobrepunham em 1024 px; topo de Hosts espremido no celular.
+- Exceções SQ-0246 e SQ-0248: só o hash do arquivo mudou (uma linha de classes em cada). Revisão independente PASS nas duas.
+- Integração: master com NA-0233, e NA-0235. Conflito só no índice de mudanças.
+- Ran, Node 24: os dois roteiros novos, padrão visual, cartões de Hosts, telas, listas e ações; 240 testes de telas e tema; 85 do coletor de cobertura; lint, cores e manual.
+- Falhas de ambiente: `ERR_NETWORK_CHANGED` por mudança de rede do Docker de outro projeto; repetido em rede isolada, passou.
+- Fora dos roteiros: telas de Plataforma, observabilidade e Painel administrativo, que exigem outro perfil ou dados próprios.
+- Não executado: Sonar local (fechamento da versão), backend real e leitor de tela.
 
 ### 2026-12-27T21:00:35-03:00 — Segunda correção do Sonar do CI
 

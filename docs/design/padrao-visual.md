@@ -43,7 +43,8 @@ Um lugar para cada coisa. Mude na origem e todas as telas acompanham.
 | --- | --- |
 | `--na-radius-control` (botão, campo) | 8px |
 | `--na-radius-card` (cartão, aviso) | 12px |
-| `--na-space-page` (margem da tela) | 24px |
+| `--na-space-page` (margem da tela) | 24px; 16px até 640 px de largura |
+| `--na-page-max` (largura máxima do conteúdo) | 1600px |
 | `--na-space-section` (entre blocos) | 16px |
 | `--na-title-size` | 20px |
 | `--na-motion` | 160ms; quase zero para quem pede menos movimento |
@@ -69,6 +70,7 @@ Um lugar para cada coisa. Mude na origem e todas as telas acompanham.
 3. Erro diz o que houve e como seguir, com "Tentar novamente" quando fizer sentido.
 4. Busca filtra ao digitar. Paginação só aparece quando há mais de uma página.
 5. Sem caixa de texto permanente: explicação fica no "?" ou em aviso que se fecha.
+6. A raiz da tela usa a classe `na-page`, que define margem e largura. Não use outro limite de largura na raiz.
 
 ## Quando algo falha
 
@@ -77,6 +79,10 @@ Um lugar para cada coisa. Mude na origem e todas as telas acompanham.
 - Ação recusada explica o motivo com `actionErrorKey`: sem permissão, item que não existe mais, servidor sem resposta. O que a pessoa digitou continua no formulário.
 - Clique duplo não repete a ação.
 - Toda tela de lista entra em `tools/frontend/workspace-resilience-playwright.cjs`; ação que pode ser recusada, em `workspace-actions-playwright.cjs`.
+
+## Largura e posição
+
+`npm run test:page-layout:web` (telas do padrão) e `npm run test:page-layout-other:web` (as demais) abrem as telas de 360 a 2560 px, com nomes longos, e recusam rolagem lateral, botão cortado ou sobreposto, título que muda de lugar entre telas e margens diferentes. Tela nova entra na lista `SCREENS` de `tools/frontend/page-layout-playwright.cjs`.
 
 ## Como incluir um aviso novo
 

@@ -567,8 +567,8 @@ function preview(fw: { bindAddress?: '127.0.0.1' | '0.0.0.0'; localPort: number;
 
 <template>
   <div>
-    <div class="p-4 sm:p-6">
-      <div class="max-w-7xl space-y-5">
+    <div class="na-page">
+      <div class="space-y-5">
         <PageHeader
           :title="$t('forwardingsPage.title')"
           :description="$t('forwardingsPage.subtitle')"

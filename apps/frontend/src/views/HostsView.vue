@@ -5313,7 +5313,7 @@ const showImport = ref(false)
         @changed="refreshTrialHostData"
         @show-hosts="() => { search = ''; selectedKey = 'all' }"
       />
-      <div class="flex items-center justify-between mb-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
         <div class="flex items-center gap-3">
           <NButton
             v-if="hostsDefaultView === 'home' && selectedKey !== 'home'"

@@ -316,7 +316,7 @@ function onAccessChanged(): void {
 </script>
 
 <template>
-  <div class="p-6">
+  <div class="na-page">
     <PageHeader
       :title="$t('userDashboard.title')"
       :description="$t(`userDashboard.headline.${headline}`, { count: termStore.tabs.length }, termStore.tabs.length)"

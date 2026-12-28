@@ -2149,7 +2149,7 @@
         "startOffset": 18,
         "endOffset": 19
       },
-      "sourceSha256": "62d7e41de8bbcb6ac61665497c20dc2a0fce6f41668cdd7fdd3c678aa5e3f322",
+      "sourceSha256": "a4bf1c0115bb7bd962ad9f68e96ab2d669ab48106b90589bf7ee6898b8b43366",
       "ruleSha256": "364063b4ce150ed114c1a468ac33e4685efcba303096bd136991b75e4031bd4a",
       "rationale": "O input hostPemKeyFileInput de seleção da chave no formulário de host usa class hidden (display:none) e não é o controle apresentado ao usuário. A seleção é aberta por acionador visível nomeado; adicionar label ao elemento oculto não corrige uma falta de nome na interface. A regra exige nome/associação para controles apresentados ao usuário; este controle com display:none não participa da árvore de acessibilidade. Não se usa tabindex=-1 isoladamente como justificativa.",
       "evidence": [
@@ -2169,7 +2169,7 @@
         "startOffset": 10,
         "endOffset": 11
       },
-      "sourceSha256": "399060e6ba7883f75dfef2d24d353783e72742b6f479361e392cc5d4a5d144c9",
+      "sourceSha256": "4429c2c60775dcd3e0ae89838013d425750655aca0b799932f8f0c434d4b8862",
       "ruleSha256": "364063b4ce150ed114c1a468ac33e4685efcba303096bd136991b75e4031bd4a",
       "rationale": "O input avatarInput de seleção de imagem do perfil usa class hidden (display:none) e não é o controle apresentado ao usuário. A seleção é aberta por acionador visível nomeado; adicionar label ao elemento oculto não corrige uma falta de nome na interface. A regra exige nome/associação para controles apresentados ao usuário; este controle com display:none não participa da árvore de acessibilidade. Não se usa tabindex=-1 isoladamente como justificativa.",
       "evidence": [

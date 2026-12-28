@@ -308,7 +308,7 @@ function remove(bastion: BastionPublic): void {
 </script>
 
 <template>
-  <div class="p-6">
+  <div class="na-page">
     <PageHeader
       :title="$t('admin.bastions.title')"
       :description="$t('admin.bastions.subtitle')"

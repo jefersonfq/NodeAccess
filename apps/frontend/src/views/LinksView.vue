@@ -398,7 +398,7 @@ function goToHost(hostId: number): void {
 </script>
 
 <template>
-  <div class="links-page">
+  <div class="na-page">
     <PageHeader
       :title="$t('linksPage.title')"
       :description="$t('linksPage.subtitle')"
@@ -746,7 +746,6 @@ function goToHost(hostId: number): void {
 </template>
 
 <style scoped>
-.links-page { max-width: calc(80rem + 48px); padding: 24px; }
 .links-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin: 16px 0; }
 .links-tools > :deep(.n-input) { flex: 1 1 240px; width: auto; }
 .links-tools__select { flex: 0 1 180px; }
@@ -773,5 +772,5 @@ function goToHost(hostId: number): void {
 .links-history { margin: 0; padding: 0; list-style: none; }
 .links-history li { display: flex; flex-direction: column; padding: 8px 0; border-top: 1px solid var(--na-border); color: var(--na-text-muted); font-size: 12px; overflow-wrap: anywhere; }
 .links-history strong { color: var(--na-text); font-size: 13px; font-weight: 500; }
-@media (max-width: 640px) { .links-page { padding: 16px; } .links-tools__select { flex: 1 1 140px; } }
+@media (max-width: 640px) { .links-tools__select { flex: 1 1 140px; } }
 </style>

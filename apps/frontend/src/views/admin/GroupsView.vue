@@ -205,7 +205,7 @@ function remove(group: GroupPublic): void {
 </script>
 
 <template>
-  <div class="p-6 max-w-5xl">
+  <div class="na-page">
     <PageHeader
       :title="$t('admin.groups.title')"
       :description="$t('admin.groups.subtitle')"

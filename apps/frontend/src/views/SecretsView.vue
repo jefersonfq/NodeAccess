@@ -171,7 +171,7 @@ onBeforeUnmount(() => {
 })
 </script>
 <template>
-  <div class="p-6">
+  <div class="na-page">
     <PageHeader
       :title="$t('secrets.title')"
       :description="$t('secrets.subtitle')"

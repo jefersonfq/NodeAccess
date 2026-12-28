@@ -4,8 +4,8 @@ title: Padrão visual único, Central de Segurança contextual e telas de trabal
 type: feature
 status: in-review
 created_at: 2026-12-26T18:54:23-03:00
-base_branch: feature/NA-0232-20261224-hosts-cards
-base_sha: 0d247a20f349bbfc61ad45f517f81fe31bfa8010
+base_branch: master
+base_sha: 26a65284ca24f19c4890ae660893230593e65377
 branch: feature/NA-0234-20261226-visual-foundation
 owner: jeferson
 planner: Claude Code
@@ -41,7 +41,9 @@ Entrega B (mesma frente, após aprovação visual da A em 2026-12-26; a A ainda 
 
 Próximas, cada uma com Change ID próprio: (C) Cofre, Auditoria, Painel e relatórios; (D) Integrações, Configurações, Perfil e Plataforma; (E) Terminal.
 
-Fora: tela de Hosts (aprovada na NA-0232), terminal, permissões e autenticação.
+Acréscimo de 2026-12-28 (pedido do usuário antes da publicação): moldura única de largura e margem (`na-page`) e roteiros de largura e posição de 360 a 2560 px. A branch passou a reunir também a NA-0232 e a NA-0235 para um só ciclo de verificação.
+
+Fora: redesenho da tela de Hosts (aprovada na NA-0232), terminal, permissões e autenticação.
 
 ## Critérios de aceitação
 

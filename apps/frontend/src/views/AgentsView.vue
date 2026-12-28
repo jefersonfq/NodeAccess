@@ -484,8 +484,8 @@ async function runAgentHostTest(): Promise<void> {
 </script>
 
 <template>
-  <div class="p-4 sm:p-6">
-    <div class="max-w-7xl">
+  <div class="na-page">
+    <div>
       <PageHeader
         :title="$t('agents.title')"
         :description="$t('agents.subtitle')"

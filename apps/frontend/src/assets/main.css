@@ -399,6 +399,10 @@ body[data-theme='light'] textarea::placeholder {
   .n-card.n-modal.license-editor { max-height: 96vh; }
 }
 
+/* Moldura de toda tela: mesma margem, mesma largura máxima. O título não muda de lugar entre telas. */
+.na-page { box-sizing: border-box; width: 100%; max-width: calc(var(--na-page-max) + 2 * var(--na-space-page)); padding: var(--na-space-page); }
+@media (max-width: 640px) { .na-page { padding: 16px; } }
+
 /* Tons de cinza fixos do Tailwind no tema escuro: mesma leitura dos nomes do padrão. */
 body[data-theme='dark'] .text-gray-400,
 body[data-theme='dark'] .text-zinc-400 { color: var(--na-text-muted); }

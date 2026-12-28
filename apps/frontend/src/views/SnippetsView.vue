@@ -572,8 +572,8 @@ async function copySecretPlaceholder(alias: string): Promise<void> {
 
 <template>
   <div>
-    <div class="p-4 sm:p-6">
-      <div class="max-w-7xl space-y-4">
+    <div class="na-page">
+      <div class="space-y-4">
         <PageHeader
           :title="$t('snippetsPage.title')"
           :description="$t('snippetsPage.subtitle')"

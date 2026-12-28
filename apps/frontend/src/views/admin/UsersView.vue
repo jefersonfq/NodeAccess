@@ -589,7 +589,7 @@ function confirmPromotePlatformAdmin(user: UserPublic): void {
 </script>
 
 <template>
-  <div class="p-6">
+  <div class="na-page">
     <PageHeader
       :title="$t('admin.users.title')"
       :description="$t('admin.users.subtitle')"

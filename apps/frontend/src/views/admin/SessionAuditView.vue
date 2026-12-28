@@ -383,7 +383,7 @@ function resolveLocalAiProvider(config: LocalAiConfigPublic | null): 'ollama' | 
 </script>
 
 <template>
-  <div class="p-6">
+  <div class="na-page">
     <PageHeader
       :title="$t('admin.sessionAudit.title')"
       :description="$t('admin.sessionAudit.subtitle')"
