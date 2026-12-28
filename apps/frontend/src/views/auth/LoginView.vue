@@ -415,7 +415,7 @@ function resetToEmail(): void {
       >
         <span
           class="text-xs"
-          style="color:#4b4b58;"
+          style="color:var(--na-text-muted);"
         >{{ $t('auth.login.orContinueWith') }}</span>
       </NDivider>
 
@@ -451,13 +451,9 @@ function resetToEmail(): void {
 
 <style scoped>
 .login-card {
-  background: rgba(22, 22, 26, 0.85);
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  box-shadow:
-    0 0 0 1px rgba(0,0,0,0.4),
-    0 32px 64px rgba(0,0,0,0.5),
-    0 0 80px rgba(99,102,241,0.06);
+  background: var(--na-surface);
+  border: 1px solid var(--na-border);
+  box-shadow: 0 16px 40px rgb(0 0 0 / 12%);
 }
 
 /* ── back button ── */
@@ -467,25 +463,25 @@ function resetToEmail(): void {
   gap: 4px;
   background: none;
   border: none;
-  color: #555;
+  color: var(--na-text-muted);
   font-size: 12px;
   cursor: pointer;
   padding: 0;
   transition: color 0.15s;
 }
-.back-btn:hover { color: #999; }
+.back-btn:hover { color: var(--na-text-muted); }
 
 /* ── step email display ── */
 .step-email {
   font-size: 13px;
-  color: #ccc;
+  color: var(--na-text);
   font-weight: 500;
 }
 
 /* ── picker ── */
 .picker-hint {
   font-size: 12px;
-  color: #555;
+  color: var(--na-text-muted);
   margin: 0;
 }
 
@@ -500,8 +496,8 @@ function resetToEmail(): void {
   align-items: center;
   gap: 10px;
   padding: 12px 14px;
-  background: rgba(255,255,255,0.03);
-  border: 1px solid rgba(255,255,255,0.07);
+  background: var(--na-bg);
+  border: 1px solid var(--na-border);
   border-radius: 10px;
   cursor: pointer;
   transition: border-color 0.15s, background 0.15s;
@@ -509,19 +505,19 @@ function resetToEmail(): void {
   width: 100%;
 }
 .tenant-option:hover {
-  background: rgba(255,255,255,0.06);
-  border-color: rgba(255,255,255,0.12);
+  background: var(--na-highlight);
+  border-color: var(--na-border-strong);
 }
 .tenant-option--selected {
-  border-color: #6366f1;
-  background: rgba(99,102,241,0.08);
+  border-color: var(--na-accent);
+  background: var(--na-accent-soft);
 }
 
 .tenant-radio {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  border: 2px solid rgba(255,255,255,0.2);
+  border: 2px solid var(--na-border-strong);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -529,13 +525,13 @@ function resetToEmail(): void {
   transition: border-color 0.15s;
 }
 .tenant-option--selected .tenant-radio {
-  border-color: #6366f1;
+  border-color: var(--na-accent);
 }
 .tenant-radio-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #6366f1;
+  background: var(--na-accent);
 }
 
 .tenant-info {
@@ -546,17 +542,17 @@ function resetToEmail(): void {
 
 .tenant-name {
   font-size: 14px;
-  color: #ddd;
+  color: var(--na-text);
   font-weight: 500;
 }
 
 .tenant-slug {
   font-size: 11px;
-  color: #555;
+  color: var(--na-text-muted);
   font-family: ui-monospace, 'Cascadia Code', 'Fira Mono', monospace;
 }
 .tenant-option--selected .tenant-slug {
-  color: #7c7ff0;
+  color: var(--na-accent);
 }
 
 /* ── identity summary (step password) ── */
@@ -565,19 +561,19 @@ function resetToEmail(): void {
   flex-direction: column;
   gap: 2px;
   padding: 10px 12px;
-  background: rgba(255,255,255,0.03);
-  border: 1px solid rgba(255,255,255,0.07);
+  background: var(--na-bg);
+  border: 1px solid var(--na-border);
   border-radius: 8px;
 }
 
 .identity-email {
   font-size: 13px;
-  color: #ccc;
+  color: var(--na-text);
 }
 
 .identity-tenant {
   font-size: 11px;
-  color: #6366f1;
+  color: var(--na-accent);
   font-weight: 500;
 }
 </style>

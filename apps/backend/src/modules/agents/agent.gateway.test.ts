@@ -163,3 +163,41 @@ it('allows the agent TCP deadline to report before the gateway outer timeout', a
   await rejected
   socket.close(1000)
 })
+
+describe('personal vault relay', () => {
+  const channel = { origin: 'https://portal.example', secret: 'x'.repeat(32) }
+  const personal = { id: 8, createdById: 2, tenantId: 7, agentType: 'PROXY_AGENT', agentMode: 'USER_BOUND', name: 'Personal' }
+
+  it.each([[false, 'USER_BOUND'], [true, 'SERVICE_BOUND']] as const)('refuses insecure or shared connections (%s, %s)', async (secureTransport, agentMode) => {
+    const agents = service()
+    agents.authenticate.mockResolvedValue({ ...personal, agentMode })
+    const socket = new FakeSocket()
+    const gateway = new AgentGateway(agents as never, new AgentRegistry(), 1000, 2500, channel)
+    await gateway.handleConnection(socket, 'token', { tlsMode: 'verified', secureTransport })
+    socket.close(1000)
+    expect(socket.sent[0]).toContain('registered')
+    expect(socket.sent[0]).not.toContain('vaultOrigin')
+  })
+
+  it('rechecks the binding on a live connection and rejects revoked credentials before forwarding', async () => {
+    const agents = service()
+    agents.authenticate.mockResolvedValueOnce(personal).mockResolvedValue(null)
+    const socket = new FakeSocket()
+    const gateway = new AgentGateway(agents as never, new AgentRegistry(), 1000, 2500, channel)
+    const request = vi.fn()
+    vi.stubGlobal('fetch', request)
+    try {
+      await gateway.handleConnection(socket, 'token', { tlsMode: 'verified', secureTransport: true })
+      expect(socket.sent[0]).toContain(channel.origin)
+      const id = '7078e996-02f8-4ddb-8ea9-977af973f851'
+      socket.emit('message', Buffer.from(JSON.stringify({ type: 'vault_request', id, index: 0, final: true, data: 'sealed' })), false)
+      await vi.waitFor(() => expect(socket.sent.at(-1)).toContain('vault_response'))
+      expect(socket.sent.at(-1)).toContain('"data":""')
+      expect(agents.authenticate).toHaveBeenCalledTimes(2)
+      expect(request).not.toHaveBeenCalled()
+    } finally {
+      socket.close(1000)
+      vi.unstubAllGlobals()
+    }
+  })
+})

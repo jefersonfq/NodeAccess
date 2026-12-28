@@ -98,6 +98,10 @@ export const envSchema = z.object({
   // NA-0184: vault step-up for LDAP/OIDC/Google sessions. Local sessions are unaffected.
   VAULT_STEP_UP_EXTERNAL_ENABLED: booleanEnv(false),
   // NA-0183: browser extension (slice E1). Off by default; IDs are the allowed Chromium extension IDs.
+  VAULT_AGENT_KEY_FILE: z.string().min(1).optional(),
+  VAULT_AGENT_PORTAL_ORIGIN: z.string().url().refine(s => {
+    try { const u = new URL(s); return u.protocol === 'https:' && u.origin === s } catch { return false }
+  }, 'Expected a canonical HTTPS origin for the vault agent').optional(),
   VAULT_EXTENSION_ENABLED: booleanEnv(false),
   /** E7 synthetic pilot: independent server switch; real passwords require external pentest. */
   VAULT_SITE_FILL_ENABLED: booleanEnv(false),

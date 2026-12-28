@@ -11,6 +11,7 @@ Versão enxuta desde 2026-11-08. Backup e reversão: `ai/backup/codex-config-202
 3. `docs/PRD-lite.md` só se precisar de regra de produto
 4. Um único `ai/modules/*` do domínio tocado
 5. `ai/frontend-guidelines.md` só se tocar UI/UX, terminal, SSH/WebSocket ou auth
+   Cores, estilos e peças de tela: `docs/design/padrao-visual.md` (origem única: `apps/frontend/src/theme/design-tokens.ts`; nunca cor fixa em tela)
 6. `ai/debug.md` só para investigação; `docs/PRD.txt` só para regra não coberta no lite
 7. Lifecycle de mudança: `codex/skills/nodeaccess-change-lifecycle/SKILL.md` e apenas a referência do estado atual
 
@@ -23,6 +24,7 @@ Versão enxuta desde 2026-11-08. Backup e reversão: `ai/backup/codex-config-202
 - Leituras (`cat`, `rg`, `sed -n`, `tail`, `ls`, `git status|diff|log|show`) rodam direto, sem `runuser`/`bash -c` e sem pedir escalação. Use `runuser -u jeferson -- …/bin/dev` só para comandos que gravam, constroem, usam rede ou docker.
 - Arquivos temporários, logs e scripts auxiliares em `.tmp/` do workspace (ignorado no git), não em `/tmp`.
 - Não repetir resumo do produto; citar caminhos em vez de colar trechos longos.
+- Antes de gates longos, aplicar `ai/quality-context.md`: preflight de evidências/hash, candidato consolidado e um único monitor. Evitar ciclos de espera + leitura + mensagem sem decisão nova.
 
 ## Regras de atuação
 
@@ -32,6 +34,13 @@ Versão enxuta desde 2026-11-08. Backup e reversão: `ai/backup/codex-config-202
 - Debug: causa provável → validar fluxo → correção; não começar por refatoração.
 - Respostas técnicas, objetivas; priorizar causa, impacto, correção e arquivos afetados. Em UI, informar impacto em UX, estados afetados, risco e como validar.
 - Terminal: mudança que possa alterar a área útil exige `npm run test:terminal-experience:web`; resize, WebSocket ou transporte SSH exigem também `npm run test:terminal-pty:real` contra host descartável (opt-in, sem latência no fluxo normal).
+
+## Versões e worktrees no WSL
+
+- Siga o [guia de desenvolvimento](docs/fluxo-worktrees.html). No início, confira a pasta física, a branch, o HEAD e as alterações locais. Retome a árvore da NA existente. Para uma nova frente, crie uma branch própria em uma pasta diretamente sob `/home/jeferson/projects/NodeAccess-worktrees/`, com o ID da NA. Nunca use `.tmp` para um worktree ou para a única cópia de código.
+- Informe o caminho físico e como testar a frente. O launcher `bin/dev` entra em `NodeAccess-current`. Confira a pasta e os serviços compartilhados antes de iniciar outra instância.
+- Consolide as frentes escolhidas no worktree do candidato. Preserve o `NodeAccess-current` até homologação, merge autorizado e verificação da base. Confira e preserve alterações locais antes de sincronizá-lo. Publicação e deploy exigem autorização própria.
+- No encerramento, confira equivalência do código, mudanças locais, arquivos ignorados, dependências, backup restaurado e sincronização. Com autorização, retire a árvore encerrada via `git worktree remove` sem forçar. Preserve branches e stashes. Verifique o próximo backup.
 
 ## Manual de uso
 
@@ -75,3 +84,16 @@ pronta. Falha de testes/cobertura é falha mesmo com gate verde; servidor/token 
 relatório incompleto é bloqueio, não aprovação. Não excluir código/regras nem reduzir
 thresholds. Atualizar tabela e evidência por achado em `docs/sonarqube`; mudança na baseline
 exige justificativa individual e revisão independente. CI remoto não alcança o localhost do WSL.
+
+### Cadência Sonar no fechamento de versão — 2026-12-14
+
+Por autorização do usuário, esta decisão substitui a cadência de 2026-12-10: pausar
+as execuções Sonar durante o desenvolvimento e executar `npm run validate:sonar`
+no candidato consolidado ao fechar uma versão, antes de considerá-la validada.
+Registrar continuamente alterações, achados e validações pendentes no implementation.md
+da frente para a revisão acumulada da versão. Durante o desenvolvimento, executar testes
+focais e lint/typecheck aplicáveis; testes obrigatórios de terminal/PTY permanecem exigidos.
+Registrar o Sonar adiado como pendente, nunca como aprovado. Falhas anteriores continuam
+válidas até resolução e nova validação; diagnosticar com testes focais antes de repetir o
+gate integral. A exceção altera somente a cadência: não desabilita CI, regras, cobertura,
+thresholds ou a exigência de evidência correspondente ao candidato final.

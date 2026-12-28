@@ -1,5 +1,5 @@
 {
-  "reviewedAt": "2026-12-22",
+  "reviewedAt": "2026-12-27",
   "policy": "Exceções exatas por regra, linha e hash integral. Mudança no arquivo exige nova revisão. Nenhum segredo armazenado aqui.",
   "findings": [
     {
@@ -272,8 +272,8 @@
       "path": ".github/workflows/quality-gate.yml",
       "rule": "generic-api-key",
       "line": 13,
-      "fileSha256": "1d15c5cfd30dd6a8751fe66a57da6b6033f4b24d8cfeabc0aeee00881b6c632d",
-      "reason": "Constante sintética de criptografia para testes/build do quality gate; valor de exemplo público, sem vínculo com chaves PEM ou dados de produção. Revalidado na integração NA-0093: somente bootstrap npm12.2.1 acrescentado; constante e linha preservadas. Revalidado após NA-0137: somente pin Node24.21.0 para24.22.1; constante e linha preservadas. Revalidado após NA-0203 (2026-11-27, revisão independente): somente passos de Chromium travado/imagens locais acrescentados; constante e linha preservadas."
+      "fileSha256": "0863758f5bd753a8a6e04463bc617515fc15b42a16d070714e450c807b3970c5",
+      "reason": "Constante sintética de criptografia para testes/build do quality gate; valor de exemplo público, sem vínculo com chaves PEM ou dados de produção. Revalidado na integração NA-0093: somente bootstrap npm12.2.1 acrescentado; constante e linha preservadas. Revalidado após NA-0137: somente pin Node24.21.0 para24.22.1; constante e linha preservadas. Revalidado após NA-0203 (2026-11-27, revisão independente): somente passos de Chromium travado/imagens locais acrescentados; constante e linha preservadas. NA-0234: linha 13 inalterada; o arquivo só ganhou a etapa test:design."
     },
     {
       "path": ".github/workflows/sonarqube.yml",
@@ -348,16 +348,16 @@
     {
       "path": "apps/frontend/src/locales/en.json",
       "rule": "private-key",
-      "line": 1055,
-      "fileSha256": "affb35b9750a5114d89840467988b64e008f66b15ea3a90ac28c4245a4437dbc",
-      "reason": "NA-0231: Exemplo de formato OpenSSH com reticências, sem corpo de chave. Texto inalterado após a mudança de textos do terminal. Revisão independente do arquivo completo."
+      "line": 1111,
+      "fileSha256": "9a6630a29b6a5b053caea6155e93623c6f059cca9199c242a8e0d010805871c7",
+      "reason": "NA-0234: Exemplo de formato OpenSSH com reticências, sem corpo de chave. Texto inalterado; só mudou de linha com os novos textos das telas. Revisão independente do arquivo completo."
     },
     {
       "path": "apps/frontend/src/locales/pt-BR.json",
       "rule": "private-key",
-      "line": 1058,
-      "fileSha256": "7e3b6d50a427724ac2086e780be470b36866d28348cfc1ff6ed6a91d2af42837",
-      "reason": "NA-0231: Exemplo de formato OpenSSH com reticências, sem corpo de chave. Texto inalterado após a mudança de textos do terminal. Revisão independente do arquivo completo."
+      "line": 1114,
+      "fileSha256": "1bde7ce148f831c8ba6df92c061e7223ae76c776870e96a4ecb6d0f1f46d7c59",
+      "reason": "NA-0234: Exemplo de formato OpenSSH com reticências, sem corpo de chave. Texto inalterado; só mudou de linha com os novos textos das telas. Revisão independente do arquivo completo."
     },
     {
       "path": "docs/changes/2026/12/NA-0223-radius-login/admin-validation.json",

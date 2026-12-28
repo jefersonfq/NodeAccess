@@ -51,7 +51,6 @@ async function verify(): Promise<void> {
 <template>
   <NCard
     :bordered="false"
-    style="background: #1e1e22;"
   >
     <NSpace
       vertical

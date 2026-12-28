@@ -36,7 +36,8 @@
     "unlimited": "Unlimited",
     "download": "Download",
     "open": "Open",
-    "close": "Close"
+    "close": "Close",
+    "copy": "Copy"
   },
   "nav": {
     "terminalHighlights": "Terminal highlights",
@@ -425,19 +426,20 @@
       "emptyRecent": "You have not accessed any hosts recently."
     },
     "activity": {
-      "title": "Personal activity",
+      "title": "Your usage in the last 30 days",
       "subtitle": "Summary of the last 30 days.",
       "openHint": "View details",
-      "openCard": "Open details for {label}"
+      "openCard": "Open details for {label}",
+      "more": "See trends, top hosts and snippets"
     },
     "cards": {
       "activeSessions": "Active sessions now",
-      "totalSessions30d": "Sessions in the last 30 days",
-      "uniqueHosts30d": "Unique hosts in the last 30 days",
-      "snippets30d": "Snippets executed in the last 30 days",
-      "sshTunnel30d": "SSH tunnels opened in the last 30 days",
-      "sharedOwned30d": "Live sessions started in the last 30 days",
-      "sharedParticipated30d": "Live sessions joined in the last 30 days"
+      "totalSessions30d": "sessions",
+      "uniqueHosts30d": "different hosts",
+      "snippets30d": "snippets used",
+      "sshTunnel30d": "tunnels opened",
+      "sharedOwned30d": "live sessions started",
+      "sharedParticipated30d": "live sessions joined"
     },
     "trend": {
       "title": "Recent trend",
@@ -472,6 +474,39 @@
       "subtitle": "Forwardings you opened most often in the last 30 days, through tunnels or web access.",
       "empty": "There is not enough SSH tunnel usage yet to show here.",
       "usageCount": "{count} accesses"
+    },
+    "headline": {
+      "open": "You have {count} open session. Pick up where you left off. | You have {count} open sessions. Pick up where you left off.",
+      "resume": "Pick up where you left off or open another host.",
+      "start": "Connect to your first host to get started."
+    },
+    "open": {
+      "title": "Open now",
+      "action": "Return",
+      "back": "Return to the session on {name}"
+    },
+    "steps": {
+      "title": "Start here",
+      "done": "Done",
+      "host": {
+        "title": "Add a host",
+        "text": "Enter the address and how to sign in. You can change it later.",
+        "action": "Go to Hosts"
+      },
+      "askHost": {
+        "title": "Get access to a host",
+        "text": "Ask your NodeAccess administrator for the hosts you need."
+      },
+      "connect": {
+        "title": "Connect",
+        "text": "Choose a host and open the session in the browser.",
+        "action": "Choose a host"
+      },
+      "favorite": {
+        "title": "Mark a favorite",
+        "text": "The star on a host card keeps it at hand here.",
+        "action": "View hosts"
+      }
     }
   },
   "auth": {
@@ -690,6 +725,27 @@
     }
   },
   "hosts": {
+    "card": {
+      "copyAddress": "Click to copy the IP",
+      "copyAddressOf": "Copy IP {address}",
+      "addressCopied": "IP {address} copied.",
+      "addressCopyFailed": "Could not copy. Select IP {address} and copy it manually."
+    },
+    "viewOptions": {
+      "open": "More",
+      "cardFields": "Show on the card",
+      "agentNotice": "The offline agent warning is always shown because it blocks the connection.",
+      "fields": {
+        "protocol": "Protocol",
+        "auth": "Authentication",
+        "route": "Route and bastion",
+        "operatingSystem": "Operating system",
+        "tags": "Tags",
+        "presence": "Connected people",
+        "tunnels": "Tunnels",
+        "links": "Links"
+      }
+    },
     "otherTenantSessions": "{count} tab(s) in other tenants. Switching tenants hides those tabs from this list; it does not close the connections.",
     "loadRecovery": {
       "stale": "The list could not be refreshed. Showing the last loaded data, which may be out of date.",
@@ -741,7 +797,7 @@
     "presence": {
       "unavailable": "Connected sessions could not be refreshed. Missing indicators do not mean there are no open sessions. We will retry automatically.",
       "inUse": "In use {count}",
-      "summary": "{users} user(s) · {sessions} session(s)",
+      "summary": "1 person connected | {count} people connected",
       "usersShort": "{count} user(s)",
       "title": "Active sessions on this host",
       "sessionCount": "{count} session(s)"
@@ -956,9 +1012,9 @@
     "dragHint": "Drag to a folder ↑",
     "dropHere": "drop",
     "rename": "Rename",
-    "authPem": "🔑 PEM",
-    "authPemPassword": "🔑+🔒 PEM + password",
-    "authPassword": "🔒 Password",
+    "authPem": "PEM",
+    "authPemPassword": "PEM + password",
+    "authPassword": "Password",
     "connect": "Connect",
     "addFavorite": "Add to favorites",
     "removeFavorite": "Remove from favorites",
@@ -1088,9 +1144,9 @@
       "scopePersonal": "Personal",
       "scopeTeam": "Team",
       "scopeGlobal": "Global",
-      "authPassword": "🔒 Password",
-      "authPem": "🔑 PEM Key",
-      "authPemPassword": "🔑+🔒 PEM Key + password",
+      "authPassword": "Password",
+      "authPem": "PEM Key",
+      "authPemPassword": "PEM Key + password",
       "authPasswordHint": "SSH password authentication. Requires a username and password registered on the host.",
       "authPemHint": "Private key authentication. The PEM key is stored encrypted — no password required.",
       "authPemPasswordHint": "PEM key and password authentication. Use this when your key requires an additional passphrase.",
@@ -2114,6 +2170,8 @@
       "fileReadError": "Could not read the selected file."
     },
     "presence": {
+      "menuOthers": "1 other person connected | {count} other people connected",
+      "peopleAndSharing": "People and sharing. {status}",
       "title": "Connected to this host",
       "scope": "Connections monitored by NodeAccess. These are not necessarily participants in your shared session.",
       "error": "Unable to update presence.",
@@ -2534,14 +2592,14 @@
     "start": "Start",
     "stop": "Stop",
     "since": "Since",
-    "created": "Access created successfully",
-    "closed": "Access closed",
-    "createError": "Error creating access",
-    "closeError": "Error closing access",
+    "created": "Tunnel opened",
+    "closed": "Tunnel closed",
+    "createError": "The tunnel could not be opened",
+    "closeError": "The tunnel could not be closed",
     "panelHint": "SSH port forwarding",
-    "templateSaved": "Forwarding saved",
-    "templateError": "Error saving forwarding",
-    "templateRemoved": "Forwarding removed",
+    "templateSaved": "Tunnel saved",
+    "templateError": "The tunnel could not be saved",
+    "templateRemoved": "Tunnel removed",
     "description": "Description",
     "descriptionHint": "E.g. Local database, dev Redis...",
     "webEnabled": "Also open as web access",
@@ -2609,19 +2667,23 @@
       "permission": "Permission",
       "ssh": "SSH"
     },
-    "emptyTemplates": "No forwardings configured",
-    "emptyTemplatesHint": "Configure here and enable 'Auto-start' to open automatically when connecting"
+    "emptyTemplates": "No tunnels configured",
+    "emptyTemplatesHint": "Configure here and enable 'Auto-start' to open automatically when connecting",
+    "stateOpen": "Open now",
+    "stateClosed": "Closed",
+    "exposed": "Visible to the whole server network",
+    "autoStartOnRow": "Open with the host"
   },
   "agents": {
     "title": "Agents",
-    "subtitle": "Proxy clients running on your machine that enable SSH access via local VPN",
+    "subtitle": "Small programs that take NodeAccess to networks it cannot reach on its own, such as the VPN on your computer.",
     "license": {
       "title": "Agents not licensed",
       "description": "This tenant does not have an agents license. The menu and actions stay hidden until the license is enabled."
     },
     "new": "New agent",
-    "empty": "No agents registered",
-    "emptyFiltered": "No agents found in this filter",
+    "empty": "No agents yet",
+    "emptyFiltered": "No agents found",
     "connectedSummary": "{online} of {total} agent(s) connected",
     "connectedNow": "Connected now",
     "panelExpand": "Expand",
@@ -2633,7 +2695,7 @@
     },
     "help": {
       "action": "Help",
-      "title": "Help: Agents",
+      "title": "How to use agents",
       "subtitle": "Use this reference to understand when an Agent is ready for SSH and how to interpret modes, status, and diagnostics.",
       "fieldsTitle": "Fields and actions",
       "modesTitle": "Agent modes",
@@ -2928,16 +2990,7 @@
       "step4": "Run the agent on your machine using the copied command. On Windows, run the .exe from PowerShell or CMD; on Linux/macOS, run the binary from a terminal after chmod +x.",
       "step5": "Return to this screen: a green icon means the agent is connected. Your SSH sessions will automatically route through it."
     },
-    "install": {
-      "title": "Install with a single command",
-      "subtitle": "Script dynamically generated with the server URL. Pass --token with the agent token.",
-      "withService": "+ service",
-      "serviceFlag": "To install as a system service, add the flag",
-      "windowsNote": "download the .exe, open PowerShell as Administrator in that folder, and run the command.",
-      "windowsTlsNote": "If PowerShell shows an SSL/TLS trust relationship error when using irm/Invoke-WebRequest commands, prefer the local binary command or fix the server HTTPS certificate.",
-      "modalToggle": "⬇ Install via script (Linux / macOS / Windows)",
-      "serviceHint": "Add --service (Linux/macOS) or -Service (Windows) to install as a system service automatically."
-    },
+    "install": "Install agent",
     "service": {
       "title": "Run as a system service",
       "subtitle": "To have the agent start automatically with the system and reconnect after failures, configure it as a service.",
@@ -2959,11 +3012,120 @@
         "plistTitle": "Plist contents (save to /Library/LaunchDaemons/com.nodeaccess.agent.plist)",
         "plistPath": "Path: /Library/LaunchDaemons/com.nodeaccess.agent.plist"
       }
+    },
+    "search": "Search agents",
+    "searchPlaceholder": "Search by name, site or owner",
+    "filterLabel": "Filter by state",
+    "showAll": "Show all",
+    "state": {
+      "online": "Online",
+      "attention": "Attention",
+      "offline": "Offline",
+      "revoked": "Revoked"
+    },
+    "stateFilter": {
+      "online": "Online",
+      "attention": "Need attention",
+      "offline": "Offline",
+      "revoked": "Revoked"
+    },
+    "emptyHint": "Install an agent when a host only answers inside a VPN or internal network.",
+    "paused": "new connections paused",
+    "lastSeenAt": "seen on {date}",
+    "showDetails": "View details",
+    "hideDetails": "Hide details",
+    "recovered": "{count} agent reconnected. Interrupted SSH sessions must be opened again. | {count} agents reconnected. Interrupted SSH sessions must be opened again.",
+    "impactHosts": "No host uses this agent. | {count} host uses this agent. | {count} hosts use this agent.",
+    "impactSessions": "No open sessions. | {count} session open now. | {count} sessions open now.",
+    "historyConnections": "No recent connections | {count} recent connection | {count} recent connections",
+    "historyDrops": "no drops | {count} drop | {count} drops",
+    "purposes": {
+      "personal": {
+        "label": "Personal agent",
+        "description": "Uses the network and VPN of the user."
+      },
+      "shared": {
+        "label": "Shared agent",
+        "description": "Offers a permanent route for the organization."
+      },
+      "connector": {
+        "label": "Private network connector",
+        "description": "Publishes only explicitly authorized networks and ports."
+      },
+      "connectorPersonal": {
+        "label": "Private network connector",
+        "description": "Private connectors operate as a shared service."
+      }
+    },
+    "attentionReasons": {
+      "maintenance": "In maintenance: new sessions will not be sent to this agent.",
+      "tls": "TLS without validation: reinstall without --insecure.",
+      "version": "Outdated version: update to {version} or later.",
+      "versionCurrent": "Outdated version: update to the current version.",
+      "heartbeat": "Late heartbeat: check the network, proxy or firewall."
+    },
+    "neverConnected": {
+      "message": "No connection from the agent has been confirmed.",
+      "action": "Open the agent on its machine and check the server and the credential."
+    },
+    "connectedEvent": "Agent connected.",
+    "dropped": "{count} agents were disconnected. See the details.",
+    "waitingConnection": "Stage: agent ↔ NodeAccess. The platform is waiting for a new connection from the agent.",
+    "reference": "Reference: {reference}",
+    "channelReady": "The agent channel is available. This does not recover interrupted SSH sessions automatically.",
+    "operations": {
+      "safe": "No explicit link or session in progress was found in this check.",
+      "unsafe": "Revoking may interrupt sessions. Review the usage before continuing.",
+      "title": "Guided diagnosis",
+      "check": "Check",
+      "impact": "View usage and impact",
+      "history": "Load history",
+      "resume": "Resume new connections",
+      "pause": "Pause new connections",
+      "rotate": "Rotate credential",
+      "pauseHint": "Pausing blocks new connections and keeps the current sessions. Personal agents may have sessions in use without explicitly linked hosts.",
+      "newCredential": "New credential, shown only once",
+      "pool": "Failover pool",
+      "poolPlaceholder": "Pool/site, e.g. branch-sp",
+      "priority": "Agent priority",
+      "savePool": "Save failover",
+      "priorityHint": "The lowest priority is chosen first; agents in maintenance are skipped automatically.",
+      "historyLabel": "Agent history",
+      "reported": "Reported by the agent on {date}; received at the time above.",
+      "error": "The operation could not be completed. Try again.",
+      "resumed": "Agent open to new sessions again.",
+      "paused": "New connections paused; current sessions were kept.",
+      "poolSaved": "Pool and priority updated.",
+      "tokenCopied": "Token copied.",
+      "rotateConfirm": "The previous token will no longer authenticate new connections. Continue?",
+      "channel": {
+        "label": "Authentication and WebSocket",
+        "ok": "Channel authenticated and active.",
+        "off": "The agent has no active channel."
+      },
+      "tls": {
+        "label": "TLS certificate",
+        "verified": "Certificate validated.",
+        "insecure": "Connected without validating the certificate.",
+        "unknown": "No current TLS diagnosis."
+      },
+      "heartbeat": {
+        "label": "Heartbeat",
+        "none": "No current heartbeat.",
+        "age": "Last answer {seconds}s ago."
+      },
+      "version": {
+        "label": "Version",
+        "update": "Update to {version}.",
+        "updateCurrent": "Update to the current version.",
+        "current": "Version {version}.",
+        "unknown": "Version not reported."
+      }
     }
   },
   "snippetsPage": {
     "title": "Snippets",
-    "subtitle": "Reusable command library to speed up your terminal workflow",
+    "subtitle": "Saved commands to send to the terminal with one click.",
     "license": {
       "title": "Snippets not licensed",
       "description": "This tenant does not have a snippets license. The menu and actions stay hidden until the license is enabled."
@@ -2973,7 +3135,6 @@
     "commandLabel": "Command",
     "scope": "Visibility",
     "optional": "optional",
-    "by": "Created by",
     "templates": {
       "title": "Suggested templates",
       "hint": "Choose a starting point for the selected type and adjust it before saving.",
@@ -3015,7 +3176,7 @@
       "desc": "Snippets are saved commands you can send directly to the terminal with one click. Useful for repetitive commands, diagnostic scripts or complex sequences you don't want to type every time.",
       "examplesTitle": "Practical examples",
       "flowTitle": "How to use",
-      "flow1": "Click \"New\" and define a name, command, and visibility (Personal or Team).",
+      "flow1": "Choose \"New snippet\" and set the name, command and visibility (Personal or Team).",
       "flow2": "Open a terminal on the target host and access the Snippets panel on the sidebar.",
       "flow3": "Click ▶ next to the snippet — the command is automatically sent to the active terminal.",
       "scopeTitle": "Visibility",
@@ -3049,18 +3210,29 @@
         }
       ]
     },
-    "summary": {
-      "total": "Total",
-      "team": "Team",
-      "secrets": "With secrets",
-      "automations": "Automations"
-    },
     "copyCommand": "Copy",
-    "duplicate": "Duplicate"
+    "duplicate": "Duplicate",
+    "more": "More",
+    "show": "Show",
+    "favorites": "Favorites",
+    "recent": "Recent",
+    "steps": "{count} step | {count} steps",
+    "createdBy": "created by {name}",
+    "confirmDelete": "Confirm deletion",
+    "emptyTitle": "No snippets yet",
+    "emptyHint": "Save a command you repeat often. It shows up in the terminal Snippets panel, ready to send.",
+    "noResultsHint": "Change the search or clear the filters.",
+    "filters": {
+      "title": "Filters",
+      "active": "Filters ({count})",
+      "secrets": "Secrets",
+      "withSecret": "With secret",
+      "withoutSecret": "Without secret"
+    }
   },
   "forwardingsPage": {
     "title": "SSH Tunnels",
-    "subtitle": "Manage saved SSH tunnel rules per host without opening a session first",
+    "subtitle": "Reach internal databases and services through SSH, without exposing ports to the internet.",
     "license": {
       "title": "SSH tunnels not licensed",
       "description": "This tenant does not have an SSH tunnels license. The menu and actions stay hidden until the license is enabled."
@@ -3139,15 +3311,13 @@
         "description": "SSH tunnel via {host}"
       }
     },
-    "tunnel": "access",
-    "tunnels": "accesses",
     "search": "Search by host, IP or destination...",
-    "noResults": "No access entries found",
-    "empty": "No SSH tunnels configured yet.",
+    "noResults": "No tunnels found",
+    "empty": "No tunnels yet",
     "deleteConfirm": "Remove the SSH tunnel on port {port}?",
     "help": {
       "title": "How do SSH tunnels work?",
-      "desc": "An SSH tunnel creates a safe path between a port on your computer and a service inside the host or internal network. When needed, NodeAccess opens that path over SSH for you.",
+      "desc": "An SSH tunnel links a port on the NodeAccess server to a service inside the host or internal network. To use it on your computer, publish the tunnel through your personal agent.",
       "examplePort": "5432",
       "flowTitle": "Data flow",
       "flowTarget": "Remote service (DB, Redis...)",
@@ -3177,8 +3347,12 @@
         }
       ],
       "autoStartTitle": "Open automatically",
-      "autoStartDesc": "When enabled, the SSH tunnel opens as soon as the SSH session starts. Useful when you always need the database or service available."
-    }
+      "autoStartDesc": "When enabled, the SSH tunnel opens as soon as the SSH session starts. Useful when you always need the database or service available.",
+      "flowClient": "Your program"
+    },
+    "emptyHint": "Save a tunnel to open a database, a web panel or another internal service with one click.",
+    "noResultsHint": "Try another host, IP or destination.",
+    "clearSearch": "Clear search"
   },
   "platformDevices": {
     "title": "Devices per tenant",
@@ -3646,7 +3820,7 @@
         "groups": "User groups",
         "actions": "Actions"
       },
-      "groupsCount": "{count} group(s)",
+      "groupsCount": "{count} group | {count} groups",
       "noGroups": "No groups",
       "groupSummary": "{count} group(s) currently associated in the form.",
       "groupAclHint": "Groups identify user teams. They are not folders; grant access to the group in Corporate inventory permissions.",
@@ -3793,13 +3967,14 @@
         "content": "Delete {name} ({email})? History will be preserved and the user can be restored.",
         "confirm": "Delete",
         "cancel": "Cancel"
-      }
+      },
+      "subtitle": "Who signs in to NodeAccess and what each person can do."
     },
     "groups": {
       "title": "User groups",
       "newGroup": "+ New user group",
       "activeHostsHint": "Soft-deleted hosts do not block group deletion. Only linked active hosts prevent removal.",
-      "emptyDesc": "No groups created yet",
+      "emptyDesc": "Create one group per team and give everyone in it access to hosts at once.",
       "emptySearch": "No group found for this search",
       "searchPlaceholder": "Search by name or description",
       "showingRange": "Showing {start}-{end} of {total}",
@@ -3866,14 +4041,17 @@
         "created": "Group created",
         "deleted": "Group deleted",
         "saveError": "Error saving group",
-        "deleteError": "Error deleting"
+        "deleteError": "Error deleting",
+        "loadError": "Groups could not be loaded. Check the connection and try again."
       },
       "deleteDialog": {
         "title": "Delete \"{name}\"?",
         "content": "This action cannot be undone.",
         "confirm": "Delete",
         "cancel": "Cancel"
-      }
+      },
+      "subtitle": "Give host access by team instead of person by person.",
+      "emptyTitle": "No groups yet"
     },
     "acl": {
       "title": "ACL / Permissions",
@@ -4057,9 +4235,9 @@
         "actions": "Actions"
       },
       "usage": {
-        "directHosts": "{count} direct host(s)",
-        "inheritedHosts": "{count} inherited host(s)",
-        "groups": "{count} group(s)",
+        "directHosts": "{count} direct host | {count} direct hosts",
+        "inheritedHosts": "{count} inherited host | {count} inherited hosts",
+        "groups": "{count} group | {count} groups",
         "directNames": "Direct hosts: {names}",
         "groupNames": "Groups: {names}",
         "inheritedNames": "Hosts inherited through group: {names}",
@@ -4119,7 +4297,11 @@
         "content": "This action cannot be undone.",
         "confirm": "Delete",
         "cancel": "Cancel"
-      }
+      },
+      "subtitle": "Servers that bridge to hosts in private networks.",
+      "emptyTitle": "No bastions yet",
+      "emptyDesc": "Enable a registered host to reach servers without direct access.",
+      "loadError": "Bastions could not be loaded. Check the connection and try again."
     },
     "sessions": {
       "title": "SSH Sessions",
@@ -5916,7 +6098,9 @@
         "downloadError": "Error downloading audited session",
         "retryAccepted": "Summary reprocessing scheduled.",
         "retryError": "Error reprocessing session summary"
-      }
+      },
+      "openInvestigations": "View AI investigations",
+      "dashboardFilter": "Showing only the host chosen in the dashboard"
     },
     "webhooks": {
       "ux": {
@@ -6842,37 +7026,115 @@
       "kb": "KB",
       "mb": "MB",
       "gb": "GB"
-    }
+    },
+    "new": "New",
+    "backToHosts": "Back to hosts",
+    "titleOf": "Files on {name}",
+    "hostFallback": "host #{id}",
+    "errorHint": "Check that the host is up and that your access allows files. Then try again.",
+    "emptyHint": "Drag files from your computer here or use Upload."
   },
   "linksPage": {
     "title": "Links",
-    "subtitle": "Temporary access links and operational shortcuts for the hosts visible to you.",
-    "count": "{count} link(s)",
-    "temporaryCount": "{count} temporary access item(s)",
-    "shortcutCount": "{count} shortcut(s)",
-    "search": "Search by link, host, IP, or provider...",
-    "empty": "No associated links found.",
-    "noResults": "No links found for this search.",
-    "resolvedUrl": "Resolved URL",
+    "subtitle": "Open the panels and systems tied to your hosts and follow the access you have shared.",
+    "search": "Search by shortcut, host or address",
+    "empty": "No shortcuts yet",
+    "noResults": "No shortcuts found",
     "refresh": "Refresh",
-    "open": "Open",
     "copy": "Copy",
     "copied": "Link copied",
-    "goToHost": "Go to host",
-    "shortcuts": {
-      "title": "Host shortcuts",
-      "subtitle": "Permanent URLs registered on hosts for dashboards, apps, documentation, or consoles."
-    },
+    "goToHost": "View host",
     "source": {
       "manual": "Manual",
       "integration": "Integration",
       "derived": "Derived"
     },
-    "status": {
-      "manual": "Manual",
-      "synced": "Synced",
-      "stale": "Stale",
-      "error": "Error"
+    "tabs": {
+      "shortcuts": "Shortcuts",
+      "temporary": "Temporary access"
+    },
+    "temporarySearch": "Search by host, creator or number",
+    "emptyHint": "Open a host, go to Links and add the address of a panel. It shows up here for everyone with access to the host.",
+    "openHosts": "Go to Hosts",
+    "noResultsHint": "Change the search or clear the filters.",
+    "clearSearch": "Clear",
+    "temporaryEmpty": "No shared access",
+    "temporaryEmptyHint": "In the terminal or in a host, create a link with an expiry for another person. It shows up here for you to follow and revoke.",
+    "temporaryNoResults": "No access found",
+    "openTitle": "Open {label}",
+    "copyAddress": "Copy address",
+    "copyPin": "Copy PIN",
+    "pinCopied": "PIN copied",
+    "copyError": "Could not copy. Select the text and copy it manually.",
+    "kind": {
+      "all": "All types",
+      "public_once": "Single use",
+      "authenticated": "Own session",
+      "live": "Live session"
+    },
+    "temporaryStatus": {
+      "all": "All states",
+      "active": "Active",
+      "used": "Used",
+      "expired": "Expired",
+      "revoked": "Revoked",
+      "ended": "Ended"
+    },
+    "usage": {
+      "sessions": "no sessions | {count} session | {count} sessions",
+      "people": "nobody | {count} person | {count} people"
+    },
+    "columns": {
+      "host": "Host",
+      "kind": "Type",
+      "status": "State",
+      "expires": "Valid until",
+      "usage": "In use now",
+      "createdBy": "Created by"
+    },
+    "revoke": {
+      "action": "Revoke",
+      "title": "Revoke this access?",
+      "content": "People with the link to {host} will no longer be able to enter.",
+      "done": "Access revoked",
+      "error": "Could not revoke. Try again."
+    },
+    "details": {
+      "open": "View details",
+      "title": "Access details",
+      "address": "Address",
+      "addressHidden": "For security, the address is shown only when the link is created.",
+      "pinRequired": "Required to enter",
+      "history": "Recent history",
+      "historyEmpty": "Nothing has happened with this access yet.",
+      "historyError": "The history could not be loaded."
+    },
+    "target": {
+      "session": "Session #{id}",
+      "share": "Share #{id}",
+      "link": "Link #{id}"
+    },
+    "sourceNote": {
+      "synced": "Synced from {origin}",
+      "stale": "{origin} has not synced for a while",
+      "error": "Sync with {origin} failed"
+    },
+    "help": {
+      "shortcuts": "Shortcuts tie addresses to your hosts: monitoring panels, consoles and internal portals. One click opens the right address for each server.",
+      "steps": {
+        "create": "In the host form, open Links and enter the name and the address.",
+        "see": "The shortcut shows up here for people with access to the host.",
+        "open": "In the address, use the variables below. When opened, each becomes the real host value."
+      },
+      "examplesTitle": "Examples",
+      "dashboard": "A panel for each host",
+      "ticket": "Tickets already filtered by IP",
+      "sync": "Shortcuts from integrations such as 1Password arrive on their own. If one stops syncing, its card says so.",
+      "kind": {
+        "live": "Another person follows your current session. After it expires or is revoked, nobody new can enter.",
+        "authenticated": "A person with an account opens the same host in their own session.",
+        "public_once": "Access to the host without an account, for a limited time and only once. It may require a PIN, which you send separately."
+      }
     }
   },
   "manual": {
@@ -7318,6 +7580,11 @@
     "applied": "Change applied. The vault was locked for everyone; confirm your identity again to continue.",
     "reload": "Refresh",
     "open": "Manage permissions",
+    "agentTitle": "Vault extension connection",
+    "agentRequired": "A personal agent is required. Without it, the extension is blocked.",
+    "agentOptional": "Agent optional. Deploy the agent and browser integration before requiring them. Another manager must approve.",
+    "requireAgent": "Propose requiring the personal agent",
+    "allowDirect": "Propose allowing direct HTTPS",
     "proposalConfirmation": "Tenant confirmation time: {minutes} min",
     "confirmationTitle": "Confirmation time for reveal and copy",
     "confirmationHint": "After confirming identity, reveal and copy stay available for {minutes} min (1 to 15) while the vault is open. Managing permissions and connecting the extension always require a 1-minute confirmation. Changes follow the same two-manager rule.",
@@ -7366,7 +7633,6 @@
     "downloadFallback": "Drag to another NodeAccess panel. To save on your computer, choose Download from the file menu.",
     "noFolders": "Folder uploads are not supported. Select individual files.",
     "help": "How to transfer",
-    "gestures": "Drag files from your computer or paste with Ctrl/Cmd+V in this panel. Copy remote files using the menu or Ctrl/Cmd+C on a row, then Paste file at the destination. Use Download to save on your computer. Upload limit: 32 MiB per file; existing names are not replaced.",
     "uploadFailed": "Unable to upload. Check permissions and whether the name already exists; existing files will not be replaced.",
     "errors": {
       "SFTP_TRANSFER_PATH": "Enter an absolute folder path and a valid file name.",
@@ -7374,6 +7640,12 @@
       "SFTP_TRANSFER_SAME": "Choose another file or folder: source and destination are identical.",
       "SFTP_TRANSFER_EXISTS": "An item with this name already exists. Choose another folder or rename the source before copying.",
       "SFTP_TRANSFER_CONTEXT": "Access context changed. Reopen the file before transferring."
+    },
+    "steps": {
+      "send": "From your computer to the host: drag files onto the list, use Upload or paste with Ctrl/Cmd+V.",
+      "between": "From one host to another: copy the file in the ⋯ menu (or Ctrl/Cmd+C on the row), open the destination and choose Paste file.",
+      "save": "From the host to your computer: use Download in the file ⋯ menu.",
+      "limit": "Upload limit: 32 MiB per file. An existing file with the same name is not replaced."
     }
   },
   "localPublication": {
@@ -7410,5 +7682,117 @@
     "deleteActive": "Delete this configuration? Close your matching tunnels ({count}) or keep them running under Other active. Other users’ connections stay open.",
     "deleteSaved": "Delete this saved configuration? Existing connections will stay open.",
     "removeFailed": "Deletion could not be completed. Check active connections before retrying."
+  },
+  "ui": {
+    "rowMenu": "Actions for {name}",
+    "help": "Help: {title}"
+  },
+  "contextNotices": {
+    "understood": "Got it",
+    "more": "Learn more",
+    "about": "Learn more about {topic}",
+    "credentials": {
+      "title": "Your credential is protected",
+      "text": "The value is stored encrypted and never shown in lists. Once saved, use the secret in connections without copying it."
+    },
+    "audit": {
+      "title": "Session records are restricted",
+      "text": "When auditing is on, session activity may be recorded. Treat recordings and exports as restricted information."
+    }
+  },
+  "loadProblem": {
+    "failed": "This list could not be loaded. That does not mean it is empty. We will try again when the connection is back.",
+    "stale": "The list could not be updated. You are seeing data from {time}, which may have changed."
+  },
+  "actionError": {
+    "forbidden": "Your access does not allow this action. Ask an administrator.",
+    "gone": "This item no longer exists. The list was updated.",
+    "noAnswer": "The server did not answer. Check the list before repeating the action."
+  },
+  "agentDiagnostics": {
+    "HEARTBEAT_TIMEOUT": {
+      "message": "The agent stopped responding.",
+      "action": "A network interruption or a sleeping computer can cause this. Check the agent and the connectivity."
+    },
+    "REGISTRATION_TIMEOUT": {
+      "message": "The server did not confirm the registration in time.",
+      "action": "Check that NodeAccess is available and that the proxy allows the /ws/agent route."
+    },
+    "AUTH_REVOKED": {
+      "message": "The authorization of the agent was refused or revoked.",
+      "action": "Check the registration and credential of the agent with the administrator."
+    },
+    "AUTH_UNAVAILABLE": {
+      "message": "The authorization could not be validated.",
+      "action": "The authorization service may be unavailable. Wait for a new attempt."
+    },
+    "REGISTRATION_REPLACED": {
+      "message": "Another connection replaced this agent.",
+      "action": "Check whether the same credential is used in more than one installation."
+    },
+    "DNS_FAILED": {
+      "message": "The server could not be found in DNS.",
+      "action": "Check the NodeAccess address, the DNS and the VPN, if needed."
+    },
+    "TLS_FAILED": {
+      "message": "The server certificate could not be validated.",
+      "action": "Check the validity and chain of the certificate and the clock of the computer."
+    },
+    "CONNECTION_REFUSED": {
+      "message": "The server refused the connection.",
+      "action": "Check the address, the port and the availability of NodeAccess or the proxy."
+    },
+    "HTTP_ERROR": {
+      "message": "The server returned an unexpected HTTP response.",
+      "action": "Check the /ws/agent route and WebSocket support in the proxy."
+    },
+    "CONNECT_TIMEOUT": {
+      "message": "The connection to the server timed out.",
+      "action": "Check the network, the proxy and the availability of NodeAccess."
+    },
+    "CONNECTION_LOST": {
+      "message": "The communication between the agent and NodeAccess was interrupted.",
+      "action": "The exact cause was not confirmed. Check the network, the proxy and the availability of the service."
+    },
+    "STOPPED": {
+      "message": "The agent was stopped.",
+      "action": "Start the agent again when you need access."
+    },
+    "LIMIT_EXCEEDED": {
+      "message": "The connection exceeded a protection limit.",
+      "action": "Check the agent version and send the reference to support."
+    },
+    "BOOKKEEPING_UNAVAILABLE": {
+      "message": "The connection could not be recorded on the server.",
+      "action": "Check the availability of the NodeAccess database."
+    },
+    "TCP_TIMEOUT": {
+      "message": "The destination did not confirm the TCP connection in time.",
+      "action": "Check the route from the agent network, the VPN and the firewall of the destination."
+    },
+    "TCP_REFUSED": {
+      "message": "The destination refused the TCP connection.",
+      "action": "Check the configured port and whether the service is available at the destination."
+    },
+    "TARGET_DNS_FAILED": {
+      "message": "The destination name could not be resolved.",
+      "action": "Check the DNS available on the agent machine and the host name."
+    },
+    "TARGET_UNREACHABLE": {
+      "message": "The destination cannot be reached from the agent network.",
+      "action": "Check the VPN and the route to the host."
+    },
+    "TARGET_ERROR": {
+      "message": "The connection to the destination was interrupted.",
+      "action": "The exact cause was not confirmed. Check the service and the network of the destination."
+    },
+    "LOCAL_POLICY_DENIED": {
+      "message": "The local restriction of the agent does not allow this destination.",
+      "action": "Review the local policy with the administrator; NodeAccess ACLs still apply."
+    },
+    "CONNECTED": {
+      "message": "Agent connected to NodeAccess.",
+      "action": "The agent channel is available. Interrupted SSH sessions have to be opened again."
+    }
   }
 }

@@ -16,9 +16,17 @@ Nos perfis guiados anteriores, quando o perfil permitir, **Cadastrar meu host** 
 
 ## Passo a passo
 1. Abra **Hosts** e confira o contexto da organização. Na navegação lateral, selecione uma pasta ou use a busca.
-2. Confira **nome, protocolo, endereço e pasta** do equipamento. Favoritos e recentes usam informações semelhantes; a estrela indica um favorito.
+2. Confira **nome, protocolo, endereço e pasta** do equipamento. Favoritos e recentes usam informações semelhantes; a estrela indica um favorito. A busca atualiza a lista enquanto você digita.
 3. Use **Conectar** no host desejado. Se a política exigir confirmação ou autorização adicional, conclua essa etapa antes de iniciar o acesso.
 4. Para retomar uma conexão, selecione o cartão em **Sessões abertas**. A sessão existente volta a ser exibida no terminal.
+
+### Ler e ajustar o cartão
+- Clique no **IP** para copiá-lo. Isso não inicia a conexão. Clicar no **nome** ou em **Conectar** abre o acesso.
+- Passe o mouse sobre **pessoas conectadas**, ou chegue até elas com **Tab** e pressione **Enter**, para ver quem está no host. A informação depende da sua permissão.
+- Passe o mouse sobre os ícones para ver protocolo, autenticação e rota.
+- Em **Mais → Mostrar no cartão**, escolha os detalhes exibidos. A escolha vale para este navegador.
+- **Agente offline** aparece sempre, porque impede a conexão. **Conectar** volta a ficar disponível quando o agente retorna.
+- Editar, duplicar e excluir ficam no menu **⋮**, conforme sua permissão. Ações em lote e histórico ficam em **Mais**.
 
 ### Acesso rápido no dashboard
 O dashboard do usuário usa os mesmos cards de favoritos e recentes de Hosts: confira protocolo, endereço, pasta e data antes de conectar. A dica da pasta apresenta o caminho disponível e o relógio mostra a data completa. O botão ao lado do favorito remove somente esse atalho; não exclui o host. Cards sem permissão de conexão ficam indisponíveis.
@@ -117,6 +125,14 @@ Em **VaultNAccess**, o botão **Dispositivos conectados**, ao lado de **Importar
 **Acesso negado:** peça aos gestores do cofre a permissão **Usar extensão**. **Pedido de conexão inválido:** inicie a conexão de novo pela extensão. **A conexão expirou:** conecte novamente. **Atualize a extensão:** a instalação exige uma versão mais nova.
 
 **Fechar a extensão:** use o **X (Fechar extensão)** no cabeçalho ou clique fora do popup para recolhê-lo. Isso não desconecta o dispositivo; **Desconectar** continua sendo uma ação separada. Campos ainda não enviados são descartados ao fechar. Depois de enviar uma gravação, confira a lista ao reabrir antes de tentar novamente. O popup tem rolagem para formulários longos e mantém o X acessível no cabeçalho. Os botões **Novo secret** e **Importar PEM** ficam separados acima da busca; as transições respeitam a preferência de movimento reduzido do sistema.
+
+### Escolher a conexão do cofre
+
+- **HTTPS direto** é o padrão. A extensão funciona sem instalar o agente quando a organização permite essa opção.
+- **Agente pessoal opcional** usa o túnel do agente para as operações do cofre. Instale uma versão compatível e conecte o agente pessoal à mesma organização e conta, com certificado válido. No usuário do sistema que abre o navegador, execute `nodeaccess-agent --install-vault-extension <ID_DA_EXTENSÃO>` com o ID oficial fornecido pelo administrador. Use o caminho do executável instalado.
+- Abra a extensão, escolha **Usar agente** e conceda a permissão de comunicação com aplicativos nativos. Se solicitado, reinicie o navegador e escolha **Usar agente** novamente. **Agente detectado** ainda indica HTTPS direto. Aguarde **Canal verificado pelo agente pessoal** e conecte o cofre novamente. O túnel também usa a internet. O portal de autorização e a consulta da chave pública na ativação ou reconexão usam HTTPS direto.
+- Se o agente desconectar, as operações ficam pausadas. Restabeleça a conexão e use **Reconectar**. Confira se uma gravação foi concluída antes de repeti-la. No modo opcional, **Voltar ao HTTPS direto** exige uma nova conexão ao cofre.
+- **Agente pessoal obrigatório** impede o uso direto pela extensão. Em **Configurações → Cofre (VaultNAccess)** ou **Permissões do cofre (gestores)**, um gestor seleciona **Propor exigir agente pessoal** e outro aprova. Teste o agente antes de exigir seu uso. Para reverter, use **Propor permitir HTTPS direto** e obtenha a aprovação de outro gestor. Reconecte o agente para atualizar a política. Se estiver desconectado, abra **Reconectar**, escolha iniciar uma nova autorização por HTTPS e conecte-se ao cofre. O servidor recusa essa autorização se a exigência continuar ativa.
 
 ### Criar e editar itens pessoais na extensão
 

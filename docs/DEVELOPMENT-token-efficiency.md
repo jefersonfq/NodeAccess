@@ -62,3 +62,60 @@ modificação, mas os contadores incluem todo o histórico de cada arquivo selec
 Esses totais não representam consumo restrito ao período e não sustentam comparação
 semanal ou economia após os ajustes. Esse uso exige recorte por timestamps dos eventos
 e diferenças dos contadores cumulativos; a correção continua pendente.
+
+
+## Retrospectiva de 2026-12-04 — execução SFTP
+
+Pedido: reduzir tempo/tokens nas próximas chamadas, preservando gates. Medição da thread principal por timestamps e diferença de contadores cumulativos, sem transcrições no contexto. Eventos de 14:31:00Z até o pedido às 15:14:07.416Z; snapshots delimitadores 14:27:19.817Z e 15:14:07.406Z, sem resets. Não é faturamento nem inclui subagentes/revisores automáticos.
+
+| Medida | Observado |
+| --- | --- |
+| Entrada acumulada | 8.458.843 tokens |
+| Entrada em cache / fora do cache | 8.219.776 (97,17%) / 239.067 |
+| Saída | 32.297; reasoning 12.309 é subconjunto, não somar novamente |
+| Ferramentas | 111 chamadas, incluindo 27 esperas |
+| Escalações identificadas no texto das chamadas | 55; não é contagem/custo de sessões do revisor |
+| Maior entrada de uma chamada registrada | 107.435 tokens, diferente da soma acumulada |
+| Gate local anterior 12add2a85 | 33min40,777s, PASS |
+| Job remoto 2af441bb | 23min29s; testes PASS, falha posterior REVIEW_SOURCE_CHANGED |
+
+Um import alterou hash/linhas de três revisões de IPs sintéticos (SQ-0437/0438/0439), mantendo o conteúdo. Essa dependência não foi conferida antes das suítes; não é falha ambiental. Tempo de job não é tempo de inferência; jobs paralelos não devem ser somados como duração total.
+
+Ações incorporadas em ai/quality-context.md e referenciadas no AGENTS.md: preflight das dependências de evidência; consolidar candidato antes do gate; monitor único por mudança de estado; menos consultas/mensagens redundantes; separar browser de alterações de redes Docker do mesmo host. Revisão independente continua delimitada ao patch/risco, sem duplicar monitoramento. Nenhuma troca de modelo, mudança de permissões/thresholds/exclusões ou reutilização de gate de outro SHA.
+
+Comparar nas próximas entregas de escopo equivalente: entrada/cache/saída por timestamp, chamadas/revisores, quantidade/motivo/duração dos gates, conclusão e regressões. Não prometer percentual de economia antes dessa comparação. O ai:usage atual continua inadequado para recorte exato por período por filtrar mtime; esta leitura pontual não alterou esse programa.
+
+Evidência privada: .tmp/NA-0221-execution-retrospective.json e .tmp/NA0221agent-validation/remote-monitor-2af441bb-final.json. Fontes oficiais: [ciclo do agente e cache](https://openai.com/index/unrolling-the-codex-agent-loop/) e [status/usage](https://learn.chatgpt.com/docs/developer-commands#inspect-the-session-with-status). Novas etapas incorporam contexto; cache reduz recomputação, mas a soma dos tokens não informa cobrança. Aqui foram usados contadores locais, sem acesso a faturamento.
+
+Aplicação imediata da melhoria: preflight existente via reconcile/dryRun com request sentinela reproduziu REVIEW_SOURCE_CHANGED antes de qualquer request na fonte antiga e passou no SHA99c0ba2a8 após renovação independente, com zero requests externos. Um único monitor temporário passou a acompanhar os dois gates; consulta remota a cada120s, logs por mudança de estado. Isso valida a antecipação da falha e o mecanismo de acompanhamento; economia de tokens/tempo ainda requer comparação, não foi estimada.
+
+Outra oportunidade confirmada por leitura: tools/coverage/run.mjs registra falha Vitest/Node e continua browser; tools/sonarqube/ci-run.test.mjs exige explicitamente que falha de cobertura ainda analise, mas nunca aprove. É um contrato de diagnóstico abrangente, não um retry inadvertido. Proposta futura: avaliar modo de feedback que interrompe cedo na falha, deixando o gate final integral e a prova fresca obrigatórios. Não implementado nem habilitado nesta auditoria; alterar esse contrato exige plano/revisão/testes próprios. Na investigação atual, usar o entrypoint focal antes de qualquer nova rodada completa.
+
+### Lacuna de diagnóstico confirmada no CI
+
+No candidato cd45ed044, gate local PASS em 29min12,930s e job remoto FAIL em 32min07s (etapa integral 28min01,257s). O único artefato remoto preservou NODE_TESTS_FAILED, mas nenhum arquivo/linha/asserção do teste; TLS/Python, Vitest e browser passaram. O log do job também não expôs a causa. Isso impede reprodução focal e torna uma repetição integral pouco informativa. O diagnóstico estruturado publicado em c96644f3f identificou a falha seguinte em soak-diagnostics.test.mjs:63. A reprodução isolada mostrou dependência em dist: sem o arquivo falha; adicionar somente o arquivo permite passar. A correção ad8a833d3 usa fixture privada, passou com/sem V8 e em revisão independente, e segue para gates. Testes de tooling precisam ser validados também sem artefatos de build preexistentes; executar no workspace já construído ocultava essa dependência. Ainda não há medição de economia. Esses tempos não devem ser somados: as execuções foram paralelas.
+
+### Preflight offline das revisões em candidato limpo
+
+Executado nesta frente com a API existente, sem chamadas externas. Substituir NA_WORKTREE pelo caminho absoluto do checkout candidato; o wrapper bin/dev volta ao diretório canônico, por isso root/cwd são explícitos. Usar Node do toolchain. A sentinela comprova somente manifesto, hashes, caminhos de evidência e checkout; não aprova análise, regras remotas ou gate. Árvore suja continua falhando por contrato.
+
+```sh
+runuser -u jeferson -- /home/jeferson/nodeaccess-workspace/bin/dev \
+  env NA_WORKTREE=/caminho/absoluto/do/worktree \
+  /home/jeferson/nodeaccess-workspace/toolchain/bin/node --input-type=module <<'JS'
+import { execFileSync } from 'node:child_process'
+const root = process.env.NA_WORKTREE
+const { reconcile } = await import(root + '/tools/sonarqube/reconcile.mjs')
+const revision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim()
+let calls = 0
+try {
+  await reconcile({ root, revision, dryRun: true, request: async () => {
+    calls++; throw new Error('REVIEW_OFFLINE_LOCAL_CHECKS_PASSED')
+  } })
+  throw new Error('PREFLIGHT_SENTINEL_NOT_REACHED')
+} catch (error) {
+  console.log(error.message)
+  if (error.message !== 'REVIEW_OFFLINE_LOCAL_CHECKS_PASSED' || calls !== 1) process.exitCode = 1
+}
+JS
+```

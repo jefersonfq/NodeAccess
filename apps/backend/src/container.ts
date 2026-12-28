@@ -389,7 +389,8 @@ const vaultSecurityService = new VaultService(vaultStore, vaultOrigin,
   vaultEntropy, Date.now, createVaultProviderStepUp({
     oidcFlow: () => oidcFlowService, links: externalIdentityRepository, google: googleService, users: userRepository, redirectUri: oidcCallbackUrl,
   }), vaultWebauthnVerifier)
-const vaultAdministrationService = new VaultAdministrationService(vaultSecurityService, vaultEntropy)
+const vaultAdministrationService = new VaultAdministrationService(vaultSecurityService, vaultEntropy,
+  env.VAULT_EXTENSION_ENABLED && env.VAULT_EXTENSION_IDS ? env.VAULT_AGENT_PORTAL_ORIGIN : undefined)
 const vaultWebauthnService = new VaultWebauthnService(vaultSecurityService, vaultEntropy, vaultWebauthnVerifier)
 const authService        = new AuthService(userRepository, totpService, redis, googleService, emailConfigService, emailService, localIdentityProvider, ldapIdentityProvider, tenantAuthPolicyService, appEventBus, loginSessionRegistry, radiusIdentityProvider, userDeviceService)
 const authRateLimitService = new AuthRateLimitService(redis, {
@@ -641,7 +642,8 @@ const snippetController      = new SnippetController(snippetService)
 const snippetGroupController = new SnippetGroupController(snippetGroupService)
 const tunnelController       = new TunnelController(tunnelService)
 const agentController        = new AgentController(agentService)
-const agentGateway           = new AgentGateway(agentService)
+const agentGateway           = new AgentGateway(agentService, agentRegistry, undefined, undefined,
+  env.VAULT_AGENT_PORTAL_ORIGIN && env.VAULT_EXTENSION_ENABLED ? { origin: env.VAULT_AGENT_PORTAL_ORIGIN, secret: env.JWT_SECRET } : undefined)
 const portForwardingService    = new PortForwardingService(prisma, licenseEntitlementService, webhookService, sshRepository)
 const portForwardingController = new PortForwardingController(portForwardingService)
 const webAccessService         = new WebAccessService(portForwardingService, tunnelService, logRepository, sshTunnelEventService)

@@ -21,67 +21,14 @@ body {
   margin: 0;
   background-color: var(--na-bg);
   color: var(--na-text);
-  font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
+  font-family: var(--na-font);
   -webkit-font-smoothing: antialiased;
 }
 
-body,
-body[data-theme='dark'] {
-  --na-bg: #101014;
-  --na-surface: #16161a;
-  --na-surface-raised: #1e1e22;
-  --na-surface-soft: #111113;
-  --na-surface-code: #0d0d0f;
-  --na-border: #222228;
-  --na-border-strong: #2e2e3a;
-  --na-text: #ffffffd1;
-  --na-text-strong: #ffffff;
-  --na-text-muted: #9ca3af;
-  --na-text-subtle: #6b7280;
-  --na-sidebar-bg: #16161a;
-  --na-sidebar-hover: rgba(255, 255, 255, 0.05);
-  --na-sidebar-search-bg: #1e1e24;
-  --na-shortcut-bg: #15151a;
-  --na-primary-soft: rgba(99, 102, 241, 0.12);
-  --na-success-text: #6ee7b7;
-  --na-warning-text: #fcd34d;
-  --na-danger-text: #fca5a5;
-  --na-info-text: #67e8f9;
-  --na-step-inactive-bg: #1f2937;
-  --na-step-inactive-text: #9ca3af;
-}
-
-body[data-theme='light'] {
-  --na-bg: #f5f7fb;
-  --na-surface: #ffffff;
-  --na-surface-raised: #ffffff;
-  --na-surface-soft: #f8fafc;
-  --na-surface-code: #f1f5f9;
-  --na-border: #dbe3ef;
-  --na-border-strong: #c7d2e2;
-  --na-text: #1f2937;
-  --na-text-strong: #0f172a;
-  --na-text-muted: #64748b;
-  --na-text-subtle: #94a3b8;
-  --na-sidebar-bg: #ffffff;
-  --na-sidebar-hover: rgba(37, 99, 235, 0.06);
-  --na-sidebar-search-bg: #f8fafc;
-  --na-shortcut-bg: #eef2f7;
-  --na-primary-soft: rgba(37, 99, 235, 0.11);
-  --na-success-text: #047857;
-  --na-warning-text: #92400e;
-  --na-danger-text: #b91c1c;
-  --na-info-text: #0369a1;
-  --na-step-inactive-bg: #eef2f7;
-  --na-step-inactive-text: #475569;
-}
-
-body[data-theme='dark'] {
-  --na-surface-code: #0d0d0f;
-}
+/* Colors, radius, spacing and motion live in src/theme/design-tokens.ts (guide: docs/design/padrao-visual.md). */
 
 .na-card {
-  background: var(--na-surface-raised) !important;
+  background: var(--na-surface) !important;
   border-color: var(--na-border) !important;
 }
 
@@ -102,7 +49,7 @@ body[data-theme='dark'] {
 .na-item-hover:hover,
 .na-item-hover:focus-visible {
   background: var(--na-sidebar-hover) !important;
-  border-color: rgba(59, 130, 246, 0.45) !important;
+  border-color: color-mix(in srgb, var(--na-accent) 45%, transparent) !important;
 }
 
 .na-code {
@@ -127,7 +74,7 @@ body[data-theme='dark'] {
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #44445a;
+  background: var(--na-text-subtle);
 }
 
 /* ── Page transitions (Vue Router) ────────────────────────────────────────── */
@@ -159,7 +106,7 @@ body[data-theme='dark'] {
 }
 
 .page-header h1 {
-  font-size: 22px;
+  font-size: var(--na-title-size);
   font-weight: 600;
   color: var(--na-text-strong);
   line-height: 1.25;
@@ -174,11 +121,6 @@ body[data-theme='dark'] {
 }
 
 /* Menu sidebar — item ativo com pill arredondado */
-.n-menu .n-menu-item-content--selected {
-  background: var(--na-primary-soft) !important;
-  border-radius: 8px;
-}
-
 .n-menu .n-menu-item-content--selected::before {
   background: var(--na-primary-soft) !important;
   border-radius: 8px !important;
@@ -200,11 +142,7 @@ body[data-theme='dark'] {
 
 /* Data table — linhas com hover suave */
 .n-data-table .n-data-table-tr:hover .n-data-table-td {
-  background: rgba(255, 255, 255, 0.025) !important;
-}
-
-body[data-theme='light'] .n-data-table .n-data-table-tr:hover .n-data-table-td {
-  background: rgba(37, 99, 235, 0.045) !important;
+  background: color-mix(in srgb, var(--na-accent) 6%, var(--na-surface)) !important;
 }
 
 /* Inputs e selects — borda um pouco mais visível */
@@ -279,40 +217,40 @@ body[data-theme='light'] .text-cyan-300\/80 {
   color: var(--na-info-text) !important;
 }
 
-body[data-theme='light'] .border-gray-800,
-body[data-theme='light'] .border-gray-700,
-body[data-theme='light'] .border-zinc-800,
-body[data-theme='light'] .border-white\/10 {
+.border-gray-800,
+.border-gray-700,
+.border-zinc-800,
+.border-white\/10 {
   border-color: var(--na-border) !important;
 }
 
-body[data-theme='light'] .bg-\[\#0d0d0f\],
-body[data-theme='light'] .bg-\[\#0b0b0d\],
-body[data-theme='light'] .bg-\[\#111113\],
-body[data-theme='light'] .bg-\[\#141c2a\],
-body[data-theme='light'] .bg-\[\#15151a\],
-body[data-theme='light'] .bg-\[\#17171b\],
-body[data-theme='light'] .bg-\[\#17171c\],
-body[data-theme='light'] .bg-\[\#18181c\],
-body[data-theme='light'] .bg-\[\#1e1e22\],
-body[data-theme='light'] .bg-\[\#1e1e24\],
-body[data-theme='light'] .bg-\[\#222228\] {
+.bg-\[\#0d0d0f\],
+.bg-\[\#0b0b0d\],
+.bg-\[\#111113\],
+.bg-\[\#141c2a\],
+.bg-\[\#15151a\],
+.bg-\[\#17171b\],
+.bg-\[\#17171c\],
+.bg-\[\#18181c\],
+.bg-\[\#1e1e22\],
+.bg-\[\#1e1e24\],
+.bg-\[\#222228\] {
   background-color: var(--na-surface) !important;
 }
 
-body[data-theme='light'] .bg-gray-800,
-body[data-theme='light'] .bg-zinc-800 {
+.bg-gray-800,
+.bg-zinc-800 {
   background-color: var(--na-surface-soft) !important;
 }
 
-body[data-theme='light'] .bg-zinc-950\/40,
-body[data-theme='light'] .bg-black\/20 {
+.bg-zinc-950\/40,
+.bg-black\/20 {
   background-color: var(--na-surface-soft) !important;
 }
 
-body[data-theme='light'] .hover\:bg-\[\#1a1a1f\]:hover,
-body[data-theme='light'] .hover\:bg-\[\#17171c\]:hover,
-body[data-theme='light'] .hover\:bg-\[\#111113\]:hover {
+.hover\:bg-\[\#1a1a1f\]:hover,
+.hover\:bg-\[\#17171c\]:hover,
+.hover\:bg-\[\#111113\]:hover {
   background-color: #eef5ff !important;
 }
 
@@ -341,7 +279,7 @@ body[data-theme='light'] [style*="border:1px solid #222228"] {
 }
 
 body[data-theme='light'] .bg-white\/5 {
-  background-color: rgba(37, 99, 235, 0.06) !important;
+  background-color: var(--na-accent-soft) !important;
 }
 
 /* Naive UI uses intentionally subtle placeholder colors. On the light theme
@@ -354,6 +292,7 @@ body[data-theme='light'] textarea::placeholder {
   opacity: 1 !important;
 }
 
+.na-danger-text { color: var(--na-danger-text); }
 .na-status-success { color: var(--na-success-text) !important; }
 .na-status-warning { color: var(--na-warning-text) !important; }
 .na-status-danger { color: var(--na-danger-text) !important; }
@@ -374,19 +313,19 @@ body[data-theme='light'] textarea::placeholder {
 .na-selection-active {
   color: var(--na-text-strong) !important;
   background: var(--na-primary-soft) !important;
-  border-color: color-mix(in srgb, #2563eb 42%, var(--na-border)) !important;
-  box-shadow: inset 3px 0 0 #2563eb;
+  border-color: color-mix(in srgb, var(--na-accent) 42%, var(--na-border)) !important;
+  box-shadow: inset 3px 0 0 var(--na-accent);
 }
 
 .na-selection-active:hover,
 .na-selection-active:focus-visible {
-  background: color-mix(in srgb, #2563eb 16%, var(--na-surface)) !important;
+  background: color-mix(in srgb, var(--na-accent) 16%, var(--na-surface)) !important;
 }
 
 .na-session-panel {
   color: var(--na-text);
-  background: color-mix(in srgb, #2563eb 6%, var(--na-surface));
-  border-color: color-mix(in srgb, #2563eb 24%, var(--na-border));
+  background: color-mix(in srgb, var(--na-accent) 6%, var(--na-surface));
+  border-color: color-mix(in srgb, var(--na-accent) 24%, var(--na-border));
 }
 
 /* Labels supplied through NTree render functions live outside the component's
@@ -458,4 +397,24 @@ body[data-theme='light'] textarea::placeholder {
 
 @media (max-width: 640px) {
   .n-card.n-modal.license-editor { max-height: 96vh; }
+}
+
+/* Moldura de toda tela: mesma margem, mesma largura máxima. O título não muda de lugar entre telas. */
+.na-page { box-sizing: border-box; width: 100%; max-width: calc(var(--na-page-max) + 2 * var(--na-space-page)); padding: var(--na-space-page); }
+@media (max-width: 640px) { .na-page { padding: 16px; } }
+
+/* Tons de cinza fixos do Tailwind no tema escuro: mesma leitura dos nomes do padrão. */
+body[data-theme='dark'] .text-gray-400,
+body[data-theme='dark'] .text-zinc-400 { color: var(--na-text-muted); }
+
+body[data-theme='dark'] .text-gray-500,
+body[data-theme='dark'] .text-zinc-500 { color: var(--na-text-subtle); }
+
+/* Quem pede menos movimento no sistema recebe a tela sem animações. */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
 }

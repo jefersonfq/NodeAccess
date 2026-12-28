@@ -58,7 +58,7 @@ const settingsMode = computed(() => props.settings === true)
 /** Tenant settings blocks: the /admin/settings section, or the vault page for managers who are not administrators. */
 const tenantBlocks = computed(() => settingsMode.value || (!compact.value && !auth.isAdmin))
 const settingsLink = computed(() => !compact.value && !settingsMode.value && auth.isAdmin)
-const TENANT_KINDS = new Set(['policy', 'confirmation', 'proposalWindow'])
+const TENANT_KINDS = new Set(['agentRequired', 'policy', 'confirmation', 'proposalWindow'])
 /** Element ids per instance: the page section and a window (item, user, review) can be on screen together. */
 const idp = props.item ? `-item-${props.item.id}` : props.userId !== undefined ? `-user-${props.userId}` : props.review ? '-review' : ''
 const users = computed(() => overview.value?.users.filter(u => !focused.value || u.id === props.userId) ?? [])
@@ -175,6 +175,7 @@ function userName(proposal: Proposal, id: number): string {
 }
 function describe(proposal: Proposal): string {
   const change = proposal.change
+  if (change.kind === 'agentRequired') return t(change.enabled ? 'vaultAdministration.requireAgent' : 'vaultAdministration.allowDirect')
   if (change.kind === 'confirmation') return t('vaultAdministration.proposalConfirmation', { minutes: change.seconds / 60 })
   if (change.kind === 'proposalWindow') return t('vaultAdministration.proposalWindow', { time: duration(change.seconds) })
   if (change.kind === 'manager') return t(change.enabled ? 'vaultAdministration.proposalManagerAdd' : 'vaultAdministration.proposalManagerRemove', { user: userName(proposal, change.userId) })
@@ -190,7 +191,7 @@ function describe(proposal: Proposal): string {
 /** Every proposal is approved here with its content on screen (NA-0196: tenant policy and items included). */
 function approvable(change: VaultAdministrationChange, mine: boolean): boolean {
   if (mine) return false
-  if (change.kind === 'confirmation' || change.kind === 'proposalWindow' || change.kind === 'policy' || change.kind === 'item') return true
+  if (change.kind === 'agentRequired' || change.kind === 'confirmation' || change.kind === 'proposalWindow' || change.kind === 'policy' || change.kind === 'item') return true
   return (change.kind === 'grant' || change.kind === 'manager') && change.userId !== me.value
 }
 /** NA-0196: an identical proposal already waiting replaces the button (no duplicate proposals for the approver to untangle). */
@@ -681,6 +682,25 @@ defineExpose({ detect })
         class="mt-4"
         data-testid="vault-administration-confirmation"
       >
+        <section
+          v-if="overview?.policy.agentAvailable || overview?.policy.agentRequired"
+          class="mb-4"
+          data-testid="vault-agent-policy"
+        >
+          <h3 class="mb-1 text-sm font-semibold">
+            {{ t('vaultAdministration.agentTitle') }}
+          </h3>
+          <p class="mb-2 text-sm text-gray-400">
+            {{ t(overview.policy.agentRequired ? 'vaultAdministration.agentRequired' : 'vaultAdministration.agentOptional') }}
+          </p>
+          <NButton
+            size="small"
+            :disabled="busy || !canPropose()"
+            @click="submit({ kind: 'agentRequired', enabled: !overview.policy.agentRequired })"
+          >
+            {{ t(overview.policy.agentRequired ? 'vaultAdministration.allowDirect' : 'vaultAdministration.requireAgent') }}
+          </NButton>
+        </section>
         <h3 class="mb-1 text-sm font-semibold">
           {{ t('vaultAdministration.confirmationTitle') }}
         </h3>

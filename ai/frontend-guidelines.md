@@ -88,6 +88,8 @@ Sempre que tocar interface, validar mentalmente ou tecnicamente:
 
 ## Regras de UX e design
 
+Padrão visual obrigatório: `docs/design/padrao-visual.md`. Valores só em `apps/frontend/src/theme/design-tokens.ts`; peças prontas em `components/ui/`; conferir com `npm run test:design`.
+
 - Priorizar clareza antes de sofisticação visual
 - Evitar poluição visual
 - Destacar ações principais e reduzir peso de ações secundárias

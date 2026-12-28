@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NodeAccess • Guia de versões e worktrees</title>
+<style>
+:root{--ink:#102b39;--muted:#466174;--green:#086750;--line:#cfdfdf;--paper:#f5f8f7;--navy:#102e3d}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);font:16px/1.55 system-ui,sans-serif;color:var(--ink)}
+main,nav,footer{width:min(1120px,92%);margin:auto}nav,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}nav{padding:20px 0}nav strong{font-size:21px;letter-spacing:-.7px}nav strong span{color:var(--green)}
+button,select{font:inherit;color:inherit;padding:9px 15px;border:1px solid #99b4b6;border-radius:9px;cursor:pointer;background:white}button:hover{background:#e1f6ed}button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #e18a15;outline-offset:3px}
+a{color:var(--green);font-weight:650;text-underline-offset:4px}nav a{font-size:14px;text-decoration:none}nav a:hover{text-decoration:underline}
+header{background:var(--navy);color:white;border-radius:22px;padding:clamp(24px,4vw,50px);display:grid;grid-template-columns:1.1fr 1fr;align-items:center;gap:30px}
+.tag{font-size:12px;font-weight:750;letter-spacing:.13em;text-transform:uppercase;color:var(--green)}header .tag{color:#78e8bf}h1{font-size:clamp(32px,4.4vw,54px);line-height:1.05;letter-spacing:-.045em;margin:15px 0 20px}header p{margin:0;color:#d2e8ee}svg{width:100%;height:auto;display:block}
+section{margin-top:38px}h2{font-size:clamp(23px,3vw,30px);line-height:1.18;letter-spacing:-.035em;margin:6px 0 18px}h3{font-size:18px;margin:0 0 8px}p{margin:6px 0 12px}p:last-child{margin-bottom:0}
+.panel,article{background:white;border:1px solid var(--line);border-radius:16px;padding:22px}.panel{padding:clamp(16px,3vw,30px)}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+article p,small,.sub{color:var(--muted)}article b{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;background:#d8f3e9;color:var(--green);margin-bottom:16px}code,pre{font:14px/1.55 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+pre{border-radius:12px;background:#102b39;color:#e9fff9;padding:18px;white-space:pre-wrap;margin:14px 0}
+.note{padding:14px 18px;background:#fff4d8;border-radius:9px;border-left:4px solid #cc8d23;color:#67420d;font-size:15px;margin-top:16px}
+#copy{background:var(--green);color:#fff;border-color:transparent}#copy:hover{background:#084c40}
+table{width:100%;border-collapse:collapse;text-align:left}th,td{padding:14px 10px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}th{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--green)}tr:last-child td{border:none}
+label.check{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer}input{width:20px;height:20px;accent-color:var(--green);flex-shrink:0}progress{width:100%;height:12px;accent-color:var(--green)}footer{padding:25px 0 40px;font-size:14px;color:var(--muted)}select{max-width:100%}.controls{display:flex;align-items:end;gap:12px;flex-wrap:wrap}.controls label{display:grid;gap:5px;font-weight:650}.controls select{font-weight:450}.controls label:first-child{flex:1 1 290px}
+@media(max-width:800px){header,.grid{grid-template-columns:1fr}svg{max-width:440px;margin:auto}nav .links{display:none}.panel{padding:16px}td,th{padding:10px 4px}table{font-size:14px;table-layout:fixed}td code{font-size:12px}article b{float:left;margin:0 12px 8px 0}article p{clear:both}}
+@media print{body{background:white;font-size:10pt}main,nav,footer{width:100%}button,nav a,.controls,progress{display:none}header{background:white;color:#102b39;border:1px solid;padding:14px;display:block}header p,header .tag{color:inherit}svg{display:none}h1{font-size:23pt}h2{font-size:16pt}section{margin-top:20px}.grid{grid-template-columns:repeat(2,1fr)}article,.panel,tr{break-inside:avoid}article,.panel{padding:10px}pre{color:inherit;background:white;border:1px solid}code,pre{font-size:9pt}#fluxo{break-before:page}}
+@media print{
+@page{size:A4;margin:12mm}
+body{zoom:.86;font-size:10pt;line-height:1.33}table{table-layout:auto;font-size:inherit}td code,.note{font-size:inherit}header h1{margin:4px 0}.tag{font-size:10px}
+nav{padding:0 0 10px}header{padding:10px}section{margin-top:14px}h2{font-size:15pt;margin:4px 0 8px}h3{font-size:11pt;margin:4px 0}
+.grid{gap:8px;grid-template-columns:repeat(2,1fr)}article b{float:left;width:20px;height:20px;margin:0 6px 0 0}
+article p{clear:both}.panel{break-inside:auto}.note{padding:8px;margin-top:10px}p{margin:4px 0 7px}pre{margin:8px 0;padding:7px}
+#fluxo{break-before:auto}#pastas{break-before:page}th,td{padding:6px}label.check{padding:5px 0}footer{font-size:9pt;padding:10px 0}footer a,#feedback{display:none}
+}
+</style>
+</head>
+<body>
+<nav aria-label="Seções"><strong>Node<span>Access</span></strong><div class="row links"><a href="#abrir">Executar</a><a href="#fluxo">Fluxo</a><a href="#pastas">Pastas</a><a href="#encerrar">Limpeza</a></div><button type="button" onclick="window.print()">Imprimir / PDF</button></nav>
+<main>
+<header><div><div class="tag">Guia operacional · Ubuntu / WSL</div><h1>Da worktree à versão consolidada</h1><p>Desenvolva cada NA em uma pasta própria. Teste a combinação em um candidato de versão. Atualize o <code>current</code> após a aprovação e o merge.</p></div>
+<svg viewBox="0 0 450 216" role="img" aria-label="Duas frentes saem da master e se juntam no candidato. Depois da revisão e do merge, o current é atualizado.">
+<g fill="none" stroke="#68dcba" stroke-width="3"><path d="M30 107H50 Q70 107 70 87V53 Q70 33 90 33H157 Q177 33 177 53V87Q177 107 197 107H420"/><path d="M50 107Q70 107 70 127V161Q70 181 90 181H157Q177 181 177 161V127Q177 107 197 107"/></g>
+<g fill="#102e3d" stroke="#71e2bc" stroke-width="4"><circle cx="30" cy="107" r="8"/><circle cx="121" cy="33" r="8"/><circle cx="121" cy="181" r="8"/><circle cx="218" cy="107" r="8"/><circle cx="320" cy="107" r="8"/><circle fill="#71e2bc" cx="416" cy="107" r="10"/></g>
+<g fill="white" font-family="system-ui,sans-serif" font-size="15" font-weight="600" text-anchor="middle"><text x="30" y="85">master</text><text x="121" y="16">NA A</text><text x="121" y="210">NA B</text><text x="226" y="139">Candidato</text><text x="320" y="84">Merge</text><text x="416" y="140">current</text></g>
+</svg></header>
+<section id="abrir"><div class="tag">01 · Uso diário</div><h2>Qual versão você quer executar?</h2>
+<div class="panel">
+<p><strong>Referência de 28/12/2026</strong> · A 2.4.0 permanece na NA-0237 até a homologação. O <code>current</code> mantém o trabalho anterior e pode ter alterações locais. Confira a branch antes de usar qualquer uma das duas pastas.</p>
+<p class="sub">Escolha a pasta e copie os comandos para o Ubuntu. A opção inicial apenas confere o caminho, a branch e as alterações locais. A página funciona offline. Os comandos só rodam quando você os executa no terminal.</p>
+<div class="controls"><label>Pasta<select id="dest"><option value="current">NodeAccess-current</option><option value="NA-0237">NA-0237 · candidato 2.4.0</option><option value="NA-0232">NA-0232 · cartões de Hosts</option><option value="NA-0234">NA-0234 · padrão visual</option><option value="NA-0235">NA-0235 · agente Windows</option><option value="NA-0236">NA-0236 · cofre pelo agente</option><option value="custom">Outra worktree</option></select></label>
+<label id="other" style="display:none">Nome da pasta<input id="name" type="text" placeholder="NA-0000" style="width:190px;height:45px;padding:8px;border:1px solid #99b4b6;border-radius:8px;font:inherit"></label>
+<label>Ação<select id="action"><option value="inspect">Conferir versão</option><option value="dev">Iniciar desenvolvimento</option></select></label><button id="copy" type="button">Copiar comandos</button></div>
+<pre id="cmd">git -C /home/jeferson/projects/NodeAccess worktree list</pre><small id="feedback" role="status"></small>
+<p>Para descobrir as pastas registradas, use <code>git -C /home/jeferson/projects/NodeAccess worktree list</code>. Abra a pasta física da NA no VS Code ou Codex para editar essa frente.</p>
+<div class="note"><strong>Antes de iniciar</strong>, confira os serviços, as portas 3000, 3001 e 5173, o banco e o Redis. As worktrees isolam o código e podem usar os mesmos serviços. O atalho <code>bin/dev</code> abre o <code>current</code>. O comando <code>npm run dev</code> executa uma limpeza de processos de desenvolvimento. Evite duas instâncias com as mesmas portas.</div>
+</div></section>
+<section id="fluxo"><div class="tag">02 · Procedimento padrão</div><h2>Uma pasta por frente, uma versão por vez</h2>
+<div class="grid">
+<article><b>1</b><h3>Abrir a frente</h3><p>Registre o ID, o plano e a base aprovada. Confira a master remota. Crie uma branch própria em uma pasta diretamente abaixo de <code>NodeAccess-worktrees</code>.</p></article>
+<article><b>2</b><h3>Desenvolver e testar</h3><p>Trabalhe na pasta da NA. Registre decisões e testes em <code>implementation.md</code>. Guarde o código visível ao Git, inclusive os arquivos novos.</p></article>
+<article><b>3</b><h3>Consolidar o candidato</h3><p>Reúna apenas as mudanças escolhidas para a versão. Compare as diferenças, resolva conflitos e confira se os ajustes locais foram preservados. Registre as frentes de origem.</p></article>
+<article><b>4</b><h3>Validar e homologar</h3><p>Execute os testes aplicáveis, lint, tipos, CI e Sonar no candidato final. Confira o manual quando necessário. Registre o SHA, os resultados, a revisão e a homologação.</p></article>
+<article><b>5</b><h3>Integrar e atualizar</h3><p>Depois do merge autorizado, confira a master remota. Preserve qualquer trabalho local antes de atualizar o <code>current</code>. Verifique a versão executada. A publicação na VPS exige autorização própria.</p></article>
+<article><b>6</b><h3>Encerrar e liberar espaço</h3><p>Valide o backup e a restauração. Revise dependências, arquivos ignorados e alterações locais. Retire somente as árvores encerradas e confira novamente o Git.</p></article>
+</div></section><section id="pastas"><div class="tag">03 · Organização</div><h2>Onde guardar cada coisa</h2>
+<div class="panel"><p>Pastas em <code>/home/jeferson/projects/</code></p><table><thead><tr><th style="width:36%">Pasta</th><th>Finalidade e proteção</th></tr></thead><tbody>
+<tr><td><code>NodeAccess</code></td><td>Repositório principal com o histórico Git compartilhado. Evite mover ou apagar os metadados de <code>.git/worktrees</code>.</td></tr>
+<tr><td><code>NodeAccess-current</code></td><td>Destino da versão consolidada. Sempre confirme o HEAD e o estado local antes de executar ou atualizar. Um merge remoto não atualiza esta pasta automaticamente.</td></tr>
+<tr><td><code>NodeAccess-worktrees/NA-…</code></td><td>Implementação da frente ou da versão. O backup descobre as árvores Git registradas diretamente nesta pasta.</td></tr>
+<tr><td><code>NodeAccess-releases/</code></td><td>Pacotes oficiais, checksums e assinaturas. Copie cada versão aprovada para <code>releases/</code> no destino e confira o SHA-256 e a sincronização.</td></tr>
+<tr><td><code>NodeAccess-temp/</code> e <code>.tmp/</code></td><td>Temporários, testes e arquivos locais de transição. Fora do backup regular de desenvolvimento. Mantenha fontes únicas fora dessas pastas. A NA-0230 arquivada ainda fornece dependências à NA-0232 e à NA-0234.</td></tr>
+</tbody></table>
+<h3 style="margin-top:20px">O que já é automático</h3>
+<p>Com o WSL ativo, o timer horário prepara o backup de desenvolvimento. O serviço publica incrementais quando detecta mudanças e um novo completo quando necessário. Os filtros podem bloquear a publicação se um caminho visível ao Git ficar de fora. A sincronização depende do OneDrive no Windows.</p>
+<p>A criação e a retirada de worktrees, a resolução de conflitos, o merge, a atualização do <code>current</code>, a homologação e a publicação exigem ações explícitas.</p>
+<pre>systemctl list-timers nodeaccess-workspace-backup.timer --no-pager
+python3 /home/jeferson/nodeaccess-workspace/bin/backup.py status</pre>
+<p>Para recuperar o código, siga o <code>LEIA-ME.txt</code> do kit no OneDrive. Restaure em uma pasta nova, confira arquivos e Git e reinstale dependências. Os bancos, volumes, segredos e arquivos ignorados precisam de proteção específica.</p></div></section>
+<section id="encerrar"><div class="tag">04 · Controle de encerramento</div><h2>Posso remover esta worktree?</h2>
+<div class="panel"><div class="row"><strong id="result" aria-live="polite">0 de 6 conferências</strong><button id="reset" type="button">Reiniciar lista</button></div><progress aria-label="Progresso das conferências" max="6" value="0"></progress>
+<label class="check"><input type="checkbox">A entrega foi incorporada à master ou teve outro destino aprovado. Em squash, conferi o conteúdo e os testes.</label>
+<label class="check"><input type="checkbox">Revisei o HEAD, o índice, os arquivos modificados, novos e ignorados. Preservei versões únicas, inclusive scripts e evidências.</label>
+<label class="check"><input type="checkbox">Nenhum processo, contêiner, link ou outra worktree depende dos arquivos desta pasta.</label>
+<label class="check"><input type="checkbox">O backup correto foi restaurado e conferido. A cópia sincronizada e a alternativa de reversão estão disponíveis.</label>
+<label class="check"><input type="checkbox">A publicação, a homologação e os registros exigidos para esta frente estão resolvidos.</label>
+<label class="check"><input type="checkbox">Confirmei o caminho exato, a autorização para retirada e a preservação das branches.</label>
+<div class="note">A lista é uma conferência manual e reinicia ao recarregar. Para uma árvore ainda registrada, use <code>git worktree remove</code> a partir de outra pasta, sem <code>--force</code>. Se o Git recusar, investigue. Uma pasta já arquivada exige revisão própria antes da exclusão física.</div>
+</div></section>
+</main><footer><span>NodeAccess · NA-0238 · 28/12/2026</span><a href="#abrir">Voltar aos comandos ↑</a></footer>
+<script>
+const by=id=>document.getElementById(id);
+const select=by('dest'),action=by('action'),nameField=by('name'),copy=by('copy'),msg=by('feedback');
+function render(){
+ const custom=select.value==='custom';by('other').style.display=custom?'grid':'none';
+ const value=custom?nameField.value.trim():select.value;
+ const ok=!custom||/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(value);
+ copy.disabled=!ok; msg.textContent='';
+ if(!ok){by('cmd').textContent='Informe somente o nome da pasta, sem espaços ou barras.';return}
+ const dir='/home/jeferson/projects/'+(!custom&&value==='current'?'NodeAccess-current':'NodeAccess-worktrees/'+value);
+ const commands=['cd -- '+dir,'git rev-parse --show-toplevel','git status --short --branch','git log -1 --oneline'];
+ if(action.value==='dev')commands.push('PATH="/home/jeferson/nodeaccess-workspace/toolchain/bin:$PATH" npm run dev');
+ by('cmd').textContent=commands.join(' &&\n');
+ msg.textContent=action.value==='dev'?'Use somente depois de conferir a versão. O último comando inicia os serviços.':'A consulta não inicia serviços.';
+}
+for(const el of [select,action,nameField])el.addEventListener('input',render);
+copy.onclick=async()=>{try{await navigator.clipboard.writeText(by('cmd').textContent);msg.textContent='Comandos copiados.'}catch{const r=document.createRange();r.selectNodeContents(by('cmd'));const s=getSelection();s.removeAllRanges();s.addRange(r);msg.textContent='Texto selecionado. Use Ctrl+C ou o menu Copiar.'}};
+const boxes=[...document.querySelectorAll('.check input')];
+function progress(){const n=boxes.filter(x=>x.checked).length;document.querySelector('progress').value=n;by('result').textContent=n+' de 6 conferências'+(n===6?' · revisão manual concluída':'')}
+boxes.forEach(x=>x.onchange=progress);by('reset').onclick=()=>{boxes.forEach(x=>x.checked=false);progress()};render();progress();
+</script></body></html>

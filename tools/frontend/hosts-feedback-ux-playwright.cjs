@@ -61,7 +61,7 @@ async function main() {
    await modal.waitFor({ state: 'hidden' }); assert.deepEqual(tags[0], { id: 51, name: 'Homologação revisada', color: '#ff0000' })
   })
   await check('tag and search persist through navigation; explicit URL wins', async () => {
-   await tag().click(); await search().fill('servidor procurado'); await page.getByRole('button', { name: 'Buscar', exact: true }).click()
+   await tag().click(); await page.locator('.hosts-toolbar').waitFor(); await search().fill('servidor procurado'); await search().press('Enter')
    await page.goto(`${base}/agents`); await page.goto(`${base}/hosts`); await tag().waitFor()
    assert.match(await tag().getAttribute('class'), /active/); assert.equal(await search().inputValue(), 'servidor procurado')
    await page.goto(`${base}/hosts?view=all&search=outro`); await search().waitFor(); assert.equal(await search().inputValue(), 'outro')
@@ -72,7 +72,7 @@ async function main() {
    await page.goto(`${base}/hosts`); await search().waitFor(); assert.equal(await search().inputValue(), ''); assert.match(await page.locator('[data-hosts-sidebar-key="all"]').getAttribute('class'), /active/)
    await page.evaluate(() => sessionStorage.setItem('na:hosts-navigation:7:41', '{invalid'))
    await page.reload(); await search().waitFor()
-   await search().fill('privado do usuário 41'); await page.getByRole('button', { name: 'Buscar', exact: true }).click()
+   await search().fill('privado do usuário 41'); await search().press('Enter')
    await page.evaluate(auth => localStorage.setItem('na_access_token', auth), token(42)); await page.reload(); await search().waitFor()
    assert.equal(await search().inputValue(), '')
   })
@@ -104,7 +104,7 @@ async function main() {
   })
   await check('failed refresh preserves last hosts and recovers locally', async () => {
    hostsFail = true
-   await search().fill('refresh-failure'); await page.getByRole('button', { name: 'Buscar', exact: true }).click()
+   await search().fill('refresh-failure'); await search().press('Enter')
    await page.locator('[data-hosts-load-error]').waitFor()
    await page.getByText('Não foi possível atualizar a lista. Exibindo os últimos dados carregados, que podem estar desatualizados.', { exact: true }).waitFor()
    await page.getByText('Proxy de laboratório', { exact: true }).first().waitFor()

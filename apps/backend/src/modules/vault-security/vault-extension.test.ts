@@ -1,3 +1,4 @@
+import { createVaultDispatcher } from './vault-agent.routes.js'
 import { describe, expect, it, vi } from 'vitest'
 import { createHash, randomBytes } from 'node:crypto'
 import { calculateJwkThumbprint, exportJWK, generateKeyPair, SignJWT, type CryptoKey, type JWK } from 'jose'
@@ -128,7 +129,7 @@ describe('NA-0183 DPoP verification', () => {
 /** In-memory model of the locked SQL records, scoped by identity like the real adapter. */
 const envelope = { validate: vi.fn(() => Promise.resolve('T'.repeat(43))), seal: vi.fn((_key: unknown, context: object) => Promise.resolve(`sealed:${JSON.stringify(context)}`)) }
 function harness(options: { entitled?: boolean; role?: 'ADMIN' | 'USER'; secondFactor?: boolean; write?: VaultTransaction['writePersonal']; sites?: VaultSites; fill?: boolean } = {}) {
-  const state = { entitled: options.entitled ?? true, policyVersion: 1, originAlive: true, methods: { local: true, ldap: true, oidc: true, google: true },
+  const state = { agentRequired: false, entitled: options.entitled ?? true, policyVersion: 1, originAlive: true, methods: { local: true, ldap: true, oidc: true, google: true },
     grants: { reveal: true, copy: false, 'shared-write': false, fill: false } as Record<'reveal' | 'copy' | 'shared-write' | 'fill', boolean>, policy: { reveal: true, copy: true }, eligible: true, confirmationSeconds: 60 }
   const tokens = new Map<string, { kind: ExtensionTokenKind; owner: string; jkt: string; value: ExtensionTokenValue }>()
   const devices = new Map<string, ExtensionDeviceRow>()
@@ -163,7 +164,7 @@ function harness(options: { entitled?: boolean; role?: 'ADMIN' | 'USER'; secondF
       tokens.delete(t); return Promise.resolve({ jkt: row.jkt, value: row.value as T })
     },
   })
-  const authority = (): VaultAuthority => ({ policy: { version: state.policyVersion, unlock: true, reveal: state.policy.reveal, copy: state.policy.copy, localReauth: true, origin: PORTAL, tenantQuota: 300, confirmationSeconds: state.confirmationSeconds },
+  const authority = (): VaultAuthority => ({ policy: { agentRequired: state.agentRequired, version: state.policyVersion, unlock: true, reveal: state.policy.reveal, copy: state.policy.copy, localReauth: true, origin: PORTAL, tenantQuota: 300, confirmationSeconds: state.confirmationSeconds },
     validUntil: Number.MAX_SAFE_INTEGER, role: options.role ?? 'USER', passwordHash: null, mfaSecret: 's', credentialVersion: 'c', email: 'u@example.test', methods: state.methods })
   const vaultRecords = new Map<string, object>()
   const siteAccess = vi.fn((_identity: VaultIdentity, _channel: 'portal' | 'extension') => Promise.resolve(options.sites!))
@@ -203,15 +204,16 @@ function harness(options: { entitled?: boolean; role?: 'ADMIN' | 'USER'; secondF
   const service = new VaultExtensionService(vault, store, locator, originVerifier, new DpopVerifier(nonces, replayGuard()), nonces,
     { token, digest: v => createHash('sha256').update(v).digest('hex') }, catalog, config,
     Date.now, options.secondFactor === false ? undefined : { verifySecondFactor: (otp: string) => otp === '123456' }, envelope)
-  return { state, tokens, devices, audits, service, nonces, vaultRecords, hostLookup, siteAccess, limits, config }
+  return { vault, state, tokens, devices, audits, service, nonces, vaultRecords, hostLookup, siteAccess, limits, config }
 }
+const agent = { userId: 7, tenantId: 3, agentId: 42 }
 async function connect(h: ReturnType<typeof harness>, key?: Awaited<ReturnType<typeof deviceKey>>, who = identity) {
   const device = key ?? await deviceKey()
   const verifier = randomBytes(48).toString('base64url')
   const challenge = createHash('sha256').update(verifier).digest('base64url')
   const { code } = await h.service.authorize(who, 'client', PORTAL, { extensionId: EXT, redirectUri: extensionRedirectUri(EXT), state: token(), codeChallenge: challenge, deviceJkt: device.jkt, sessionId: token() })
-  const exchange = async (override: Partial<{ code: string; codeVerifier: string; key: typeof device; origin: string; version: string }> = {}) => h.service.token({
-    requestOrigin: override.origin ?? `chrome-extension://${EXT}`, version: override.version ?? '0.1.0', url: TOKEN_URL,
+  const exchange = async (override: Partial<{ code: string; agent: typeof agent; codeVerifier: string; key: typeof device; origin: string; version: string }> = {}) => h.service.token({
+    ...(override.agent && { agent: override.agent }), requestOrigin: override.origin ?? `chrome-extension://${EXT}`, version: override.version ?? '0.1.0', url: TOKEN_URL,
     proof: await proof(override.key ?? device, { htm: 'POST', htu: TOKEN_URL, nonce: h.nonces.issue() }),
   }, { code: override.code ?? code, codeVerifier: override.codeVerifier ?? verifier, redirectUri: extensionRedirectUri(EXT), extensionId: EXT })
   return { device, code, verifier, exchange }
@@ -374,11 +376,58 @@ describe('NA-0183 extension service', () => {
   })
 })
 
-async function renew(h: ReturnType<typeof harness>, device: Awaited<ReturnType<typeof deviceKey>>, otp?: string, override: Partial<{ origin: string; version: string; extensionId: string }> = {}) {
-  return h.service.renew({ requestOrigin: override.origin ?? `chrome-extension://${EXT}`, version: override.version ?? '0.1.0', url: RENEW_URL,
+async function renew(h: ReturnType<typeof harness>, device: Awaited<ReturnType<typeof deviceKey>>, otp?: string, override: Partial<{ agent: typeof agent; origin: string; version: string; extensionId: string }> = {}) {
+  return h.service.renew({ ...(override.agent && { agent: override.agent }), requestOrigin: override.origin ?? `chrome-extension://${EXT}`, version: override.version ?? '0.1.0', url: RENEW_URL,
     proof: await proof(device, { htm: 'POST', htu: RENEW_URL, nonce: h.nonces.issue() }) }, { extensionId: override.extensionId ?? EXT, ...(otp ? { otp } : {}) })
 }
 const trustOf = (h: ReturnType<typeof harness>, jkt: string) => h.tokens.get(`trust:${jkt}`)?.value as ExtensionTrust | undefined
+describe('NA-0236 vault agent authorization', () => {
+  it('rejects direct access, cross-tenant agents and foreign users even with valid PKCE and DPoP', async () => {
+    for (const channel of [undefined, { ...agent, tenantId: 4 }, { ...agent, userId: 8 }]) {
+      const h = harness()
+      h.state.agentRequired = true
+      const c = await connect(h)
+      await expect(c.exchange(channel ? { agent: channel } : {})).rejects.toMatchObject({ code: channel ? 'EXTENSION_ROUTE_CHANGED' : 'EXTENSION_AGENT_REQUIRED' })
+      expect(trustOf(h, c.device.jkt)).toBeUndefined()
+    }
+  })
+  it('rechecks policy on existing direct tokens and trusted renewal', async () => {
+    const h = harness(), c = await connect(h)
+    const { accessToken } = await c.exchange()
+    h.state.agentRequired = true
+    await expect(call(h, c.device, accessToken)).rejects.toMatchObject({ code: 'EXTENSION_AGENT_REQUIRED' })
+    await expect(renew(h, c.device)).rejects.toMatchObject({ code: 'EXTENSION_AGENT_REQUIRED' })
+  })
+  it('binds optional access to the same personal agent, including after renewal', async () => {
+    const h = harness(), c = await connect(h)
+    const route = createVaultDispatcher(h.vault, h.service)
+    try {
+      const initial = await c.exchange({ agent })
+      await expect(call(h, c.device, initial.accessToken)).rejects.toMatchObject({ code: 'EXTENSION_ROUTE_CHANGED' })
+      const { accessToken } = await renew(h, c.device, undefined, { agent })
+      const list = async (id: number) => route.dispatch({ ...agent, agentId: id }, {
+        agentId: id, extensionId: EXT, origin: PORTAL, responseKey: token(), body: '', version: '0.1.0',
+        method: 'GET', path: '/items?q=mine', authorization: 'DPoP ' + accessToken,
+        proof: await proof(c.device, { htm: 'GET', htu: ITEMS_URL, nonce: h.nonces.issue(), ath: sha256b64(accessToken) }),
+      })
+      expect((await list(43)).status).toBe(401)
+      const reply = await list(42)
+      expect(reply.status).toBe(200)
+      expect(JSON.parse(reply.body)).toMatchObject({ items: [{ label: 'mine' }] })
+      await expect(call(h, c.device, accessToken)).rejects.toMatchObject({ code: 'EXTENSION_ROUTE_CHANGED' })
+      h.state.originAlive = false
+      expect((await list(42)).status).toBe(401)
+    } finally { await route.close() }
+  })
+  it('requires fresh consent for a route switch and retires old authorizations', async () => {
+    const h = harness(), c = await connect(h)
+    const { accessToken } = await c.exchange()
+    const next = await connect(h, c.device)
+    await next.exchange({ agent })
+    expect(h.tokens.has(accessToken)).toBe(false)
+    await expect(renew(h, c.device)).rejects.toMatchObject({ code: 'EXTENSION_ROUTE_CHANGED' })
+  })
+})
 describe('NA-0193 trusted device renewal', () => {
   it('a full consent trusts the device for 7 days; renewal is automatic while the consenting portal login lives', async () => {
     const h = harness(), c = await connect(h); await c.exchange()

@@ -159,7 +159,10 @@ export const hostService = {
   peekList:       (params?: HostQuery): Promise<{ data: Paginated<HostPublic>; } | null> => hostListCache.getCached(params),
   getSidebarSummary: (): Promise<{ data: HostSidebarSummary; }> => hostSidebarSummaryCache.get(() => api.get<HostSidebarSummary>('/hosts/sidebar-summary')),
   getSidebarBootstrap: (): Promise<{ data: HostSidebarBootstrap; }> => hostSidebarBootstrapCache.get(() => api.get<HostSidebarBootstrap>('/hosts/sidebar-bootstrap')),
-  listAssociatedLinksCatalog: (): Promise<{ data: HostAssociatedLinkCatalogItem[]; }> => hostAssociatedLinksCatalogCache.get(() => api.get<HostAssociatedLinkCatalogItem[]>('/hosts/associated-links/catalog')),
+  listAssociatedLinksCatalog: (options: { fresh?: boolean } = {}): Promise<{ data: HostAssociatedLinkCatalogItem[]; }> => {
+    if (options.fresh) hostAssociatedLinksCatalogCache.clear()
+    return hostAssociatedLinksCatalogCache.get(() => api.get<HostAssociatedLinkCatalogItem[]>('/hosts/associated-links/catalog'))
+  },
   listVisibleByIds: (ids: number[]): Promise<{ data: HostPublic[]; }> => {
     const normalized = [...new Set(ids)].filter((id) => Number.isInteger(id) && id > 0)
     const key = normalized.join(',')

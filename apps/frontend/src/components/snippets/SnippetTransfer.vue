@@ -38,9 +38,11 @@ async function save():Promise<void>{
   }catch{error.value=t('snippets.macro.importPartial',{count:imported.value})}
   finally{busy.value=false;emit('imported')}
 }
+/** The screen opens these from its own menu. */
+defineExpose({ pick: (): void => file.value?.click(), download })
 </script>
 <template>
-  <div class="flex flex-wrap gap-2 items-center">
+  <div>
     <input
       ref="file"
       type="file"
@@ -49,19 +51,6 @@ async function save():Promise<void>{
       data-snippet-import
       @change="read"
     >
-    <NButton
-      size="small"
-      @click="file?.click()"
-    >
-      {{ t('snippets.macro.import') }}
-    </NButton>
-    <NButton
-      size="small"
-      :disabled="!snippets.length"
-      @click="download"
-    >
-      {{ t('snippets.macro.export') }}
-    </NButton>
     <NAlert
       v-if="error && !open"
       type="error"

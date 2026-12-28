@@ -4,6 +4,8 @@ import type { VaultItemKind, VaultItemSummary } from '@nodeaccess/shared'
 import { ExtensionError, type ExtensionClient, type ExtensionFailure } from '../core/client'
 import { message } from './messages'
 import type { UpdateCheck } from '../core/update'
+import type { AgentTransport } from '../adapters/agent-transport'
+import AgentRoute from './AgentRoute.vue'
 import PopupIcon from './PopupIcon.vue'
 import ItemEditor from './ItemEditor.vue'
 import SitePanel from './SitePanel.vue'
@@ -12,7 +14,9 @@ import type { SitePreferences, SitePreferencesPort } from '../core/site-preferen
 import { vaultSiteUrl, type VaultSiteMetadata } from '@nodeaccess/shared'
 
 /** `update` (NA-0190, local builds): whether the portal announces a newer build on disk, and how to reload it. */
-const props = defineProps<{ client: ExtensionClient; requestConnection: () => Promise<{ ok: boolean; reason?: ExtensionFailure }>; open: (url: string) => Promise<unknown>
+const props = defineProps<{
+  transport?: AgentTransport
+  client: ExtensionClient; requestConnection: () => Promise<{ ok: boolean; reason?: ExtensionFailure }>; open: (url: string) => Promise<unknown>
   update?: { check: UpdateCheck; apply: () => void }
   /** NA-0190: reason of a connection attempt that failed after the popup closed (read once). */
   lastFailure?: () => Promise<ExtensionFailure | null>
@@ -563,6 +567,13 @@ defineExpose({ closePopup, checkEditorProof, restoreSiteContinuity, checkSiteFil
         </button>
       </div>
     </header>
+    <AgentRoute
+      v-if="transport"
+      :transport="transport"
+      :locale="language"
+      :busy="phase === 'connecting' || phase === 'loading' || !!working"
+      :disconnect="disconnect"
+    />
 
     <div
       v-if="updateAvailable"

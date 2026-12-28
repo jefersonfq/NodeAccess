@@ -11,6 +11,8 @@ import { groupService } from '@/services/group.service'
 import { useAuthStore } from '@/stores/auth'
 import { featuresService, FEATURES_UPDATED_EVENT } from '@/services/features.service'
 import SecretActions from '@/components/vault/SecretActions.vue'
+import PageHeader from '@/components/ui/PageHeader.vue'
+import SecurityTopicLink from '@/components/ui/SecurityTopicLink.vue'
 const { t } = useI18n()
 const auth = useAuthStore()
 const actions = ref<SecretActionHandle | null>(null)
@@ -169,27 +171,24 @@ onBeforeUnmount(() => {
 })
 </script>
 <template>
-  <div class="p-6">
-    <div class="flex items-center justify-between gap-4 mb-3">
-      <div>
-        <h1 class="text-xl font-semibold text-white">
-          {{ $t('secrets.title') }}
-        </h1>
-        <NText
-          depth="3"
-          class="text-xs"
+  <div class="na-page">
+    <PageHeader
+      :title="$t('secrets.title')"
+      :description="$t('secrets.subtitle')"
+    >
+      <template #help>
+        <SecurityTopicLink topic="credentials" />
+      </template>
+      <template #actions>
+        <NButton
+          type="primary"
+          :disabled="!secretsLicensed"
+          @click="openCreate"
         >
-          {{ $t('secrets.subtitle') }}
-        </NText>
-      </div>
-      <NButton
-        type="primary"
-        :disabled="!secretsLicensed"
-        @click="openCreate"
-      >
-        + {{ $t('secrets.new') }}
-      </NButton>
-    </div>
+          {{ $t('secrets.new') }}
+        </NButton>
+      </template>
+    </PageHeader>
 
     <NAlert
       v-if="!secretsLicensed"
@@ -202,30 +201,6 @@ onBeforeUnmount(() => {
       </template>
       {{ $t('secrets.license.description') }}
     </NAlert>
-
-    <div
-      v-if="secretsLicensed"
-      class="grid grid-cols-1 gap-3 mb-4 xl:grid-cols-3"
-    >
-      <NAlert
-        type="info"
-        :show-icon="true"
-      >
-        {{ $t('secrets.security.storage') }}
-      </NAlert>
-      <NAlert
-        type="warning"
-        :show-icon="true"
-      >
-        {{ $t('secrets.security.noReveal') }}
-      </NAlert>
-      <NAlert
-        type="success"
-        :show-icon="true"
-      >
-        {{ $t('secrets.security.usage') }}
-      </NAlert>
-    </div>
 
     <div
       v-if="secretsLicensed"

@@ -1,4 +1,5 @@
 import { vaultRoutes } from './modules/vault-security/vault.routes.js'
+import { registerVaultAgent } from './modules/vault-security/vault-agent.routes.js'
 import { vaultExtensionRoutes } from './modules/vault-security/vault-extension.routes.js'
 import { trialRoutes } from './modules/trials/trial.routes.js'
 import { installTrialPolicy, createTrialRuntime } from './modules/trials/trial-runtime.js'
@@ -523,6 +524,14 @@ async function buildApiApp(): Promise<FastifyInstance<RawServerDefault, Incoming
       await api.register(async (r) => tenantAuthPolicyRoutes(r, container.tenantAuthPolicyController), { prefix: '/tenant-auth-policy' })
       await api.register(async (r) => vaultRoutes(r, container.vaultSecurityService, container.vaultAdministrationService, container.vaultWebauthnService), { prefix: '/vault-security' })
       if (!await container.initializeVaultSiteFill()) api.log.warn('Vault site filling unavailable: persistent generation initialization failed')
+      const channelOrigin = env.VAULT_AGENT_PORTAL_ORIGIN
+      if (channelOrigin && env.VAULT_EXTENSION_ENABLED) {
+        await api.register((r, _opts, done) => {
+          registerVaultAgent(r, container.vaultSecurityService, container.vaultExtensionService,
+            { origin: channelOrigin, secret: env.JWT_SECRET, ...(env.VAULT_AGENT_KEY_FILE && { keyFile: env.VAULT_AGENT_KEY_FILE }) }, env.VAULT_EXTENSION_IDS.split(',').filter(Boolean))
+          done()
+        }, { prefix: '/vault-security/extension' })
+      }
       await api.register(async (r) => vaultExtensionRoutes(r, container.vaultSecurityService, container.vaultExtensionService, container.vaultExtensionPackage), { prefix: '/vault-security' })
       await api.register(async (r) => secretRoutes(r, container.secretController), { prefix: '/secrets' })
       const trialRuntime = createTrialRuntime()

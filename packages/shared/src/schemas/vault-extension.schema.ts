@@ -84,7 +84,7 @@ export const VaultExtensionCapabilitiesSchema = z.object({
   minExtensionVersion: VaultExtensionVersionSchema,
   kinds: z.array(VaultItemKindSchema),
   /** Later slices (E2+) flip these on; E1 is search and open only. */
-  features: z.object({ reveal: z.boolean(), copy: z.boolean(), create: z.boolean(), sites: z.boolean().optional(), fill: z.boolean().optional() }).strict(),
+  features: z.object({ agentRequired: z.boolean().optional(), reveal: z.boolean(), copy: z.boolean(), create: z.boolean(), sites: z.boolean().optional(), fill: z.boolean().optional() }).strict(),
   portalOrigin: z.string().url(),
   expiresAt: z.number().int(),
   serverNow: z.number().int(),

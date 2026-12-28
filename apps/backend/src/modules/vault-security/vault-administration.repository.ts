@@ -146,6 +146,9 @@ export class SqlVaultAdministration implements AdministrationReads {
       await this.db.$executeRaw`UPDATE vault_policies SET config=JSON_SET(config,'$.proposalSeconds',${change.seconds}) WHERE tenant_id=${this.actor.tenantId}`
       // Shortening the validity also shortens the proposals already open (never lengthens them).
       await this.db.$executeRaw`UPDATE vault_proposals SET expires_at=LEAST(expires_at,${new Date(this.now() + change.seconds * 1000)}) WHERE tenant_id=${this.actor.tenantId}`
+    } else if (change.kind === 'agentRequired') {
+      if (typeof change.enabled !== 'boolean') denied()
+      await this.db.$executeRaw`UPDATE vault_policies SET config=JSON_SET(config,'$.agentRequired',CAST(${JSON.stringify(change.enabled)} AS JSON)) WHERE tenant_id=${this.actor.tenantId}`
     } else if (change.kind === 'confirmation') {
       if (!validConfirmationSeconds(change.seconds)) denied()
       await this.db.$executeRaw`UPDATE vault_policies SET config=JSON_SET(config,'$.confirmationSeconds',${change.seconds}) WHERE tenant_id=${this.actor.tenantId}`
