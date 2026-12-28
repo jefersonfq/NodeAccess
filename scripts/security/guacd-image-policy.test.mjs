@@ -98,15 +98,15 @@ test('removed CVE-2026-59851 is not covered by the renewal', () => {
   assert.equal(reviewedGuacdImageFinding(policy.image, policy.distro, match, policy, now), null)
 })
 
-test('guacd and tls-agent install the same checksum-pinned SQLite library without the CLI', () => {
-  const pins = ['guacd', 'frontend'].map(name => {
+test('guacd and tls-agent ship without SQLite and fail the build if it returns', () => {
+  for (const name of ['guacd', 'frontend']) {
     const file = readFileSync(new URL(`../../docker/${name}.Dockerfile`, import.meta.url), 'utf8')
-    const stage = name === 'frontend' ? file.split(' AS tls-agent\n')[1] : file
-    const pin = stage.match(/^ADD --checksum=sha256:([a-f0-9]{64}) https:\/\/dl-cdn\.alpinelinux\.org\/alpine\/edge\/main\/x86_64\/(sqlite-libs-[\d.]+-r\d+\.apk) \/tmp\/\2$/m)
-    assert.ok(pin, `Missing verified SQLite APK in ${name}`)
-    const apk = `/tmp/${pin[2]}`
-    assert.ok(stage.includes(`RUN apk add --no-cache ${apk} && rm ${apk} && test ! -e /usr/bin/sqlite3`))
-    return pin[0]
-  })
-  assert.equal(pins[0], pins[1])
+    const stage = name === 'frontend' ? file.split(' AS tls-agent\n')[1] : file.split('\nFROM ${BASE}\n')[1]
+    assert.ok(stage, `Missing runtime stage in ${name}`)
+    assert.doesNotMatch(stage.replace(/^#.*$/gm, ''), /sqlite-libs|util-linux-login|apk [^\n]*sqlite/)
+    // The check must be the last command of its RUN and come after every package installation.
+    const check = `test -z "$(find / -xdev -name 'libsqlite3*')"\n`
+    assert.equal(stage.split(check).length, 2, `${name} must check once that SQLite is absent`)
+    assert.doesNotMatch(stage.split(check)[1], /apk [^\n]*add/)
+  }
 })

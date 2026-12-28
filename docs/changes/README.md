@@ -6,6 +6,7 @@ Planos e registros versionados por implementação. PRs e checkpoints identifica
 |---|---|---|
 | NA-0234 — Padrão visual único e Central de Segurança contextual (em homologação) | [plano](2026/12/NA-0234-visual-foundation/plan.md) | [registro](2026/12/NA-0234-visual-foundation/implementation.md) |
 | NA-0232 — Cartões de Hosts e menu de pessoas (em revisão) | [plano](2026/12/NA-0232-hosts-cards/plan.md) | [registro](2026/12/NA-0232-hosts-cards/implementation.md) |
+| NA-0233 — Remover a SQLite das imagens do guacd e do agente TLS (em andamento) | [plano](2026/12/NA-0233-remove-sqlite-images/plan.md) | [registro](2026/12/NA-0233-remove-sqlite-images/implementation.md) |
 | NA-0231 — Espelhamento e perda de abas do terminal (estado no PR) | [plano](2026/12/NA-0231-terminal-mirror-tabs/plan.md) | [registro](2026/12/NA-0231-terminal-mirror-tabs/implementation.md) |
 | NA-0230 — Integração local das doze frentes | [plano](2026/12/NA-0230-local-integration/plan.md) | [registro](2026/12/NA-0230-local-integration/implementation.md) |
 | NA-0229 — Dependências e imagens de execução | [plano](2026/12/NA-0229-runtime-images/plan.md) | [registro](2026/12/NA-0229-runtime-images/implementation.md) |
