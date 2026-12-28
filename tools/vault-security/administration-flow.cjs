@@ -94,7 +94,7 @@ async function runVaultAdministrationFlow(browser, base, fixture, output) {
   }
   const row = (page, email) => page.locator('tr', { hasText: email })
   async function rowAction(page, email, label) {
-    await row(page, email).getByRole('button', { name: 'Ações', exact: true }).click()
+    await row(page, email).getByRole('button', { name: /^Ações de / }).click()
     const option = page.locator('.n-dropdown-option', { hasText: label })
     await option.first().waitFor()
     return option.first()

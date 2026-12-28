@@ -34,12 +34,22 @@ Worktree `.tmp/NA-0234`, branch `feature/NA-0234-20261226-visual-foundation`, ba
 
 ## Diário de interações
 
+### 2026-12-27T21:00:35-03:00 — Segunda correção do Sonar do CI
+
+- Sonar do CI reprovou em `8a5803606` por um teste unitário e pela cobertura do código novo (76,03%, mínimo 80%). Nenhum achado novo.
+- Teste: `vault.administration.frontend.test.ts`. O roteiro procurava o botão "Ações"; o menu da linha agora se chama "Ações de (nome)". Corrigido o seletor.
+- Cobertura: o apoio de testes das telas não executava parte dos modelos. Corrigido em `mount-screen.ts`, com `control()` para apertar e preencher como a pessoa faria.
+- Testes novos: Bastions, Auditoria de sessão, código por e-mail, autenticador, listas relidas após mudança recusada, ações de Links, Snippets, Agentes, Túneis, Grupos e Início, e o comando que barra cor fixa.
+- Ran: frontend e compartilhado com cobertura (1.743 passaram, 2 ignorados), ferramentas (498), cores e manual. Lint e tipos só acusam o pacote compartilhado do ambiente.
+- Medição local, somando unidade e oito roteiros: o que estava descoberto nas telas caiu de 500 para 219 pontos; faltavam cerca de 101. O percentual oficial é o do CI.
+- Próximo passo: conferir a nova rodada do CI.
+
 ### 2026-12-27T17:45:41-03:00 — Correções após o CI
 
 - Sonar do CI reprovou em `3b98f7cf3`: um achado novo, um teste unitário, o roteiro `workspace-resilience` e, por consequência, a cobertura (75,97%).
 - Achado procedente: o texto ao lado do interruptor de Túneis parecia clicável e não era. Virou elemento neutro.
 - Roteiro dependia de atrasos fixos. Agora segura e solta a resposta, e foi dividido em listas (`workspace-resilience`) e ações (`workspace-actions`), sem retirar conferências.
-- Teste unitário: não identificado, o resumo do CI não traz o nome. A suíte inteira com cobertura passou localmente (5.790).
+- Teste unitário: não identificado naquele momento (depois: administração do Cofre), o resumo do CI não traz o nome. A suíte inteira com cobertura passou localmente (5.790).
 - Ran: três roteiros das telas no modo de cobertura do CI, Túneis (ciclo e falhas), ferramentas (498), lint, cores e manual.
 - `upgrade-restore` segue reprovando por `tls-agent` e `guacd` (PR #122).
 - Próximo passo: conferir a nova rodada do CI.

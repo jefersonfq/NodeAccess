@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, ref } from 'vue'
-import { flushScreen as flush, mountScreen as mount, renderPiece } from '@/test-support/mount-screen'
+import { defineComponent, ref, type Component } from 'vue'
+import messages from '@/locales/pt-BR.json'
+import { control, flushScreen as flush, mountScreen as mount, renderPiece } from '@/test-support/mount-screen'
 import AgentHelp from '@/components/AgentHelp.vue'
 import AgentOperationsPanel from '@/components/AgentOperationsPanel.vue'
 import FileIcon from '@/components/files/FileIcon.vue'
@@ -27,7 +28,7 @@ const mocks = vi.hoisted(() => ({
   snippets: { list: vi.fn(), remove: vi.fn(), create: vi.fn(), update: vi.fn() }, groups: { list: vi.fn(), remove: vi.fn(), create: vi.fn(), update: vi.fn() },
   agents: { list: vi.fn(), downloads: vi.fn(), impact: vi.fn(), revoke: vi.fn(), permanentDelete: vi.fn(), setDefault: vi.fn(), reactivate: vi.fn(), history: vi.fn(), setMaintenance: vi.fn(), rotateToken: vi.fn(), configurePool: vi.fn() },
   sftp: { ping: vi.fn(), list: vi.fn(), mkdir: vi.fn(), touch: vi.fn(), rename: vi.fn(), delete: vi.fn() },
-  tabs: [] as Array<{ hostId: number; hostName: string; sessionId: number }>, channel: false,
+  tabs: [] as Array<{ hostId: number; hostName: string; sessionId: number }>, channel: false, licensed: true,
 }))
 vi.mock('naive-ui', async () => (await import('@/test-support/mount-screen')).naiveStubs(
   ['NAlert', 'NButton', 'NCard', 'NCheckbox', 'NDescriptions', 'NDescriptionsItem', 'NDrawer', 'NDrawerContent', 'NDropdown', 'NEmpty', 'NInput', 'NInputNumber', 'NModal', 'NPagination', 'NProgress', 'NSelect', 'NSpace', 'NSpin', 'NSwitch', 'NTag', 'NText', 'NTooltip', 'NTree'],
@@ -45,7 +46,7 @@ vi.mock('@/services/secret.service', () => ({ secretService: { list: () => Promi
 vi.mock('@/services/agent.service', () => ({ agentService: mocks.agents }))
 vi.mock('@/services/snippet.service', async (original) => ({ ...await original<object>(), snippetService: mocks.snippets, snippetGroupService: mocks.groups }))
 vi.mock('@/services/snippet-view-preferences.service', () => ({ snippetPageView: ref('flat'), setSnippetPageView: vi.fn() }))
-vi.mock('@/services/features.service', () => ({ featuresService: { get: () => Promise.resolve({ agentsLicensed: true, snippetsLicensed: true, portForwardingLicensed: true, secretsLicensed: true }) } }))
+vi.mock('@/services/features.service', () => ({ featuresService: { get: () => Promise.resolve({ agentsLicensed: mocks.licensed, snippetsLicensed: mocks.licensed, portForwardingLicensed: mocks.licensed, secretsLicensed: true }) } }))
 vi.mock('@/services/sftp.service', () => ({ sftpService: mocks.sftp, getSftpErrorMessage: () => 'falha' }))
 vi.mock('@/services/terminal-sftp-channel.service', () => ({ hasTerminalSftpChannel: () => mocks.channel, homeViaTerminalSftp: vi.fn(), listViaTerminalSftp: vi.fn() }))
 vi.mock('@/services/terminal-sftp-download.service', () => ({ downloadViaTerminalSftp: vi.fn() }))
@@ -77,7 +78,7 @@ const agent = { id: 1, name: 'Notebook', active: true, isDefault: false, revoked
 const lastDialog = (): { content: string; onPositiveClick(): Promise<void> } => mocks.dialog.mock.calls.at(-1)?.[0] as { content: string; onPositiveClick(): Promise<void> }
 
 beforeEach(() => {
-  vi.clearAllMocks(); mocks.tabs.length = 0; mocks.channel = false
+  vi.clearAllMocks(); mocks.tabs.length = 0; mocks.channel = false; mocks.licensed = true
   vi.stubGlobal('window', { addEventListener: mocks.listen, removeEventListener: mocks.unlisten, open: vi.fn(), location: { origin: 'https://na.example.test' }, confirm: () => true })
   vi.stubGlobal('navigator', { clipboard: { writeText: mocks.copied }, platform: 'Linux', userAgent: 'x' })
   const store = new Map<string, string>()
@@ -259,5 +260,88 @@ describe('Files', () => {
     const f = mount<Manager>(defineComponent({ ...FileManager, props: { hostId: { default: 1 }, sessionId: { default: 4 } } } as never)); await flush()
     f.state.runCreate('folder'); expect(f.state.showMkdirDialog).toBe(true); f.state.runCreate('file'); expect(f.state.showTouchDialog).toBe(true); f.state.runUtility('edit'); f.state.runUtility('copy')
     expect(f.state.entryActions({ name: 'a.txt', path: '/a.txt', type: 'file' }).at(-1)).toMatchObject({ key: 'delete', danger: true }); f.unmount()
+  })
+})
+
+describe('what each control does', () => {
+  it('Links: search, clear, page, details and copy from the drawer', async () => {
+    const host = { id: 1, name: 'web', ip: '10.0.0.1', port: 22, sshUser: 'ops' }
+    mocks.hosts.listAssociatedLinksCatalog.mockResolvedValue({ data: Array.from({ length: 30 }, (_, i) => ({ host, link: { label: `Atalho ${i}`, urlTemplate: 'https://x.example.test/', openMode: 'same_tab', sourceType: 'manual', sourceProvider: null } })) })
+    const once = { type: 'public_once', hostId: 1, hostName: 'web', hostIp: '10.0.0.1', createdBy: ana, createdAt: now, expiresAt: future, status: 'active', activeSessions: 1, pinRequired: true, pin: '4821', url: 'https://na.example.test/j' }
+    mocks.hostLinks.listTemporary.mockResolvedValue({ data: Array.from({ length: 30 }, (_, i) => ({ ...once, id: i + 1 })) }); mocks.shared.list.mockResolvedValue({ data: [] })
+    const f = mount<{ search: string; shortcutPage: number; tab: string; temporarySearch: string; temporaryTypeFilter: string; temporaryStatusFilter: string; paginatedLinks: unknown[]; filteredTemporaryLinks: unknown[]; selectedTemporaryLink: unknown; runTemporaryAction(key: string, item: unknown): void }>(LinksView); await flush(); await f.html()
+    const first = f.state.paginatedLinks[0]; control('NPagination', '').type(2, 'page'); expect(f.state.paginatedLinks[0]).not.toEqual(first)
+    f.state.search = 'zzz'; await f.html(); control('NButton', 'Limpar').press(); expect(f.state.search).toBe('')
+    f.state.tab = 'temporary'; await f.html(); f.state.temporaryTypeFilter = 'live'; await f.html(); control('NButton', 'Limpar').press(); expect(f.state.temporaryTypeFilter).toBe('all')
+    f.state.runTemporaryAction('details', f.state.filteredTemporaryLinks[0]); await flush(); await f.html(); mocks.copied.mockClear()
+    control('NButton', messages.linksPage.copyPin).press(); await flush(); expect(mocks.copied).toHaveBeenCalledWith('4821')
+    f.unmount()
+  })
+  it('Links: an empty catalogue leads to the hosts', async () => {
+    mocks.hosts.listAssociatedLinksCatalog.mockResolvedValue({ data: [] }); mocks.hostLinks.listTemporary.mockResolvedValue({ data: [] }); mocks.shared.list.mockResolvedValue({ data: [] })
+    const f = mount<{ tab: string }>(LinksView); await flush(); await f.html(); control('NButton', 'Hosts').press(); expect(mocks.push).toHaveBeenCalledWith({ name: 'hosts' })
+    f.state.tab = 'temporary'; expect(await f.html()).not.toContain('Limpar'); f.unmount()
+  })
+  it('Snippets: a failed save keeps the group form open and says why', async () => {
+    const f = mount<{ showGroupModal: boolean; groupForm: { name: string; description: string }; saveGroup(): Promise<void>; runMore(key: string): void; runGroupAction(key: string, g: unknown): void }>(SnippetsView); await flush()
+    f.state.runMore('group'); await f.state.saveGroup(); expect(mocks.groups.create).not.toHaveBeenCalled()
+    f.state.groupForm.name = ' Rede '; mocks.groups.create.mockRejectedValueOnce({ response: { data: { code: 'SNIPPET_GROUP_DUPLICATE' } } }); await f.state.saveGroup()
+    expect(f.state.showGroupModal).toBe(true); expect(mocks.error).toHaveBeenCalledTimes(1)
+    mocks.groups.create.mockRejectedValueOnce(new Error('x')); await f.state.saveGroup(); expect(mocks.error).toHaveBeenCalledTimes(2)
+    await f.state.saveGroup(); expect(mocks.groups.create).toHaveBeenLastCalledWith({ name: 'Rede', description: null, scope: 'PERSONAL' }); expect(f.state.showGroupModal).toBe(false)
+    f.state.runGroupAction('edit', group); f.state.groupForm.description = 'Plantão'; await f.state.saveGroup(); expect(mocks.groups.update).toHaveBeenCalledWith(10, { name: 'Operação', description: 'Plantão', scope: 'TEAM' }); f.unmount()
+  })
+  it('Snippets: groups are named, orphans are marked and filters clear in one press', async () => {
+    const f = mount<{ viewMode: string; search: string; showFilters: boolean; showSnippetTemplates: boolean; showSecretCatalog: boolean; showModal: boolean; openCreate(): void }>(SnippetsView); await flush()
+    f.state.viewMode = 'grouped'; const html = await f.html(); expect(html).toContain('data-snippet-bucket="10"'); expect(html).toContain('data-snippet-bucket="unavailable-99"'); expect(html).toContain('data-snippet-bucket="ungrouped"')
+    control('NButton', 'Filtros').press(); expect(f.state.showFilters).toBe(true)
+    f.state.search = 'zzz'; await f.html(); control('NButton', 'Limpar').press(); expect(f.state.search).toBe('')
+    f.state.openCreate(); await flush(); f.state.showSnippetTemplates = true; f.state.showSecretCatalog = true; await f.html(); expect(f.state.showModal).toBe(true); f.unmount()
+  })
+  it('Agents: the form asks only what the chosen type needs and warns about an open network', async () => {
+    const f = mount<{ showForm: boolean; newName: string; privateAccessCidrs: string; privateAccessPorts: string; privateAccessSiteName: string; privateAccessEnvironment: string; setNewAgentType(type: string): void; beginAgentSetup(): void }>(AgentsView); await flush()
+    f.state.beginAgentSetup(); expect(await f.html()).toContain('agent-mode-label')
+    f.state.setNewAgentType('PRIVATE_ACCESS_CONNECTOR'); expect(await f.html()).not.toContain('agent-mode-label')
+    control('NInput', messages.agents.privateAccessSitePlaceholder).type('Filial'); control('NInput', messages.agents.privateAccessEnvironmentPlaceholder).type('Produção'); control('NInput', messages.agents.privateAccessPortsPlaceholder).type('22')
+    expect([f.state.privateAccessSiteName, f.state.privateAccessEnvironment, f.state.privateAccessPorts]).toEqual(['Filial', 'Produção', '22'])
+    expect(await f.html()).not.toContain(messages.agents.privateAccessWideOpenWarning); control('NInput', messages.agents.privateAccessCidrsPlaceholder).type('0.0.0.0/0'); expect(await f.html()).toContain(messages.agents.privateAccessWideOpenWarning)
+    control('NInput', messages.agents.namePlaceholder).type('Filial SP'); expect(f.state.newName).toBe('Filial SP')
+    control('NButton', 'Cancelar').press(); expect(f.state.showForm).toBe(false); f.unmount()
+  })
+  it('Agents: details open and close on the row; an empty list offers the installation', async () => {
+    const f = mount<{ expandedAgentId: number | null; agents: unknown[]; showForm: boolean }>(AgentsView); await flush(); await f.html()
+    control('NButton', messages.agents.showDetails).press(); const open = f.state.expandedAgentId; expect(open).not.toBeNull()
+    await f.html(); control('NButton', messages.agents.hideDetails).press(); expect(f.state.expandedAgentId).toBeNull()
+    f.state.agents = []; await f.html(); control('NButton', messages.agents.install).press(); expect(f.state.showForm).toBe(true); f.unmount()
+  })
+  it('Agents: the details show the last known facts of who is offline', async () => {
+    mocks.agents.list.mockResolvedValue({ data: [{ ...agent, online: false, hostname: null, lastHostname: 'nb-01', remoteIp: null, lastRemoteIp: '10.0.0.8', connectedAt: null, lastConnectedAt: now, lastDisconnectedAt: now }] })
+    const f = mount<{ expandedAgentId: number | null }>(AgentsView); await flush(); f.state.expandedAgentId = 1
+    const html = await f.html(); expect(html).toContain('nb-01'); expect(html).toContain('10.0.0.8'); expect(html).toContain(messages.agents.diagnostics.lastKnown); f.unmount()
+  })
+  it('without the licence nothing is listed nor changed', async () => {
+    mocks.licensed = false; const f = mount<{ agents: unknown[]; runAgentAction(key: string, a: unknown): void }>(AgentsView); await flush(); expect(f.state.agents).toEqual([])
+    f.state.runAgentAction('default', agent); f.state.runAgentAction('reactivate', agent); await flush(); expect(mocks.agents.list).not.toHaveBeenCalled(); expect(mocks.agents.setDefault).not.toHaveBeenCalled(); expect(mocks.agents.reactivate).not.toHaveBeenCalled(); f.unmount()
+    const tunnels = mount(ForwardingsView); await flush(); expect(mocks.tunnels.list).not.toHaveBeenCalled(); tunnels.unmount()
+    const library = mount<{ remove(s: unknown): void }>(SnippetsView); await flush(); library.state.remove(snippet); expect(mocks.dialog).not.toHaveBeenCalled(); library.unmount()
+  })
+  it('Tunnels: the search clears in one press and every page of hosts is loaded', async () => {
+    mocks.hosts.list.mockImplementation(({ page }: { page: number }) => Promise.resolve({ data: { data: [{ id: page, name: `h${page}`, ip: 'x', port: 22, accessProtocol: 'ssh' }], total: 3, limit: 1 } }))
+    const f = mount<{ search: string; hosts: unknown[] }>(ForwardingsView); await flush(); expect(f.state.hosts).toHaveLength(3)
+    f.state.search = 'zzz'; await f.html(); control('NButton', messages.forwardingsPage.clearSearch).press(); expect(f.state.search).toBe(''); f.unmount()
+  })
+  it('Agent operations: pause, pool, new credential and the reason of a refusal', async () => {
+    const panel = (extra = {}): Component => defineComponent({ ...AgentOperationsPanel, props: { agent: { default: () => ({ ...agent, ...extra }) } } } as never)
+    interface State { operationError: string; rotatedToken: string; poolName: string; priority: number | null; checks: Array<{ key: string; ok: boolean; detail: string }>; rotate(): Promise<void>; savePool(): Promise<void>; toggleMaintenance(): Promise<void>; copyToken(): Promise<void> }
+    const f = mount<State>(panel()); await f.html()
+    mocks.agents.setMaintenance.mockRejectedValueOnce({ response: { data: { message: 'Há sessões abertas' } } }); control('NButton', messages.agents.operations.pause).press(); await flush(); expect(await f.html()).toContain('Há sessões abertas')
+    mocks.agents.setMaintenance.mockResolvedValue({}); await f.state.toggleMaintenance(); expect(mocks.agents.setMaintenance).toHaveBeenLastCalledWith(1, true); expect(mocks.success).toHaveBeenCalledWith(messages.agents.operations.paused)
+    control('NButton', messages.agents.operations.rotate).press(); expect(mocks.agents.rotateToken).not.toHaveBeenCalled(); mocks.agents.rotateToken.mockResolvedValue({ data: { token: 'novo' } }); await lastDialog().onPositiveClick(); expect(f.state.rotatedToken).toBe('novo')
+    await f.html(); control('NButton', 'Copiar').press(); await flush(); expect(mocks.copied).toHaveBeenCalledWith('novo'); mocks.copied.mockRejectedValueOnce(new Error('x')); await f.state.copyToken(); expect(mocks.error).toHaveBeenCalled()
+    f.state.poolName = 'sp'; f.state.priority = null; mocks.agents.configurePool.mockResolvedValue({}); await f.state.savePool(); expect(mocks.agents.configurePool).toHaveBeenCalledWith(1, { poolName: 'sp', priority: 100 })
+    mocks.agents.configurePool.mockRejectedValueOnce(new Error('x')); mocks.success.mockClear(); await f.state.savePool(); expect(mocks.success).not.toHaveBeenCalled(); expect(f.state.operationError).toBe(messages.agents.operations.error); f.unmount()
+    const old = mount<State>(panel({ online: false, tlsMode: 'insecure', heartbeatAgeMs: null, versionStatus: 'outdated', minimumSupportedVersion: '2.0.0', maintenanceMode: true, poolName: 'rj', priority: 5 }))
+    expect(old.state.checks.every(({ ok }) => !ok)).toBe(true); expect(old.state.checks.find(({ key }) => key === 'version')?.detail).toContain('2.0.0'); await old.state.toggleMaintenance(); expect(mocks.agents.setMaintenance).toHaveBeenLastCalledWith(1, false); old.unmount()
+    const unknown = mount<State>(panel({ version: null, versionStatus: 'outdated', tlsMode: null })); expect(unknown.state.checks.filter(({ ok }) => !ok).map(({ key }) => key)).toEqual(['tls', 'version']); unknown.unmount()
   })
 })

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref, type VNode } from 'vue'
-import { flushScreen as flush, mountScreen as mount, renderPiece as render } from '@/test-support/mount-screen'
+import { control, flushScreen as flush, mountScreen as mount, renderPiece as render } from '@/test-support/mount-screen'
+import messages from '@/locales/pt-BR.json'
 import { applySeenNotices, markNoticeSeen, noticesReady, resetNotices, seenNotices } from '@/services/context-notices.service'
 import { rowMenuOptions } from '@/components/ui/row-menu'
 import ContextNotice from '@/components/ui/ContextNotice.vue'
@@ -124,5 +125,22 @@ describe('screens on the standard (NA-0234)', () => {
     f.state.hostTotal = 0; html = await f.html(); expect(html).toContain('Comece por aqui'); expect(html).toContain('Ir para Hosts')
     mocks.summary.mockRejectedValueOnce(new Error('x')); await f.state.load(); expect(await f.html()).toContain('Tentar novamente')
     f.unmount()
+  })
+  it('Home: what was used most says when a host is gone; without use it says so', async () => {
+    mocks.summary.mockResolvedValue({ data: { ...summary, topHostsLast30Days: [...summary.topHostsLast30Days, { ...summary.topHostsLast30Days[0], hostId: 2, hostName: 'antigo', hostDeleted: true }], topSshTunnelsLast30Days: [{ forwardingId: 1, label: 'Banco', hostName: 'web', usageCount: 7 }] } })
+    const f = mount(DashboardView); await flush(); let html = await f.html()
+    expect(html).toContain('antigo'); expect(html.match(/aria-disabled="true"/g)).toHaveLength(1); expect(html).toContain('Banco'); f.unmount()
+    mocks.summary.mockResolvedValue({ data: { ...summary, topHostsLast30Days: [], topSnippetsLast30Days: [], weeklyActivityLast4Weeks: [] } })
+    const quiet = mount(DashboardView); await flush(); html = await quiet.html(); expect(html).not.toContain('aria-disabled'); expect(html).not.toContain('uptime'); control('NButton', messages.userDashboard.viewHosts).press(); expect(mocks.push).toHaveBeenCalledWith({ name: 'hosts' }); quiet.unmount()
+  })
+  it('Home: the hosts that failed to load do not hide the rest', async () => {
+    mocks.hosts.getSidebarBootstrap.mockRejectedValue(new Error('x')); mocks.hosts.listQuickAccess.mockRejectedValue(new Error('x'))
+    const f = mount<{ hostTotal: number | null }>(DashboardView); await flush(); expect(f.state.hostTotal).toBeNull(); expect(await f.html()).not.toContain('Comece por aqui'); f.unmount()
+  })
+  it('Groups: the empty list creates the first one and an error can be tried again', async () => {
+    mocks.groups.listPaginated.mockResolvedValue({ data: { data: [], total: 0, page: 1, limit: 20 } })
+    const f = mount<{ showModal: boolean; error: string | null; load(): Promise<void> }>(GroupsView); await flush(); await f.html(); control('NButton', 'grupo').press(); expect(f.state.showModal).toBe(true)
+    mocks.groups.listPaginated.mockRejectedValueOnce(new Error('x')); await f.state.load(); await f.html(); const calls = mocks.groups.listPaginated.mock.calls.length
+    control('NButton', 'Tentar').press(); await flush(); expect(mocks.groups.listPaginated.mock.calls.length).toBeGreaterThan(calls); expect(f.state.error).toBeNull(); f.unmount()
   })
 })
