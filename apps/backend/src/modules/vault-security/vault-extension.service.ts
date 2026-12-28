@@ -17,7 +17,7 @@ const TRUST_TTL_MS = 7 * 24 * 3_600_000
 const TRUST_MAX_FAILURES = 5
 const trustKey = (jkt: string): string => `trust:${jkt}`
 export interface RenewInput { extensionId: string; otp?: string | undefined }
-interface AccessRequest { identity: VaultIdentity; token: string; jkt: string; extensionId: string | null; url: string }
+interface AccessRequest { agent?: VaultAgentIdentity; identity: VaultIdentity; token: string; jkt: string; extensionId: string | null; url: string }
 type Renewal = { ok: true; reply: { accessToken: string; tokenType: 'DPoP'; expiresAt: number; serverNow: number } } | { ok: false; error: VaultError }
 
 /** Item listing reuses the Secrets and PEM ACL services; this port only maps their output. */
@@ -25,7 +25,17 @@ export interface VaultCatalog {
   list(identity: VaultIdentity, admin: boolean): Promise<VaultItemSummary[]>
   hosts?(identity: VaultIdentity, admin: boolean, kind: VaultItemKind, sourceId: number): Promise<Array<{ id: number; name: string }>>
 }
+export interface VaultAgentIdentity { agentId: number; tenantId: number; userId: number }
+
+/** Only the authenticated relay can supply the agent. Absence is always a direct call. */
+export function checkVaultRoute(identity: VaultIdentity, required: boolean, agent: VaultAgentIdentity | undefined, binding?: { agentId?: number }): void {
+  if (!agent && required) throw new VaultError('EXTENSION_AGENT_REQUIRED', 403)
+  if ((agent && (agent.userId !== identity.userId || agent.tenantId !== identity.tenantId || !Number.isSafeInteger(agent.agentId) || agent.agentId < 1))
+    || (binding && binding.agentId !== agent?.agentId)) throw new VaultError('EXTENSION_ROUTE_CHANGED', 401)
+}
+
 export interface ExtensionRequest {
+  agent?: VaultAgentIdentity
   /** Value of the `Origin` header; must be chrome-extension://<allowed id>. */
   requestOrigin: unknown
   /** `X-Extension-Version` header. */
@@ -176,18 +186,20 @@ export class VaultExtensionService {
     }
     try {
       return await this.store.transaction(identity, async tx => {
+        checkVaultRoute(identity, tx.authority.policy.agentRequired === true, req.agent)
         // The device becomes ACTIVE only when its own key completes the exchange, not at consent.
         await this.records(tx).activateDevice(jkt, code.extensionId)
         await this.admit(tx, identity, code, jkt, req.url)
         await tx.limit('extension-token', 3_600_000, 20)
         const accessToken = this.entropy.token()
         const expiresAt = Math.min(tx.now() + ACCESS_TTL_MS, code.origin.expiresAt, tx.authority.validUntil)
-        const access: ExtensionAccess = { sessionVersion: identity.sessionVersion, extensionId: code.extensionId, origin: code.origin, policyVersion: code.policyVersion, expiresAt }
+        const access: ExtensionAccess = { ...(req.agent && { agentId: req.agent.agentId }), sessionVersion: identity.sessionVersion, extensionId: code.extensionId, origin: code.origin, policyVersion: code.policyVersion, expiresAt }
+        await this.records(tx).dropAccess(jkt)
         await this.records(tx).put('access', accessToken, jkt, access, expiresAt)
         // NA-0193: a full consent (re)starts the 7-day trust of this device, bound to the consenting central session.
         await this.records(tx).releaseTrust(jkt)
         const trustUntil = Math.min(tx.now() + TRUST_TTL_MS, tx.authority.validUntil)
-        const trust: ExtensionTrust = { sessionVersion: identity.sessionVersion, extensionId: code.extensionId, origin: code.origin, failures: 0, expiresAt: trustUntil }
+        const trust: ExtensionTrust = { ...(req.agent && { agentId: req.agent.agentId }), sessionVersion: identity.sessionVersion, extensionId: code.extensionId, origin: code.origin, failures: 0, expiresAt: trustUntil }
         await this.records(tx).put('trust', trustKey(jkt), jkt, trust, trustUntil)
         await tx.audit({ type: 'EXTENSION_CLIENT_REGISTERED', clientId: `extension-access:${this.entropy.digest(accessToken)}`, device: jkt, policyVersion: tx.authority.policy.version })
         return { accessToken, tokenType: 'DPoP' as const, expiresAt, serverNow: tx.now() }
@@ -235,6 +247,8 @@ export class VaultExtensionService {
         if (!row || !trust || row.jkt !== jkt || trust.expiresAt <= tx.now() || trust.extensionId !== input.extensionId || trust.sessionVersion !== identity.sessionVersion) {
           return { ok: false, error: new VaultError('EXTENSION_UNAUTHORIZED', 401) }
         }
+        checkVaultRoute(identity, tx.authority.policy.agentRequired === true, req.agent, trust)
+        if (new URL(req.url).origin !== tx.authority.policy.origin) throw new VaultError('EXTENSION_UNAUTHORIZED', 401)
         const keep = (failures: number): Promise<void> => ext.put('trust', trustKey(jkt), jkt, { ...trust, failures }, trust.expiresAt)
         if (!await ext.entitled()) { await keep(trust.failures); return { ok: false, error: new VaultError('EXTENSION_FORBIDDEN', 403) } }
         const device = await ext.device(jkt)
@@ -255,7 +269,7 @@ export class VaultExtensionService {
         await keep(0)
         const accessToken = this.entropy.token()
         const expiresAt = Math.min(tx.now() + ACCESS_TTL_MS, trust.expiresAt, tx.authority.validUntil, viaSession ? trust.origin.expiresAt : Number.MAX_SAFE_INTEGER)
-        const access: ExtensionAccess = { sessionVersion: identity.sessionVersion, extensionId: trust.extensionId, origin: viaSession ? trust.origin : null,
+        const access: ExtensionAccess = { ...(req.agent && { agentId: req.agent.agentId }), sessionVersion: identity.sessionVersion, extensionId: trust.extensionId, origin: viaSession ? trust.origin : null,
           policyVersion: tx.authority.policy.version, expiresAt, ...(viaSession ? {} : { method: trust.origin.authMethod }) }
         await ext.put('access', accessToken, jkt, access, expiresAt)
         await ext.touchDevice(jkt)
@@ -292,7 +306,7 @@ export class VaultExtensionService {
     const jkt = await this.dpop.verify(req.proof, { method, url: req.url, accessToken: token })
     const identity = await this.locator.locate('access', token)
     if (!identity) throw new VaultError('EXTENSION_UNAUTHORIZED', 401)
-    return { identity, token, jkt, extensionId, url: req.url }
+    return { identity, token, jkt, extensionId, url: req.url, ...(req.agent && { agent: req.agent }) }
   }
   /** One transaction under a valid authorization: every check of `admit` under the same lock, then `run`. */
   private async inAccess<T>(a: AccessRequest, run: (tx: VaultTransaction, ctx: { identity: VaultIdentity; access: ExtensionAccess; jkt: string; token: string }) => Promise<T>): Promise<T> {
@@ -300,6 +314,7 @@ export class VaultExtensionService {
       return await this.store.transaction(a.identity, async tx => {
         const row = await this.records(tx).get<ExtensionAccess>('access', a.token)
         if (!row || row.jkt !== a.jkt || row.value.expiresAt <= tx.now() || (a.extensionId !== null && row.value.extensionId !== a.extensionId)) throw new VaultError('EXTENSION_UNAUTHORIZED', 401)
+        checkVaultRoute(a.identity, tx.authority.policy.agentRequired === true, a.agent, row.value)
         await this.admit(tx, a.identity, row.value, a.jkt, a.url)
         await tx.limit('extension-api', 60_000, 120)
         const device = await this.records(tx).device(a.jkt)
@@ -440,7 +455,7 @@ export class VaultExtensionService {
       const ext = this.records(tx), policy = tx.authority.policy
       const proofUntil = c.access.proofAt === undefined ? null : Math.min(c.access.proofAt + operationProofWindowMs(policy), c.access.expiresAt)
       return { preferenceScope: this.entropy.digest(JSON.stringify(['extension-preferences-v1', c.identity.tenantId, c.identity.userId, c.jkt, policy.origin])), ...(tx.writeAccess ? { writeAccess: await tx.writeAccess() } : {}), apiVersion: 1, minExtensionVersion: this.config.minVersion, kinds: ['secret', 'pem'],
-        features: { reveal: policy.reveal && await ext.granted('reveal'), copy: policy.copy && await ext.granted('copy'), create: !!tx.writePersonal,
+        features: { ...(policy.agentRequired && { agentRequired: true }), reveal: policy.reveal && await ext.granted('reveal'), copy: policy.copy && await ext.granted('copy'), create: !!tx.writePersonal,
           sites: !!tx.sites, fill: this.fillEnabled() && !!tx.sites && await ext.granted('fill') },
         portalOrigin: policy.origin, expiresAt: c.access.expiresAt, serverNow: tx.now(), ...(proofUntil !== null && proofUntil > tx.now() ? { proofUntil } : {}) }
     })
@@ -488,6 +503,7 @@ export class VaultExtensionService {
       await this.store.transaction(identity, async tx => {
         const ext = this.records(tx)
         const row = await ext.take<ExtensionTrust>('trust', trustKey(jkt))
+        if (row) checkVaultRoute(identity, tx.authority.policy.agentRequired === true, req.agent, row.value)
         await ext.dropAccess(jkt)
         if (row) await tx.audit({ type: 'EXTENSION_TRUST_ENDED', device: jkt, reasonCode: 'USER_DISCONNECTED', policyVersion: tx.authority.policy.version })
       })

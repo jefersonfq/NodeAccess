@@ -9,6 +9,7 @@ export interface ExtensionCode {
 }
 /** `origin` is the consenting central session; `null` (NA-0193) when renewed with the authenticator code only. */
 export interface ExtensionAccess {
+  agentId?: number
   sessionVersion: number; extensionId: string; origin: VaultOrigin | null; policyVersion: number; expiresAt: number
   /** Code mode (origin null): login method of the consent, still checked against the tenant policy on every use. */
   method?: VaultAuthMethod
@@ -17,6 +18,7 @@ export interface ExtensionAccess {
 }
 /** NA-0193 trusted device: renewal without the portal consent page while alive. */
 export interface ExtensionTrust {
+  agentId?: number
   sessionVersion: number; extensionId: string; origin: VaultOrigin; failures: number; expiresAt: number
 }
 export type ExtensionTokenValue = ExtensionCode | ExtensionAccess | ExtensionTrust

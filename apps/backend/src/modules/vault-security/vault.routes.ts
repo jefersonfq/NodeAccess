@@ -96,6 +96,7 @@ export function vaultRoutes(app: FastifyInstance, service: VaultService, adminis
       z.object({ kind: z.literal('grant'), userId: z.number().int().positive(), action: z.enum(['reveal','copy','extension','shared-write', 'fill']), enabled: z.boolean() }).strict(),
       z.object({ kind: z.literal('item'), secretId: z.number().int().positive(), enabled: z.boolean() }).strict(),
       z.object({ kind: z.literal('policy'), reveal: z.boolean(), copy: z.boolean(), tenantQuota: z.number().int().min(1).max(300) }).strict(),
+      z.object({ kind: z.literal('agentRequired'), enabled: z.boolean() }).strict(),
       z.object({ kind: z.literal('confirmation'), seconds: z.number().int().min(CONFIRMATION_DEFAULT_SECONDS).max(CONFIRMATION_MAX_SECONDS).multipleOf(60) }).strict(),
       z.object({ kind: z.literal('manager'), userId: z.number().int().positive(), enabled: z.boolean() }).strict(),
       z.object({ kind: z.literal('proposalWindow'), seconds: z.number().int().min(PROPOSAL_DEFAULT_SECONDS).max(PROPOSAL_MAX_SECONDS).multipleOf(60) }).strict(),

@@ -4,6 +4,17 @@
 
 'use strict'
 
+const vaultNative = require('./vault-native')
+if (process.argv[2]?.startsWith('chrome-extension://')) {
+  try { vaultNative.native(process.argv[2]) } catch { process.exit(1) }
+  return
+}
+if (process.argv[2] === '--install-vault-extension') {
+  if (!process.pkg) throw Error('Install using the packaged agent executable')
+  vaultNative.install(process.argv[3], process.execPath)
+  console.log('VaultNAccess registrado para o usuário atual.')
+  return
+}
 const { WebSocket } = require('ws')
 const net           = require('net')
 const { loadPolicy } = require('./access-policy')
@@ -207,6 +218,7 @@ function connect() {
   const ws = new WebSocket(url, { ...security.ws, ...(process.platform === 'win32' ? { maxPayload: Math.ceil(2 * 1024 * 1024 / 3) * 4 + 4096 } : {}) })
   activeWs = ws
   ws.agentRegistered = false
+  let vaultReply
   const localListeners = new LocalListeners(ws, localPolicy)
   const desktopEdits = new DesktopEdits(ws)
   ws.once('close', () => desktopEdits.destroy())
@@ -231,7 +243,13 @@ function connect() {
       try {
         const message = JSON.parse(data.toString())
         if (!ws.agentRegistered && !['registered', 'error', 'ping'].includes(message.type)) { sendControl(ws, { type: 'error', connectionId: message.connectionId, message: 'Agent registration required' }); return }
-        if (message.type === 'registered') ws.personalAgent = message.agentMode === 'USER_BOUND'
+        if (message.type === 'vault_response') { vaultReply?.(message); return }
+        if (message.type === 'registered' && !ws.agentRegistered) {
+          ws.personalAgent = message.agentMode === 'USER_BOUND'
+          if (ws.personalAgent && !INSECURE && SERVER_URL.startsWith('wss://') && message.vaultOrigin === SERVER_URL.replace(/^wss:/, 'https:')) {
+            try { vaultReply = vaultNative.serve(ws, message.vaultOrigin, message.agentId) } catch { /* Vault bridge unavailable. SSH remains independent. */ }
+          }
+        }
         if (!(ws.personalAgent && desktopEdits.handle(message)) && !localListeners.handle(message)) void handleControl(ws, message).catch(() => sendControl(ws, { type: 'error', connectionId: message.connectionId, message: 'Invalid agent request' }))
       } catch { /* ignorar JSON inválido */ }
     }

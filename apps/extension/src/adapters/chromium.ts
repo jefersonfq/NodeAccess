@@ -67,7 +67,7 @@ export async function restrictSession(): Promise<void> {
   await chrome.storage.session.setAccessLevel?.({ accessLevel: 'TRUSTED_CONTEXTS' })
 }
 const DB = 'vaultnaccess', STORE = 'device', KEY = 'current'
-function database(): Promise<IDBDatabase> {
+export function database(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DB, 1)
     request.onupgradeneeded = (): void => { request.result.createObjectStore(STORE) }

@@ -1,3 +1,4 @@
+import { agentTransport } from './adapters/agent-transport'
 import { createExtensionClient, ExtensionError } from './core/client'
 import { chromiumAuthFlow, chromiumSession, extensionInfo, indexedDbKeys, rememberFailure, restrictSession } from './adapters/chromium'
 import { z } from 'zod'
@@ -12,7 +13,7 @@ import type { CapturedSiteDraft } from './core/portal-fill-intent'
  * Service worker: runs the interactive connection, which outlives the popup (the popup closes when the
  * consent window takes focus). Only messages from this extension are accepted.
  */
-const client = createExtensionClient({ info: extensionInfo(), keys: indexedDbKeys, session: chromiumSession, flow: chromiumAuthFlow })
+const client = createExtensionClient({ fetcher: agentTransport.fetch, info: extensionInfo(), keys: indexedDbKeys, session: chromiumSession, flow: chromiumAuthFlow })
 void restrictSession()
 let pending: Promise<void> | null = null
 let filling = false
