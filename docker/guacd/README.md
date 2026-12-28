@@ -26,6 +26,8 @@ usando seu transporte separado.
   O mínimo da NA-0229 acompanha os achados CVE-2026-124747 e CVE-2026-38755 do Grype.
 - Kerberos `krb5-libs` 1.22.5-r0 ou posterior para o achado CVE-2026-155441.
   As restrições no runtime forçam a atualização mesmo quando há camadas em cache.
+- Sem SQLite (NA-0233): `util-linux-login` ficou de fora porque trazia `liblastlog2` e a SQLite, e o guacd não
+  autentica usuários no sistema. A construção falha se `libsqlite3` voltar.
 - ALSA 1.2.16.1-r0: pacote oficial do branch edge necessário para corrigir
   CVE-2026-56109. SHA256 `e9d92102c6537a036cc3f4e27f97fe860f944f3b26565d9991bfdbe21c2a4caa`.
   Sua dependência é apenas o SONAME musl já presente; a validação original comprovou atualização
