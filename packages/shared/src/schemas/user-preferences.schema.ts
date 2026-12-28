@@ -16,6 +16,9 @@ export const TerminalDisplayModeSchema = z.enum(['standard', 'workspace', 'sessi
 export const TerminalSidebarPositionSchema = z.enum(['left', 'right'])
 export const GraphicalOpenModeSchema = z.enum(['dedicated', 'tab'])
 
+/** Ids of guidance already read. A free id (not a list of names) keeps older versions able to read newer data. */
+export const SeenNoticesSchema = z.array(z.string().regex(/^[a-z][a-z-]{0,39}$/)).max(40)
+
 export const UserTerminalPreferencesSchema = z.object({
   preset: TerminalPresetSchema.default('auto'),
   fontSize: z.number().int().min(10).max(24).default(14),
@@ -59,6 +62,7 @@ export const UserPreferencesSchema = z.object({
     themeMode: UiThemeModeSchema.default('dark'),
     autoCollapseSidebarOnTerminal: z.boolean().default(false),
     terminalDisplayMode: TerminalDisplayModeSchema.default('workspace'),
+    seenNotices: SeenNoticesSchema.optional(),
   }),
   terminal: UserTerminalPreferencesSchema,
   hosts:    UserHostPreferencesSchema,
@@ -70,6 +74,7 @@ export const PatchUserPreferencesSchema = z.object({
     themeMode: UiThemeModeSchema.optional(),
     autoCollapseSidebarOnTerminal: z.boolean().optional(),
     terminalDisplayMode: TerminalDisplayModeSchema.optional(),
+    seenNotices: SeenNoticesSchema.optional(),
   }).optional(),
   terminal: partialWithoutDefaults(UserTerminalPreferencesSchema).optional(),
   hosts:    partialWithoutDefaults(UserHostPreferencesSchema).optional(),

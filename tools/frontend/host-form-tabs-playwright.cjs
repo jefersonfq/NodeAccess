@@ -214,7 +214,7 @@ async function main() {
           await screenshot(`edit-${protocol.toLowerCase()}`)
         }
         assert.equal(await field('Porta').inputValue(), '2222', 'Protocol switching must preserve a custom port')
-        await choose(field('Tipo de autenticação'), '🔑 Chave PEM')
+        await choose(field('Tipo de autenticação'), 'Chave PEM')
         await tab('Recursos').click()
         const writesBeforeInvalidPem = state.writes.length
         await save()

@@ -535,7 +535,7 @@ function confirmLogoutAll(): void {
         </div>
       </NForm>
 
-      <div class="mt-4 flex items-center gap-2">
+      <div class="mt-4 flex flex-wrap items-center gap-2">
         <NButton
           type="primary"
           secondary

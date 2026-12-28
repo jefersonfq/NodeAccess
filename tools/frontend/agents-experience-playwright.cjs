@@ -30,6 +30,7 @@ async function main() {
     localStorage.setItem('na_access_token', auth)
     localStorage.setItem('na_refresh_token', 'agents-harness')
     localStorage.setItem('na_ui_theme_mode', theme)
+    localStorage.setItem('nodeaccess_locale', 'pt-BR')
   }, { auth: token(), theme: UI_THEME })
 
   await context.route('**/api/v1/**', async route => {
@@ -80,7 +81,7 @@ async function main() {
   await page.getByText(/TLS sem validação/i).waitFor()
   if (await page.getByText(/Download do agente|Install script/i).count()) throw new Error('Documentação avançada continuou poluindo o fluxo principal')
 
-  const offlineCard = page.locator('.na-panel').filter({ hasText: 'Conector Datacenter' }).last()
+  const offlineCard = page.locator('[data-agent-row]').filter({ hasText: 'Conector Datacenter' })
   await offlineCard.getByRole('button', { name: 'Ver detalhes' }).click()
   await offlineCard.getByTestId('agent-connection-diagnostic').getByText(/causa exata não foi confirmada/).waitFor()
   await offlineCard.screenshot({ path: `/tmp/nodeaccess-agent-diagnostics-${UI_THEME}.png` })
@@ -101,7 +102,7 @@ async function main() {
   state.agents[0].lastOfflineAt = new Date().toISOString()
   await page.getByText('Notebook VPN Ana: O agente deixou de responder.', { exact: true }).waitFor({ timeout: 15000 })
   state.agents[0].online = true
-  await page.getByText(/1 agente\(s\) reconectado\(s\)/).waitFor({ timeout: 15000 })
+  await page.getByText(/1 agente reconectado/).waitFor({ timeout: 15000 })
   await page.getByTestId('agent-status-stale').waitFor({ state: 'hidden' })
 
   const agentSearch = page.getByLabel('Buscar agentes').locator('input')
@@ -112,17 +113,17 @@ async function main() {
   await page.getByTestId('agent-status-summary').getByText('Precisam de atenção').click()
   await page.getByText('Gateway Filial SP', { exact: true }).waitFor()
   if (await page.getByText('Notebook VPN Ana', { exact: true }).count()) throw new Error('Filtro de saúde não foi aplicado')
-  await page.getByTestId('agent-status-summary').getByText('Precisam de atenção').click()
+  await page.getByTestId('agent-status-summary').getByText('Todos').click()
 
-  const gatewayCard = page.locator('.na-panel').filter({ hasText: 'Gateway Filial SP' }).last()
+  const gatewayCard = page.locator('[data-agent-row]').filter({ hasText: 'Gateway Filial SP' })
   await gatewayCard.getByRole('button', { name: 'Ver detalhes' }).click()
   await gatewayCard.locator('[data-agent-diagnostics]').waitFor()
   await gatewayCard.getByText('v0.9.0', { exact: true }).last().waitFor()
   await gatewayCard.getByText('Diagnóstico guiado', { exact: true }).waitFor()
   await gatewayCard.getByRole('button', { name: 'Ver uso e impacto' }).click()
-  await gatewayCard.getByText(/3 host\(s\).*1 sessão/).waitFor()
+  await gatewayCard.getByText(/3 hosts usam este agente.*1 sessão/).waitFor()
   await gatewayCard.getByRole('button', { name: 'Carregar histórico' }).click()
-  await gatewayCard.getByText(/2 conexão/).waitFor()
+  await gatewayCard.getByText(/2 conexões/).waitFor()
   await gatewayCard.getByRole('button', { name: 'Pausar novas conexões' }).click()
 
   await page.getByTestId('agent-install-cta').click()
@@ -167,7 +168,7 @@ async function main() {
   if (state.createPayload?.agentType !== 'PROXY_AGENT' || state.createPayload?.agentMode !== 'USER_BOUND') throw new Error(`Finalidade criada incorretamente: ${JSON.stringify(state.createPayload)}`)
   await tokenModal.getByRole('button', { name: /Concluir configuração|Finish setup/ }).click()
 
-  const onlineCard = page.locator('.na-panel').filter({ hasText: 'Notebook VPN Ana' }).last()
+  const onlineCard = page.locator('[data-agent-row]').filter({ hasText: 'Notebook VPN Ana' })
   await onlineCard.getByRole('button', { name: /Testar|Test/ }).click()
   const testModal = page.locator('.n-modal:visible').filter({ hasText: 'Notebook VPN Ana' })
   await testModal.locator('.n-select').click()
@@ -196,4 +197,4 @@ async function main() {
   await browser.close()
 }
 
-main().catch(error => { console.error(error); process.exitCode = 1 })
+main().catch(error => { console.error(error); process.exit(1) })

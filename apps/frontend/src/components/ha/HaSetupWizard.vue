@@ -15,7 +15,7 @@ const emit = defineEmits<{
 const copied = ref(false)
 const witnessInstallCommand = 'sudo bash scripts/deploy/install-ha-witness-authorizer.sh'
 
-async function copyWitnessInstallCommand() {
+async function copyWitnessInstallCommand(): Promise<void> {
   await navigator.clipboard.writeText(witnessInstallCommand)
   copied.value = true
   window.setTimeout(() => { copied.value = false }, 1800)
@@ -112,7 +112,10 @@ const setupComplete = computed(() => completed.value === steps.value.length)
 </script>
 
 <template>
-  <section class="setup-wizard" aria-labelledby="ha-setup-title">
+  <section
+    class="setup-wizard"
+    aria-labelledby="ha-setup-title"
+  >
     <header class="setup-header">
       <div>
         <span class="eyebrow">{{ setupComplete ? 'Implantação concluída' : 'Implantação guiada' }}</span>
@@ -127,23 +130,39 @@ const setupComplete = computed(() => completed.value === steps.value.length)
           }}
         </p>
       </div>
-      <div class="setup-progress" :aria-label="`${completed} de ${steps.length} etapas concluídas`">
+      <div
+        class="setup-progress"
+        :aria-label="`${completed} de ${steps.length} etapas concluídas`"
+      >
         <strong>{{ completed }}/{{ steps.length }}</strong>
-        <NProgress type="line" :percentage="percent" :show-indicator="false" />
+        <NProgress
+          type="line"
+          :percentage="percent"
+          :show-indicator="false"
+        />
       </div>
     </header>
 
-    <ol v-if="!setupComplete" class="setup-steps">
+    <ol
+      v-if="!setupComplete"
+      class="setup-steps"
+    >
       <li
         v-for="(step, index) in steps"
         :key="step.key"
         :class="{ done: step.done, current: !step.done && steps.slice(0, index).every((item) => item.done) }"
       >
-        <span class="step-number" aria-hidden="true">{{ step.done ? '✓' : index + 1 }}</span>
+        <span
+          class="step-number"
+          aria-hidden="true"
+        >{{ step.done ? '✓' : index + 1 }}</span>
         <div>
           <div class="step-title">
             <strong>{{ step.title }}</strong>
-            <NTag :type="step.done ? 'success' : 'default'" size="small">
+            <NTag
+              :type="step.done ? 'success' : 'default'"
+              size="small"
+            >
               {{ step.done ? 'Concluído' : 'Pendente' }}
             </NTag>
           </div>
@@ -156,11 +175,18 @@ const setupComplete = computed(() => completed.value === steps.value.length)
           >
             {{ step.action }}
           </NButton>
-          <details v-if="step.key === 'witness' && !step.done" class="step-help">
+          <details
+            v-if="step.key === 'witness' && !step.done"
+            class="step-help"
+          >
             <summary>Como preparar o witness</summary>
             <p>Na terceira máquina, fora dos dois nós, execute uma única vez:</p>
             <code>{{ witnessInstallCommand }}</code>
-            <NButton size="tiny" secondary @click="copyWitnessInstallCommand">
+            <NButton
+              size="tiny"
+              secondary
+              @click="copyWitnessInstallCommand"
+            >
               {{ copied ? 'Copiado' : 'Copiar comando' }}
             </NButton>
             <small>
@@ -179,7 +205,12 @@ const setupComplete = computed(() => completed.value === steps.value.length)
             : 'O assistente usa a telemetria real dos agentes; etapas não são marcadas manualmente.'
         }}
       </span>
-      <NButton v-if="setupComplete" size="small" secondary @click="emit('openOperations')">
+      <NButton
+        v-if="setupComplete"
+        size="small"
+        secondary
+        @click="emit('openOperations')"
+      >
         Ir para operação
       </NButton>
     </footer>
@@ -191,28 +222,28 @@ const setupComplete = computed(() => completed.value === steps.value.length)
   width: min(100%, 1080px);
   margin: 0 auto 14px;
   overflow: hidden;
-  border: 1px solid rgba(56, 189, 248, .24);
-  border-radius: 12px;
-  background: linear-gradient(145deg, rgba(14, 116, 144, .1), rgba(15, 23, 42, .65));
+  border: 1px solid var(--na-border);
+  border-radius: var(--na-radius-card);
+  background: var(--na-surface);
 }
 .setup-header {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 180px;
   gap: 24px;
   padding: 18px 20px;
-  border-bottom: 1px solid rgba(148, 163, 184, .16);
+  border-bottom: 1px solid var(--na-border);
 }
 .eyebrow {
-  color: #7dd3fc;
+  color: var(--na-text-muted);
   font-size: .6875rem;
   font-weight: 700;
   letter-spacing: .07em;
   text-transform: uppercase;
 }
-.setup-header h2 { margin: 5px 0 0; color: #f8fafc; font-size: 1.05rem; }
-.setup-header p { margin: 5px 0 0; color: #a5b4c7; font-size: .8125rem; line-height: 1.5; }
+.setup-header h2 { margin: 5px 0 0; color: var(--na-text-strong); font-size: 1.05rem; }
+.setup-header p { margin: 5px 0 0; color: var(--na-text-muted); font-size: .8125rem; line-height: 1.5; }
 .setup-progress { align-self: center; }
-.setup-progress strong { display: block; margin-bottom: 6px; color: #e0f2fe; text-align: right; }
+.setup-progress strong { display: block; margin-bottom: 6px; color: var(--na-text); text-align: right; }
 .setup-steps {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -220,32 +251,32 @@ const setupComplete = computed(() => completed.value === steps.value.length)
   margin: 0;
   padding: 1px;
   list-style: none;
-  background: rgba(148, 163, 184, .12);
+  background: var(--na-border);
 }
 .setup-steps li {
   display: grid;
   grid-template-columns: 28px minmax(0, 1fr);
   gap: 11px;
   padding: 14px 16px;
-  background: rgba(15, 23, 42, .94);
+  background: var(--na-surface);
 }
-.setup-steps li.current { box-shadow: inset 3px 0 #38bdf8; }
+.setup-steps li.current { box-shadow: inset 3px 0 var(--na-accent); }
 .step-number {
   display: grid;
   width: 26px;
   height: 26px;
   place-items: center;
-  border: 1px solid rgba(148, 163, 184, .34);
+  border: 1px solid var(--na-border-strong);
   border-radius: 50%;
-  color: #cbd5e1;
+  color: var(--na-text);
   font-size: .75rem;
   font-weight: 700;
 }
-.done .step-number { border-color: rgba(34, 197, 94, .44); color: #86efac; background: rgba(22, 163, 74, .12); }
+.done .step-number { border-color: var(--na-success-text); color: var(--na-success-text); background: transparent; }
 .step-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.step-title strong { color: #e2e8f0; font-size: .8125rem; }
-.setup-steps p { margin: 5px 0 9px; color: #94a3b8; font-size: .75rem; line-height: 1.45; }
-.step-help { margin-top: 7px; color: #bae6fd; font-size: .75rem; }
+.step-title strong { color: var(--na-text-strong); font-size: .8125rem; }
+.setup-steps p { margin: 5px 0 9px; color: var(--na-text-muted); font-size: .75rem; line-height: 1.45; }
+.step-help { margin-top: 7px; color: var(--na-accent); font-size: .75rem; }
 .step-help summary { cursor: pointer; font-weight: 650; }
 .step-help code {
   display: block;
@@ -253,10 +284,10 @@ const setupComplete = computed(() => completed.value === steps.value.length)
   padding: 8px;
   overflow-wrap: anywhere;
   border-radius: 6px;
-  color: #e0f2fe;
-  background: rgba(2, 6, 23, .72);
+  color: var(--na-text);
+  background: var(--na-surface-code);
 }
-.step-help small { display: block; margin-top: 8px; color: #94a3b8; line-height: 1.45; }
+.step-help small { display: block; margin-top: 8px; color: var(--na-text-muted); line-height: 1.45; }
 .step-help small code { display: inline; margin: 0; padding: 0; background: transparent; }
 .setup-footer {
   display: flex;
@@ -264,7 +295,7 @@ const setupComplete = computed(() => completed.value === steps.value.length)
   justify-content: space-between;
   gap: 16px;
   padding: 11px 16px;
-  color: #94a3b8;
+  color: var(--na-text-muted);
   font-size: .75rem;
 }
 @media (max-width: 720px) {

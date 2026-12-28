@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { NAlert, NButton, NCard, NEmpty, NSpin, NTag, NText, useMessage } from 'naive-ui'
+import { NAlert, NButton, NCard, NEmpty, NSpin, NTag, useMessage } from 'naive-ui'
 import type { HostPublic, HostQuickAccessItem, InventoryNodePublic, UserDashboardSummary } from '@nodeaccess/shared'
 import { useI18n } from 'vue-i18n'
 import { favoriteHostIds, recentHostIds, markHostAsRecent, toggleFavoriteHost } from '@/services/host-quick-access.service'
@@ -16,6 +16,11 @@ import { resetTerminalLayout } from '@/services/terminal-layout.service'
 import { useAuthStore } from '@/stores/auth'
 import { useTerminalStore } from '@/stores/terminals'
 import { exactRecentAccess, formatRecentAccess } from '@/utils/host-recent-access'
+import HomeNumbers from '@/components/home/HomeNumbers.vue'
+import HomeOpenSessions from '@/components/home/HomeOpenSessions.vue'
+import HomeSteps from '@/components/home/HomeSteps.vue'
+import PageHeader from '@/components/ui/PageHeader.vue'
+import { homeHeadline, homeSteps } from '@/services/home-story'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -47,6 +52,7 @@ async function loadQuickFolders(): Promise<void> {
   const results = await Promise.allSettled([inventoryService.list(), hostService.getSidebarBootstrap()])
   inventoryFolders.value = results[0].status === 'fulfilled' ? results[0].value.data : []
   personalFolders.value = results[1].status === 'fulfilled' ? results[1].value.data.folders : []
+  hostTotal.value = results[1].status === 'fulfilled' ? results[1].value.data.summary?.all ?? null : null
 }
 const recentClock = ref(Date.now())
 let refreshTimer: ReturnType<typeof setInterval> | null = null
@@ -103,12 +109,6 @@ const weeklyActivityTotals = computed(() =>
 )
 const activityCards = computed(() => [
   {
-    key: 'activeSessions',
-    label: t('userDashboard.cards.activeSessions'),
-    value: summary.value?.activeSessions ?? 0,
-    route: { name: 'terminal', query: { returnTo: 'dashboard' } },
-  },
-  {
     key: 'totalSessions30d',
     label: t('userDashboard.cards.totalSessions30d'),
     value: summary.value?.totalSessionsLast30Days ?? 0,
@@ -148,7 +148,7 @@ const activityCards = computed(() => [
     value: summary.value?.sharedSessionsParticipatedLast30Days ?? 0,
     route: { name: 'my-activity' },
   },
-])
+].filter((item) => item.value > 0))
 
 function formatTrendPeriodLabel(start: Date, end: Date): string {
   const inclusiveEnd = new Date(end.getTime() - 1)
@@ -168,6 +168,20 @@ const recentHosts = computed(() =>
     .filter((host): host is HostPublic => !!host)
     .slice(0, 6),
 )
+
+const hostTotal = ref<number | null>(null)
+const steps = computed(() => homeSteps({
+  hostTotal: hostTotal.value,
+  sessions: summary.value?.totalSessionsLast30Days ?? recentHostIds.value.length,
+  favorites: favoriteHostIds.value.length,
+  canCreateHosts: auth.isAdmin || auth.user?.canManageHosts === true,
+}))
+const headline = computed(() => homeHeadline(termStore.tabs.length, recentHosts.value.length))
+
+function returnToSession(id: string): void {
+  termStore.activate(id)
+  void router.push({ name: 'terminal' })
+}
 
 function canConnectHost(host: HostPublic): boolean {
   return auth.isAdmin || host.accessPermissions?.connect === true
@@ -224,6 +238,7 @@ async function openTopHost(host: UserDashboardSummary['topHostsLast30Days'][numb
 }
 
 async function loadQuickAccessHosts(): Promise<void> {
+  void loadQuickFolders()
   const ids = [...new Set([...favoriteHostIds.value, ...recentHostIds.value])]
   if (ids.length === 0) {
     quickAccessHosts.value = []
@@ -231,7 +246,6 @@ async function loadQuickAccessHosts(): Promise<void> {
     return
   }
 
-  void loadQuickFolders()
   try {
     const { data } = await hostService.listQuickAccess(ids)
     quickAccessItems.value = data
@@ -302,34 +316,34 @@ function onAccessChanged(): void {
 </script>
 
 <template>
-  <div class="p-6">
-    <div class="flex items-center justify-between mb-7">
-      <div>
-        <h1 class="text-xl font-semibold text-white">
-          {{ $t('userDashboard.title') }}
-        </h1>
-        <NText
-          depth="3"
-          class="text-sm"
+  <div class="na-page">
+    <PageHeader
+      :title="$t('userDashboard.title')"
+      :description="$t(`userDashboard.headline.${headline}`, { count: termStore.tabs.length }, termStore.tabs.length)"
+    >
+      <template #actions>
+        <NButton
+          :type="steps.length ? 'default' : 'primary'"
+          @click="router.push({ name: 'hosts' })"
         >
-          {{ $t('userDashboard.subtitle') }}
-        </NText>
-      </div>
-      <NButton
-        size="small"
-        ghost
-        @click="() => load()"
-      >
-        {{ $t('userDashboard.refresh') }}
-      </NButton>
-    </div>
+          {{ $t('userDashboard.viewHosts') }}
+        </NButton>
+      </template>
+    </PageHeader>
 
     <NAlert
       v-if="error"
       type="error"
       :title="error"
       class="mb-6"
-    />
+    >
+      <NButton
+        size="small"
+        @click="() => load()"
+      >
+        {{ $t('common.retry') }}
+      </NButton>
+    </NAlert>
 
     <div
       v-if="loading"
@@ -339,90 +353,72 @@ function onAccessChanged(): void {
     </div>
 
     <template v-else>
-      <div class="grid grid-cols-1 gap-4 xl:grid-cols-[1.2fr_0.8fr]">
-        <NCard
-          :bordered="false"
-          class="na-card"
-        >
-          <template #header>
-            <div class="flex items-center justify-between gap-3">
-              <div>
-                <div class="text-sm font-semibold text-white">
-                  {{ $t('userDashboard.quickAccess.title') }}
-                </div>
-                <div class="text-xs text-gray-400">
-                  {{ $t('userDashboard.quickAccess.subtitle') }}
-                </div>
-              </div>
-              <NButton
-                text
-                size="small"
-                @click="router.push({ name: 'hosts' })"
-              >
-                {{ $t('userDashboard.viewHosts') }}
-              </NButton>
-            </div>
-          </template>
+      <HomeSteps
+        v-if="steps.length"
+        :steps="steps"
+        @go="router.push({ name: 'hosts' })"
+      />
+      <HomeOpenSessions
+        v-if="termStore.tabs.length"
+        :tabs="termStore.tabs"
+        @open="returnToSession"
+      />
 
-          <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <div>
-              <div class="mb-2 text-xs uppercase tracking-[0.18em] text-gray-500">
-                {{ $t('userDashboard.quickAccess.favorites') }}
-              </div>
-              <div
-                v-if="favoriteHosts.length"
-                class="space-y-2"
-              >
-                <div
-                  v-for="host in favoriteHosts"
-                  :key="host.id"
-                  class="flex min-w-0 items-center gap-1"
-                >
-                  <QuickAccessHostCard
-                    class="min-w-0 flex-1"
-                    :favorite="true"
-                    :host="host"
-                    :folder-name="quickFolderName(host)"
-                    :folder-path="quickFolderPath(host)"
-                    :protocol-label="(host.accessProtocol ?? 'ssh').toUpperCase()"
-                    :access-label="recentAccessLabel(host.id)"
-                    :access-title="recentAccessTitle(host.id)"
-                    :last-accessed-at="recentAccessByHostId.get(host.id)?.lastAccessedAt"
-                    :active="recentAccessByHostId.get(host.id)?.active"
-                    :disabled="!canConnectHost(host)"
-                    :disabled-reason="t('hosts.inventoryAcl.connectRequired')"
-                    @click="openHost(host)"
-                  />
-                  <NButton
-                    text
-                    size="tiny"
-                    :title="t('hosts.removeFavorite')"
-                    :aria-label="t('hosts.removeFavorite') + ': ' + host.name"
-                    @click="toggleFavoriteHost(host.id)"
-                  >
-                    ×
-                  </NButton>
-                </div>
-              </div>
-              <NEmpty
-                v-else
-                :description="$t('userDashboard.quickAccess.emptyFavorites')"
-                class="py-4"
+      <NCard
+        v-if="recentHosts.length || favoriteHosts.length"
+        :bordered="false"
+        class="na-card"
+        :title="$t('userDashboard.quickAccess.title')"
+      >
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div>
+            <div class="mb-2 text-sm font-medium text-gray-300">
+              {{ $t('userDashboard.quickAccess.recent') }}
+            </div>
+            <div
+              v-if="recentHosts.length"
+              class="space-y-2"
+            >
+              <QuickAccessHostCard
+                v-for="host in recentHosts"
+                :key="host.id"
+                class="w-full"
+                :host="host"
+                :folder-name="quickFolderName(host)"
+                :folder-path="quickFolderPath(host)"
+                :protocol-label="(host.accessProtocol ?? 'ssh').toUpperCase()"
+                :access-label="recentAccessLabel(host.id)"
+                :access-title="recentAccessTitle(host.id)"
+                :last-accessed-at="recentAccessByHostId.get(host.id)?.lastAccessedAt"
+                :active="recentAccessByHostId.get(host.id)?.active"
+                :disabled="!canConnectHost(host)"
+                :disabled-reason="t('hosts.inventoryAcl.connectRequired')"
+                @click="openHost(host)"
               />
             </div>
+            <NEmpty
+              v-else
+              :description="$t('userDashboard.quickAccess.emptyRecent')"
+              class="py-4"
+            />
+          </div>
 
-            <div>
-              <div class="mb-2 text-xs uppercase tracking-[0.18em] text-gray-500">
-                {{ $t('userDashboard.quickAccess.recent') }}
-              </div>
+          <div>
+            <div class="mb-2 text-sm font-medium text-gray-300">
+              {{ $t('userDashboard.quickAccess.favorites') }}
+            </div>
+            <div
+              v-if="favoriteHosts.length"
+              class="space-y-2"
+            >
               <div
-                v-if="recentHosts.length"
-                class="space-y-2"
+                v-for="host in favoriteHosts"
+                :key="host.id"
+                class="flex min-w-0 items-center gap-1"
               >
                 <QuickAccessHostCard
-                  v-for="host in recentHosts"
-                  :key="host.id"
-                  class="w-full"
+                  class="min-w-0 flex-1"
+                  :favorite="true"
                   :host="host"
                   :folder-name="quickFolderName(host)"
                   :folder-path="quickFolderPath(host)"
@@ -435,286 +431,131 @@ function onAccessChanged(): void {
                   :disabled-reason="t('hosts.inventoryAcl.connectRequired')"
                   @click="openHost(host)"
                 />
-              </div>
-              <NEmpty
-                v-else
-                :description="$t('userDashboard.quickAccess.emptyRecent')"
-                class="py-4"
-              />
-            </div>
-          </div>
-        </NCard>
-
-        <NCard
-          :bordered="false"
-          class="na-card"
-        >
-          <template #header>
-            <div>
-              <div class="text-sm font-semibold text-white">
-                {{ $t('userDashboard.activity.title') }}
-              </div>
-              <div class="text-xs text-gray-400">
-                {{ $t('userDashboard.activity.subtitle') }}
-              </div>
-            </div>
-          </template>
-
-          <div class="grid grid-cols-1 gap-3">
-            <button
-              v-for="card in activityCards"
-              :key="card.key"
-              type="button"
-              class="na-item na-item-hover group w-full rounded-lg border px-4 py-3 text-left focus:outline-hidden focus-visible:border-blue-400"
-              :aria-label="$t('userDashboard.activity.openCard', { label: card.label })"
-              @click="router.push(card.route)"
-            >
-              <div class="flex items-start justify-between gap-3">
-                <div class="min-w-0">
-                  <div class="text-xs uppercase tracking-[0.18em] text-gray-500">
-                    {{ card.label }}
-                  </div>
-                  <div class="mt-1 text-3xl font-semibold text-white">
-                    {{ card.value }}
-                  </div>
-                </div>
-                <span
-                  class="mt-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-gray-700 text-sm font-semibold text-gray-400 transition-colors group-hover:border-blue-500/50 group-hover:text-blue-300"
-                  aria-hidden="true"
+                <NButton
+                  text
+                  size="tiny"
+                  :title="t('hosts.removeFavorite')"
+                  :aria-label="t('hosts.removeFavorite') + ': ' + host.name"
+                  @click="toggleFavoriteHost(host.id)"
                 >
-                  &gt;
-                </span>
-              </div>
-              <div class="mt-2 text-xs text-gray-500 group-hover:text-gray-400">
-                {{ $t('userDashboard.activity.openHint') }}
-              </div>
-            </button>
-          </div>
-        </NCard>
-      </div>
-
-      <NCard
-        :bordered="false"
-        class="na-card mt-4"
-      >
-        <template #header>
-          <div>
-            <div class="text-sm font-semibold text-white">
-              {{ $t('userDashboard.trend.title') }}
-            </div>
-            <div class="text-xs text-gray-400">
-              {{ $t('userDashboard.trend.subtitle') }}
-            </div>
-            <div class="mt-1 text-[11px] text-gray-500">
-              {{ $t('userDashboard.trend.caption') }}
-            </div>
-            <div class="mt-2 flex flex-wrap gap-2 text-[11px] text-gray-400">
-              <NTag
-                size="small"
-                type="info"
-              >
-                {{ $t('userDashboard.trend.totalSessions', { count: weeklyActivityTotals.sessions }) }}
-              </NTag>
-              <NTag
-                size="small"
-                type="success"
-              >
-                {{ $t('userDashboard.trend.totalSharedSessions', { count: weeklyActivityTotals.sharedSessions }) }}
-              </NTag>
-            </div>
-          </div>
-        </template>
-
-        <NEmpty
-          v-if="!weeklyActivity.length"
-          :description="$t('userDashboard.trend.empty')"
-          class="py-8"
-        />
-
-        <div
-          v-else
-          class="grid grid-cols-1 gap-3 md:grid-cols-4"
-        >
-          <div
-            v-for="item in weeklyActivity"
-            :key="item.periodStart.toISOString()"
-            class="na-item rounded-lg border px-4 py-4"
-          >
-            <div class="text-xs uppercase tracking-[0.14em] text-gray-500">
-              {{ $t('userDashboard.trend.periodOf', { date: $d(item.periodStart, 'short') }) }}
-            </div>
-            <div class="mt-1 text-[11px] text-gray-500">
-              {{ formatTrendPeriodLabel(item.periodStart, item.periodEnd) }}
-            </div>
-            <div class="mt-3 space-y-3">
-              <div>
-                <div class="mb-1 flex items-center justify-between text-xs text-gray-400">
-                  <span>{{ $t('userDashboard.trend.sessions') }}</span>
-                  <span>{{ item.sessions }}</span>
-                </div>
-                <div class="na-code h-2 overflow-hidden rounded-full">
-                  <div
-                    class="h-full rounded-full bg-blue-500"
-                    :style="{ width: `${Math.max(8, (item.sessions / weeklyActivityMax) * 100)}%` }"
-                  />
-                </div>
-                <div class="mt-1 text-[11px] text-gray-500">
-                  {{ $t('userDashboard.trend.sessionsHelp') }}
-                </div>
-              </div>
-              <div>
-                <div class="mb-1 flex items-center justify-between text-xs text-gray-400">
-                  <span>{{ $t('userDashboard.trend.sharedSessions') }}</span>
-                  <span>{{ item.sharedSessions }}</span>
-                </div>
-                <div class="na-code h-2 overflow-hidden rounded-full">
-                  <div
-                    class="h-full rounded-full bg-emerald-500"
-                    :style="{ width: `${Math.max(8, (item.sharedSessions / weeklyActivityMax) * 100)}%` }"
-                  />
-                </div>
-                <div class="mt-1 text-[11px] text-gray-500">
-                  {{ $t('userDashboard.trend.sharedSessionsHelp') }}
-                </div>
+                  ×
+                </NButton>
               </div>
             </div>
+            <NEmpty
+              v-else
+              :description="$t('userDashboard.quickAccess.emptyFavorites')"
+              class="py-4"
+            />
           </div>
         </div>
       </NCard>
 
-      <NCard
-        :bordered="false"
-        class="na-card mt-4"
+      <section
+        v-if="activityCards.length"
+        class="mt-6"
       >
-        <template #header>
-          <div class="flex items-center justify-between gap-3">
+        <h2 class="mb-3 text-[15px] font-semibold text-white">
+          {{ $t('userDashboard.activity.title') }}
+        </h2>
+        <HomeNumbers
+          :items="activityCards"
+          @open="router.push($event)"
+        />
+      </section>
+
+      <details
+        v-if="activityCards.length"
+        class="mt-4"
+        data-home-details
+      >
+        <summary class="cursor-pointer py-2 text-sm text-gray-400">
+          {{ $t('userDashboard.activity.more') }}
+        </summary>
+        <NCard
+          :bordered="false"
+          class="na-card mt-4"
+        >
+          <template #header>
             <div>
               <div class="text-sm font-semibold text-white">
-                {{ $t('userDashboard.topHosts.title') }}
+                {{ $t('userDashboard.trend.title') }}
               </div>
               <div class="text-xs text-gray-400">
-                {{ $t('userDashboard.topHosts.subtitle') }}
+                {{ $t('userDashboard.trend.subtitle') }}
               </div>
-            </div>
-            <NButton
-              text
-              size="small"
-              @click="router.push({ name: 'hosts' })"
-            >
-              {{ $t('userDashboard.viewHosts') }}
-            </NButton>
-          </div>
-        </template>
-
-        <NEmpty
-          v-if="!summary?.topHostsLast30Days.length"
-          :description="$t('userDashboard.topHosts.empty')"
-          class="py-8"
-        />
-
-        <div
-          v-else
-          class="space-y-3"
-        >
-          <button
-            v-for="host in summary?.topHostsLast30Days"
-            :key="`top-${host.hostId}`"
-            type="button"
-            :class="[
-              'na-item w-full rounded-lg border px-4 py-3 text-left transition-colors',
-              host.hostDeleted
-                ? 'cursor-not-allowed opacity-80'
-                : 'na-item-hover',
-            ]"
-            :aria-disabled="host.hostDeleted"
-            @click="openTopHost(host)"
-          >
-            <div class="flex items-center justify-between gap-3">
-              <div class="min-w-0">
-                <div class="truncate text-sm font-medium text-white">
-                  {{ host.hostName }}
-                </div>
-                <div class="truncate text-xs font-mono text-gray-500">
-                  {{ host.hostIp }}
-                </div>
+              <div class="mt-1 text-[11px] text-gray-500">
+                {{ $t('userDashboard.trend.caption') }}
+              </div>
+              <div class="mt-2 flex flex-wrap gap-2 text-[11px] text-gray-400">
                 <NTag
-                  v-if="host.hostDeleted"
                   size="small"
-                  type="warning"
-                  class="mt-1"
+                  type="info"
                 >
-                  {{ $t('hosts.messages.hostDeleted') }}
+                  {{ $t('userDashboard.trend.totalSessions', { count: weeklyActivityTotals.sessions }) }}
                 </NTag>
-              </div>
-              <NTag
-                size="small"
-                type="info"
-              >
-                {{ $t('userDashboard.topHosts.accessCount', { count: host.accessCount }) }}
-              </NTag>
-            </div>
-            <div class="na-code mt-2 h-2 overflow-hidden rounded-full">
-              <div
-                class="h-full rounded-full bg-blue-500"
-                :style="{ width: `${Math.max(18, (host.accessCount / Math.max(...(summary?.topHostsLast30Days.map((item) => item.accessCount) ?? [1]))) * 100)}%` }"
-              />
-            </div>
-            <div class="mt-2 text-xs text-gray-500">
-              {{ $t('userDashboard.topHosts.lastAccessed', { date: $d(host.lastAccessedAt, 'short') }) }}
-            </div>
-            <div
-              v-if="host.hostDeleted"
-              class="mt-2 text-xs text-amber-300/80"
-            >
-              {{ $t('userDashboard.topHosts.deletedHostHint') }}
-            </div>
-          </button>
-        </div>
-      </NCard>
-
-      <div class="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <NCard
-          :bordered="false"
-          class="na-card"
-        >
-          <template #header>
-            <div>
-              <div class="text-sm font-semibold text-white">
-                {{ $t('userDashboard.snippets.title') }}
-              </div>
-              <div class="text-xs text-gray-400">
-                {{ $t('userDashboard.snippets.subtitle') }}
-              </div>
-            </div>
-          </template>
-
-          <NEmpty
-            v-if="!summary?.topSnippetsLast30Days.length"
-            :description="$t('userDashboard.snippets.empty')"
-            class="py-8"
-          />
-
-          <div
-            v-else
-            class="space-y-3"
-          >
-            <div
-              v-for="snippet in summary?.topSnippetsLast30Days"
-              :key="`snippet-${snippet.snippetId}`"
-              class="na-item rounded-lg border px-4 py-3"
-            >
-              <div class="flex items-center justify-between gap-3">
-                <div class="min-w-0">
-                  <div class="truncate text-sm font-medium text-white">
-                    {{ snippet.snippetName }}
-                  </div>
-                </div>
                 <NTag
                   size="small"
                   type="success"
                 >
-                  {{ $t('userDashboard.snippets.usageCount', { count: snippet.usageCount }) }}
+                  {{ $t('userDashboard.trend.totalSharedSessions', { count: weeklyActivityTotals.sharedSessions }) }}
                 </NTag>
+              </div>
+            </div>
+          </template>
+
+          <NEmpty
+            v-if="!weeklyActivity.length"
+            :description="$t('userDashboard.trend.empty')"
+            class="py-8"
+          />
+
+          <div
+            v-else
+            class="grid grid-cols-1 gap-3 md:grid-cols-4"
+          >
+            <div
+              v-for="item in weeklyActivity"
+              :key="item.periodStart.toISOString()"
+              class="na-item rounded-lg border px-4 py-4"
+            >
+              <div class="text-xs uppercase tracking-[0.14em] text-gray-500">
+                {{ $t('userDashboard.trend.periodOf', { date: $d(item.periodStart, 'short') }) }}
+              </div>
+              <div class="mt-1 text-[11px] text-gray-500">
+                {{ formatTrendPeriodLabel(item.periodStart, item.periodEnd) }}
+              </div>
+              <div class="mt-3 space-y-3">
+                <div>
+                  <div class="mb-1 flex items-center justify-between text-xs text-gray-400">
+                    <span>{{ $t('userDashboard.trend.sessions') }}</span>
+                    <span>{{ item.sessions }}</span>
+                  </div>
+                  <div class="na-code h-2 overflow-hidden rounded-full">
+                    <div
+                      class="h-full rounded-full bg-blue-500"
+                      :style="{ width: `${Math.max(8, (item.sessions / weeklyActivityMax) * 100)}%` }"
+                    />
+                  </div>
+                  <div class="mt-1 text-[11px] text-gray-500">
+                    {{ $t('userDashboard.trend.sessionsHelp') }}
+                  </div>
+                </div>
+                <div>
+                  <div class="mb-1 flex items-center justify-between text-xs text-gray-400">
+                    <span>{{ $t('userDashboard.trend.sharedSessions') }}</span>
+                    <span>{{ item.sharedSessions }}</span>
+                  </div>
+                  <div class="na-code h-2 overflow-hidden rounded-full">
+                    <div
+                      class="h-full rounded-full bg-emerald-500"
+                      :style="{ width: `${Math.max(8, (item.sharedSessions / weeklyActivityMax) * 100)}%` }"
+                    />
+                  </div>
+                  <div class="mt-1 text-[11px] text-gray-500">
+                    {{ $t('userDashboard.trend.sharedSessionsHelp') }}
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -722,22 +563,31 @@ function onAccessChanged(): void {
 
         <NCard
           :bordered="false"
-          class="na-card"
+          class="na-card mt-4"
         >
           <template #header>
-            <div>
-              <div class="text-sm font-semibold text-white">
-                {{ $t('userDashboard.sshTunnel.title') }}
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <div class="text-sm font-semibold text-white">
+                  {{ $t('userDashboard.topHosts.title') }}
+                </div>
+                <div class="text-xs text-gray-400">
+                  {{ $t('userDashboard.topHosts.subtitle') }}
+                </div>
               </div>
-              <div class="text-xs text-gray-400">
-                {{ $t('userDashboard.sshTunnel.subtitle') }}
-              </div>
+              <NButton
+                text
+                size="small"
+                @click="router.push({ name: 'hosts' })"
+              >
+                {{ $t('userDashboard.viewHosts') }}
+              </NButton>
             </div>
           </template>
 
           <NEmpty
-            v-if="!(summary?.topSshTunnelsLast30Days?.length ?? 0)"
-            :description="$t('userDashboard.sshTunnel.empty')"
+            v-if="!summary?.topHostsLast30Days.length"
+            :description="$t('userDashboard.topHosts.empty')"
             class="py-8"
           />
 
@@ -745,31 +595,161 @@ function onAccessChanged(): void {
             v-else
             class="space-y-3"
           >
-            <div
-              v-for="forwarding in summary?.topSshTunnelsLast30Days ?? []"
-              :key="`web-${forwarding.forwardingId}`"
-              class="na-item rounded-lg border px-4 py-3"
+            <button
+              v-for="host in summary?.topHostsLast30Days"
+              :key="`top-${host.hostId}`"
+              type="button"
+              :class="[
+                'na-item w-full rounded-lg border px-4 py-3 text-left transition-colors',
+                host.hostDeleted
+                  ? 'cursor-not-allowed opacity-80'
+                  : 'na-item-hover',
+              ]"
+              :aria-disabled="host.hostDeleted"
+              @click="openTopHost(host)"
             >
               <div class="flex items-center justify-between gap-3">
                 <div class="min-w-0">
                   <div class="truncate text-sm font-medium text-white">
-                    {{ forwarding.label }}
+                    {{ host.hostName }}
                   </div>
-                  <div class="truncate text-xs text-gray-500">
-                    {{ forwarding.hostName }}
+                  <div class="truncate text-xs font-mono text-gray-500">
+                    {{ host.hostIp }}
                   </div>
+                  <NTag
+                    v-if="host.hostDeleted"
+                    size="small"
+                    type="warning"
+                    class="mt-1"
+                  >
+                    {{ $t('hosts.messages.hostDeleted') }}
+                  </NTag>
                 </div>
                 <NTag
                   size="small"
-                  type="warning"
+                  type="info"
                 >
-                  {{ $t('userDashboard.sshTunnel.usageCount', { count: forwarding.usageCount }) }}
+                  {{ $t('userDashboard.topHosts.accessCount', { count: host.accessCount }) }}
                 </NTag>
               </div>
-            </div>
+              <div class="na-code mt-2 h-2 overflow-hidden rounded-full">
+                <div
+                  class="h-full rounded-full bg-blue-500"
+                  :style="{ width: `${Math.max(18, (host.accessCount / Math.max(...(summary?.topHostsLast30Days.map((item) => item.accessCount) ?? [1]))) * 100)}%` }"
+                />
+              </div>
+              <div class="mt-2 text-xs text-gray-500">
+                {{ $t('userDashboard.topHosts.lastAccessed', { date: $d(host.lastAccessedAt, 'short') }) }}
+              </div>
+              <div
+                v-if="host.hostDeleted"
+                class="mt-2 text-xs text-amber-300/80"
+              >
+                {{ $t('userDashboard.topHosts.deletedHostHint') }}
+              </div>
+            </button>
           </div>
         </NCard>
-      </div>
+
+        <div class="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-2">
+          <NCard
+            :bordered="false"
+            class="na-card"
+          >
+            <template #header>
+              <div>
+                <div class="text-sm font-semibold text-white">
+                  {{ $t('userDashboard.snippets.title') }}
+                </div>
+                <div class="text-xs text-gray-400">
+                  {{ $t('userDashboard.snippets.subtitle') }}
+                </div>
+              </div>
+            </template>
+
+            <NEmpty
+              v-if="!summary?.topSnippetsLast30Days.length"
+              :description="$t('userDashboard.snippets.empty')"
+              class="py-8"
+            />
+
+            <div
+              v-else
+              class="space-y-3"
+            >
+              <div
+                v-for="snippet in summary?.topSnippetsLast30Days"
+                :key="`snippet-${snippet.snippetId}`"
+                class="na-item rounded-lg border px-4 py-3"
+              >
+                <div class="flex items-center justify-between gap-3">
+                  <div class="min-w-0">
+                    <div class="truncate text-sm font-medium text-white">
+                      {{ snippet.snippetName }}
+                    </div>
+                  </div>
+                  <NTag
+                    size="small"
+                    type="success"
+                  >
+                    {{ $t('userDashboard.snippets.usageCount', { count: snippet.usageCount }) }}
+                  </NTag>
+                </div>
+              </div>
+            </div>
+          </NCard>
+
+          <NCard
+            :bordered="false"
+            class="na-card"
+          >
+            <template #header>
+              <div>
+                <div class="text-sm font-semibold text-white">
+                  {{ $t('userDashboard.sshTunnel.title') }}
+                </div>
+                <div class="text-xs text-gray-400">
+                  {{ $t('userDashboard.sshTunnel.subtitle') }}
+                </div>
+              </div>
+            </template>
+
+            <NEmpty
+              v-if="!(summary?.topSshTunnelsLast30Days?.length ?? 0)"
+              :description="$t('userDashboard.sshTunnel.empty')"
+              class="py-8"
+            />
+
+            <div
+              v-else
+              class="space-y-3"
+            >
+              <div
+                v-for="forwarding in summary?.topSshTunnelsLast30Days ?? []"
+                :key="`web-${forwarding.forwardingId}`"
+                class="na-item rounded-lg border px-4 py-3"
+              >
+                <div class="flex items-center justify-between gap-3">
+                  <div class="min-w-0">
+                    <div class="truncate text-sm font-medium text-white">
+                      {{ forwarding.label }}
+                    </div>
+                    <div class="truncate text-xs text-gray-500">
+                      {{ forwarding.hostName }}
+                    </div>
+                  </div>
+                  <NTag
+                    size="small"
+                    type="warning"
+                  >
+                    {{ $t('userDashboard.sshTunnel.usageCount', { count: forwarding.usageCount }) }}
+                  </NTag>
+                </div>
+              </div>
+            </div>
+          </NCard>
+        </div>
+      </details>
     </template>
   </div>
 </template>

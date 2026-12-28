@@ -2,6 +2,8 @@ import api from './api'
 import { cacheTtls } from './cache-ttl.service'
 import { createTimedPromiseCache } from './service-cache'
 
+// A refused or interrupted change also clears the cached list: it may be gone, or have been applied without an answer.
+
 export type AgentMode = 'USER_BOUND' | 'SERVICE_BOUND'
 export type AgentType = 'PROXY_AGENT' | 'PRIVATE_ACCESS_CONNECTOR'
 
@@ -99,42 +101,37 @@ export const agentService = {
   },
 
   create(input: { name: string; agentMode?: AgentMode; agentType?: AgentType; privateAccess?: PrivateAccessConfig }): ReturnType<typeof api.post<CreateAgentResult>> {
-    return api.post<CreateAgentResult>('/agents', input).then((res) => {
+    return api.post<CreateAgentResult>('/agents', input).finally(() => {
       agentListCache.clear()
       agentStatusCache.clear()
-      return res
     })
   },
 
   revoke(id: number): ReturnType<typeof api.delete> {
-    return api.delete(`/agents/${id}`).then((res) => {
+    return api.delete(`/agents/${id}`).finally(() => {
       agentListCache.clear()
       agentStatusCache.clear()
-      return res
     })
   },
 
   permanentDelete(id: number): ReturnType<typeof api.delete> {
-    return api.delete(`/agents/${id}/permanent`).then((res) => {
+    return api.delete(`/agents/${id}/permanent`).finally(() => {
       agentListCache.clear()
       agentStatusCache.clear()
-      return res
     })
   },
 
   reactivate(id: number): ReturnType<typeof api.post> {
-    return api.post(`/agents/${id}/reactivate`, {}).then((res) => {
+    return api.post(`/agents/${id}/reactivate`, {}).finally(() => {
       agentListCache.clear()
       agentStatusCache.clear()
-      return res
     })
   },
 
   setDefault(id: number): ReturnType<typeof api.post> {
-    return api.post(`/agents/${id}/default`, {}).then((res) => {
+    return api.post(`/agents/${id}/default`, {}).finally(() => {
       agentListCache.clear()
       agentStatusCache.clear()
-      return res
     })
   },
 

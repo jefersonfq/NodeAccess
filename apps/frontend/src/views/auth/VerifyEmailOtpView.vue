@@ -22,7 +22,7 @@ const codeInput   = ref<InputInst | null>(null)
 
 let timer: ReturnType<typeof setInterval> | null = null
 
-function startCountdown(seconds: number) {
+function startCountdown(seconds: number): void {
   countdown.value = seconds
   timer = setInterval(() => {
     if (countdown.value > 0) {
@@ -35,7 +35,7 @@ function startCountdown(seconds: number) {
 
 onMounted(async () => {
   if (!auth.tempToken) {
-    router.push({ name: 'login', query: { redirect: getSafeRedirectTarget(route.query) } })
+    void router.push({ name: 'login', query: { redirect: getSafeRedirectTarget(route.query) } })
     return
   }
   await sendOtp()
@@ -45,7 +45,7 @@ onMounted(async () => {
 
 onUnmounted(() => { if (timer) clearInterval(timer) })
 
-async function sendOtp() {
+async function sendOtp(): Promise<void> {
   resending.value = true
   error.value = null
   try {
@@ -58,16 +58,16 @@ async function sendOtp() {
   }
 }
 
-async function verify() {
+async function verify(): Promise<void> {
   if (code.value.length !== 6) { error.value = t('auth.verifyEmailOtp.codeLength'); return }
   error.value   = null
   loading.value = true
   try {
     const { data } = await authService.verifyEmailOtp(code.value, auth.tempToken!)
     auth.completeLogin(data.accessToken, data.refreshToken)
-    router.push(getSafeRedirectTarget(route.query))
-  } catch (err: any) {
-    error.value = err?.response?.data?.message ?? t('auth.verifyEmailOtp.invalidCode')
+    void router.push(getSafeRedirectTarget(route.query))
+  } catch (err: unknown) {
+    error.value = (err as { response?: { data?: { message?: string } } })?.response?.data?.message ?? t('auth.verifyEmailOtp.invalidCode')
   } finally {
     loading.value = false
   }
@@ -75,15 +75,29 @@ async function verify() {
 </script>
 
 <template>
-  <NCard :bordered="false" style="background: #1e1e22;">
-    <NSpace vertical align="center" class="mb-4">
-      <NText class="text-lg font-semibold">{{ $t('auth.verifyEmailOtp.title') }}</NText>
-      <NText depth="3" class="text-sm text-center">
+  <NCard :bordered="false">
+    <NSpace
+      vertical
+      align="center"
+      class="mb-4"
+    >
+      <NText class="text-lg font-semibold">
+        {{ $t('auth.verifyEmailOtp.title') }}
+      </NText>
+      <NText
+        depth="3"
+        class="text-sm text-center"
+      >
         {{ $t('auth.verifyEmailOtp.description') }}
       </NText>
     </NSpace>
 
-    <NAlert v-if="error" type="error" class="mb-4" :title="error" />
+    <NAlert
+      v-if="error"
+      type="error"
+      class="mb-4"
+      :title="error"
+    />
 
     <NInput
       ref="codeInput"
@@ -95,7 +109,13 @@ async function verify() {
       @keyup.enter="verify"
     />
 
-    <NButton type="primary" block class="mt-4" :loading="loading" @click="verify">
+    <NButton
+      type="primary"
+      block
+      class="mt-4"
+      :loading="loading"
+      @click="verify"
+    >
       {{ $t('auth.verifyEmailOtp.submit') }}
     </NButton>
 
@@ -112,7 +132,12 @@ async function verify() {
         : $t('auth.verifyEmailOtp.resend') }}
     </NButton>
 
-    <NButton text block class="mt-1" @click="router.push({ name: 'verify-totp', query: { redirect: getSafeRedirectTarget(route.query) } })">
+    <NButton
+      text
+      block
+      class="mt-1"
+      @click="router.push({ name: 'verify-totp', query: { redirect: getSafeRedirectTarget(route.query) } })"
+    >
       {{ $t('auth.verifyEmailOtp.backToTotp') }}
     </NButton>
   </NCard>

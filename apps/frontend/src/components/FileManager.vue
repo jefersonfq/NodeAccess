@@ -3,7 +3,7 @@ import ManualLink from '@/components/manual/ManualLink.vue'
 import { ref, computed, watch, h, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
-  NTree, NButton, NSpace, NText, NSpin, NEmpty, NInput, NProgress, NTooltip, NAlert, NDropdown, NModal,
+  NTree, NButton, NSpace, NSpin, NInput, NProgress, NTooltip, NAlert, NDropdown, NModal,
   useMessage, useDialog,
 } from 'naive-ui'
 import type { TreeOption } from 'naive-ui'
@@ -19,6 +19,12 @@ import { hasTerminalSftpChannel, homeViaTerminalSftp, listViaTerminalSftp } from
 import { usePlatform } from '@/composables/usePlatform'
 import FileUtilitiesModal from '@/components/FileUtilitiesModal.vue'
 import FileEditorModal from '@/components/FileEditorModal.vue'
+import FileIcon from '@/components/files/FileIcon.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
+import HelpButton from '@/components/ui/HelpButton.vue'
+import RowMenu from '@/components/ui/RowMenu.vue'
+import StatusLabel from '@/components/ui/StatusLabel.vue'
+import { rowMenuOptions, type RowAction } from '@/components/ui/row-menu'
 
 const utilityContext = ref<{ sessionId: number; hostId: number; path: string; mode: 'copy' | 'edit' } | null>(null)
 function openUtility(mode: 'copy' | 'edit', path: string): void { if (props.sessionId && hasTerminalSftpChannel(props.sessionId)) utilityContext.value = { sessionId: props.sessionId, hostId: props.hostId, path, mode } }
@@ -186,7 +192,7 @@ function makeNode(path: string, label: string): TreeOption {
     label,
     isLeaf:   false,
     children: undefined,
-    prefix:   () => h('span', { style: 'margin-right:4px;font-size:13px' }, '📁'),
+    prefix:   () => h(FileIcon, { entry: { name: label, type: 'directory' }, style: 'margin-right:4px' }),
   }
 }
 
@@ -202,7 +208,9 @@ async function loadTreeChildren(node: TreeOption): Promise<void> {
     node.children = dirs.length > 0 ? dirs.map(e => makeNode(e.path, e.name)) : []
   } catch {
     if (disposed || version !== connectionVersion) return
-    node.children = []
+    // Unknown is not empty: closing the branch lets the person open it again.
+    node.children = undefined
+    expandedKeys.value = expandedKeys.value.filter(key => key !== path)
   }
 }
 
@@ -259,20 +267,23 @@ const sorted = computed(() =>
   }),
 )
 
+/** Path of the rows on screen: a refresh of the same folder keeps them until the answer arrives. */
+let listedPath: string | null = null
 async function loadDir(path: string): Promise<void> {
   const request = ++listingVersion
   const version = connectionVersion
   loading.value = true
   directoryError.value = null
-  entries.value = []
+  if (path !== listedPath) entries.value = []
   try {
     const data = await listDirectory(path)
     if (disposed || request !== listingVersion || version !== connectionVersion) return
     entries.value = data.entries
+    listedPath = path
   } catch (err) {
     if (disposed || request !== listingVersion || version !== connectionVersion) return
     const error = await getSftpErrorMessage(err, t('fileManager.messages.loadError'))
-    if (!disposed && request === listingVersion && version === connectionVersion) directoryError.value = error
+    if (!disposed && request === listingVersion && version === connectionVersion) { directoryError.value = error; entries.value = []; listedPath = null }
   } finally {
     if (!disposed && request === listingVersion && version === connectionVersion) loading.value = false
   }
@@ -335,19 +346,6 @@ function formatSize(bytes: number, type: SftpEntry['type']): string {
 
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' })
-}
-
-function entryIcon(entry: SftpEntry): string {
-  if (entry.type === 'directory') return '📁'
-  if (entry.type === 'symlink')   return '🔗'
-  const ext = entry.name.split('.').pop()?.toLowerCase() ?? ''
-  if (['sh', 'bash', 'zsh', 'fish'].includes(ext)) return '⚙️'
-  if (['js', 'ts', 'py', 'go', 'rs', 'java', 'c', 'cpp', 'rb', 'php'].includes(ext)) return '📄'
-  if (['log', 'txt', 'md', 'rst'].includes(ext)) return '📝'
-  if (['zip', 'tar', 'gz', 'xz', 'bz2', 'rar', '7z'].includes(ext)) return '🗜️'
-  if (['jpg', 'jpeg', 'png', 'gif', 'svg', 'webp', 'ico'].includes(ext)) return '🖼️'
-  if (['json', 'yaml', 'yml', 'toml', 'xml', 'conf', 'env'].includes(ext)) return '⚙️'
-  return '📄'
 }
 
 // ── Upload ────────────────────────────────────────────────────────────────
@@ -552,6 +550,15 @@ function confirmDelete(entry: SftpEntry): void {
   })
 }
 
+// ── Toolbar ───────────────────────────────────────────────────────────────
+
+const STATUS_TONE = { connecting: 'warning', connected: 'success', error: 'danger' } as const
+const canChange = computed(() => status.value === 'connected' && !loading.value && !directoryError.value)
+const createOptions = computed(() => [{ label: t('fileManager.newFolder'), key: 'folder' }, { label: t('fileManager.newFile'), key: 'file' }])
+const utilityOptions = computed(() => [{ label: t('fileUtilities.copyTitle'), key: 'copy' }, { label: t('fileUtilities.editTitle'), key: 'edit' }])
+function runCreate(key: string): void { if (key === 'folder') openMkdirDialog(); else openTouchDialog() }
+function runUtility(key: string): void { openUtility(key === 'edit' ? 'edit' : 'copy', currentPath.value.replace(/\/$/, '') + '/') }
+
 // ── Context menu ──────────────────────────────────────────────────────────
 
 const ctxEntry = ref<SftpEntry | null>(null)
@@ -569,7 +576,7 @@ function openCtx(e: MouseEvent, entry: SftpEntry): void {
 
 function closeCtx(): void { showCtx.value = false }
 
-function entryActions(entry: SftpEntry): { label: string; key: string; }[] {
+function entryActions(entry: SftpEntry): RowAction[] {
   return [
     ...(entry.type === 'file' && props.sessionId && hasTerminalSftpChannel(props.sessionId) ? [{ label: t('fileUtilities.copyTitle'), key: 'copy-host' }, ...(canEdit(entry) ? [{ label: t('fileUtilities.editTitle'), key: 'external-edit' }] : [])] : []),
     ...(canEdit(entry) ? [{ label: t('fileManager.edit'), key: 'edit' }] : []),
@@ -579,7 +586,7 @@ function entryActions(entry: SftpEntry): { label: string; key: string; }[] {
       { label: t('fileManager.download'), key: 'download' },
     ] : []),
     { label: t('fileManager.rename'), key: 'rename' },
-    { label: t('fileManager.delete'), key: 'delete' },
+    { label: t('fileManager.delete'), key: 'delete', danger: true },
   ]
 }
 
@@ -642,73 +649,55 @@ watch(() => [props.hostId, props.sessionId] as const, () => initConnection(), { 
     @paste="pasteFiles"
     @click="closeCtx"
   >
-    <!-- ── Status bar ──────────────────────────────────────────────────── -->
-    <div class="flex flex-wrap items-center gap-2 px-3 py-1.5 border-b border-[var(--na-border)] shrink-0 bg-[var(--na-surface-soft)]">
-      <span
-        class="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full"
-        :class="{
-          'bg-yellow-400/10 text-yellow-400': status === 'connecting',
-          'bg-green-400/10  text-green-400': status === 'connected',
-          'bg-red-400/10    text-red-400': status === 'error',
-        }"
+    <!-- ── Toolbar: state on the left, one main action on the right ───── -->
+    <div
+      class="sftp-toolbar"
+      data-sftp-toolbar
+    >
+      <StatusLabel
+        :tone="STATUS_TONE[status]"
+        class="text-xs"
       >
-        <span
-          class="w-1.5 h-1.5 rounded-full"
-          :class="{
-            'bg-yellow-400 animate-pulse': status === 'connecting',
-            'bg-green-400': status === 'connected',
-            'bg-red-400': status === 'error',
-          }"
-        />
         {{ $t(`fileManager.status.${status}`) }}
-      </span>
-
-      <div class="flex-1" />
-      <NButton
-        size="tiny"
-        :disabled="!canPasteRemote || status !== 'connected' || loading || !!directoryError"
-        @click="pasteRemote()"
-      >
-        {{ t('sftpTransfer.paste') }}
-      </NButton>
-      <NTooltip trigger="click">
-        <template #trigger>
-          <NButton
-            size="tiny"
-            text
+      </StatusLabel>
+      <HelpButton :title="t('sftpTransfer.help')">
+        <ul class="sftp-help">
+          <li
+            v-for="step in ['send', 'between', 'save', 'limit']"
+            :key="step"
           >
-            {{ t('sftpTransfer.help') }}
-          </NButton>
-        </template>{{ t('sftpTransfer.gestures') }}
-      </NTooltip>
+            {{ t(`sftpTransfer.steps.${step}`) }}
+          </li>
+        </ul>
+      </HelpButton>
       <ManualLink chapter="sftp" />
+      <div class="flex-1" />
+
       <NDropdown
         v-if="sessionId && hasTerminalSftpChannel(sessionId)"
-        :options="[{ label: t('fileUtilities.copyTitle'), key: 'copy' }, { label: t('fileUtilities.editTitle'), key: 'edit' }]"
-        @select="key => openUtility(key as 'copy' | 'edit', currentPath.replace(/\/$/, '') + '/')"
+        trigger="click"
+        :options="utilityOptions"
+        @select="runUtility"
       >
         <NButton
-          size="tiny"
-          ghost
+          size="small"
+          quaternary
         >
           {{ t('fileUtilities.utilities') }}
         </NButton>
       </NDropdown>
-
-      <NButton
-        v-if="status === 'error'"
-        size="tiny"
-        type="error"
-        ghost
-        @click="initConnection"
-      >
-        {{ $t('fileManager.retry') }}
-      </NButton>
-
       <template v-if="status === 'connected'">
         <NButton
-          size="tiny"
-          ghost
+          v-if="canPasteRemote"
+          size="small"
+          :disabled="!canChange"
+          @click="pasteRemote()"
+        >
+          {{ t('sftpTransfer.paste') }}
+        </NButton>
+        <NButton
+          size="small"
+          quaternary
           class="sftp-tree-toggle"
           :aria-expanded="showTree"
           @click="showTree = !showTree"
@@ -722,15 +711,40 @@ watch(() => [props.hostId, props.sessionId] as const, () => initConnection(), { 
         >
           <template #trigger>
             <NButton
-              size="tiny"
-              ghost
+              size="small"
+              quaternary
+              :aria-label="$t('fileManager.refresh')"
+              data-sftp-refresh
               @click="loadDir(currentPath)"
             >
-              ↺
+              <svg
+                viewBox="0 0 24 24"
+                width="16"
+                height="16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              ><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6" /></svg>
             </NButton>
           </template>
-          <span class="text-xs">{{ $t('fileManager.refresh') }} <span class="text-[var(--na-text-muted)] font-mono ml-1">{{ shortcuts.refresh }}</span></span>
+          <span class="text-xs">{{ $t('fileManager.refresh') }} <span class="font-mono ml-1">{{ shortcuts.refresh }}</span></span>
         </NTooltip>
+        <NDropdown
+          trigger="click"
+          :options="createOptions"
+          @select="runCreate"
+        >
+          <NButton
+            size="small"
+            :disabled="!canChange"
+            data-sftp-create
+          >
+            {{ $t('fileManager.new') }}
+          </NButton>
+        </NDropdown>
         <NTooltip
           trigger="hover"
           placement="bottom"
@@ -738,32 +752,17 @@ watch(() => [props.hostId, props.sessionId] as const, () => initConnection(), { 
         >
           <template #trigger>
             <NButton
-              size="tiny"
-              ghost
-              :disabled="loading || !!directoryError"
+              size="small"
+              type="primary"
+              :disabled="!canChange"
+              data-sftp-upload
               @click="triggerUpload"
             >
-              ↑ {{ $t('fileManager.uploadBtn') }}
+              {{ $t('fileManager.uploadBtn') }}
             </NButton>
           </template>
-          <span class="text-xs">{{ $t('fileManager.uploadBtn') }} <span class="text-[var(--na-text-muted)] font-mono ml-1">{{ shortcuts.upload }}</span></span>
+          <span class="text-xs">{{ $t('fileManager.uploadBtn') }} <span class="font-mono ml-1">{{ shortcuts.upload }}</span></span>
         </NTooltip>
-        <NButton
-          size="tiny"
-          ghost
-          :disabled="loading || !!directoryError"
-          @click="openMkdirDialog"
-        >
-          ＋ {{ $t('fileManager.newFolder') }}
-        </NButton>
-        <NButton
-          size="tiny"
-          ghost
-          :disabled="loading || !!directoryError"
-          @click="openTouchDialog"
-        >
-          ＋ {{ $t('fileManager.newFile') }}
-        </NButton>
       </template>
       <input
         ref="uploadRef"
@@ -775,22 +774,19 @@ watch(() => [props.hostId, props.sessionId] as const, () => initConnection(), { 
     </div>
 
     <!-- ── Error state ─────────────────────────────────────────────────── -->
-    <div
+    <EmptyState
       v-if="status === 'error'"
-      class="flex-1 flex flex-col items-center justify-center gap-3 text-[var(--na-text-subtle)]"
+      class="flex-1 justify-center"
+      :title="$t('fileManager.status.error')"
+      :description="$t('fileManager.errorHint')"
     >
-      <span class="text-3xl">⚠️</span>
-      <NText depth="3">
-        {{ $t('fileManager.status.error') }}
-      </NText>
       <NButton
         type="primary"
-        size="small"
         @click="initConnection"
       >
         {{ $t('fileManager.retry') }}
       </NButton>
-    </div>
+    </EmptyState>
 
     <!-- ── Connecting ──────────────────────────────────────────────────── -->
     <div
@@ -825,7 +821,7 @@ watch(() => [props.hostId, props.sessionId] as const, () => initConnection(), { 
 
       <!-- Resize handle -->
       <div
-        class="sftp-tree-resize w-1 shrink-0 cursor-col-resize bg-[var(--na-border)] hover:bg-blue-500 transition-colors"
+        class="sftp-tree-resize w-1 shrink-0 cursor-col-resize bg-[var(--na-border)] hover:bg-[var(--na-accent)] transition-colors"
         @mousedown.prevent="startResize"
       />
 
@@ -844,9 +840,8 @@ watch(() => [props.hostId, props.sessionId] as const, () => initConnection(), { 
             v-if="isDragOver"
             class="fixed inset-0 z-[200] flex items-center justify-center pointer-events-none"
           >
-            <div class="absolute inset-0 bg-blue-500/10 border-2 border-dashed border-blue-400 rounded-lg m-2" />
-            <div class="relative bg-[#1e2533] text-[var(--na-info-text)] text-sm font-medium px-6 py-4 rounded-xl shadow-2xl border border-blue-500/40 flex items-center gap-3">
-              <span class="text-2xl">☁</span>
+            <div class="absolute inset-0 m-2 rounded-lg border-2 border-dashed border-[var(--na-accent)] bg-[var(--na-highlight)] opacity-80" />
+            <div class="relative rounded-lg border border-[var(--na-border-strong)] bg-[var(--na-surface)] px-6 py-4 text-sm font-medium text-[var(--na-text-strong)] shadow-xl">
               {{ $t('fileManager.dropToUpload') }}
             </div>
           </div>
@@ -858,6 +853,7 @@ watch(() => [props.hostId, props.sessionId] as const, () => initConnection(), { 
             v-if="currentPath !== '/'"
             class="text-[var(--na-text-subtle)] hover:text-[var(--na-text-strong)] text-xs mr-1 shrink-0"
             :title="$t('fileManager.goUp')"
+            :aria-label="$t('fileManager.goUp')"
             @click="goUp"
           >
             ↑
@@ -874,8 +870,8 @@ watch(() => [props.hostId, props.sessionId] as const, () => initConnection(), { 
               {{ crumb.label }}
             </button>
             <span
-              v-if="i < breadcrumbs.length - 1"
-              class="text-gray-600 text-xs mx-0.5 shrink-0"
+              v-if="i > 0 && i < breadcrumbs.length - 1"
+              class="text-[var(--na-text-subtle)] text-xs mx-0.5 shrink-0"
             >/</span>
           </template>
         </div>
@@ -896,10 +892,10 @@ watch(() => [props.hostId, props.sessionId] as const, () => initConnection(), { 
             </NButton>
           </NAlert>
           <NSpin :show="loading">
-            <NEmpty
+            <EmptyState
               v-if="!loading && !directoryError && sorted.length === 0"
-              :description="$t('fileManager.empty')"
-              class="flex flex-col items-center justify-center py-12"
+              :title="$t('fileManager.empty')"
+              :description="$t('fileManager.emptyHint')"
             />
             <table
               v-else-if="!directoryError"
@@ -907,12 +903,13 @@ watch(() => [props.hostId, props.sessionId] as const, () => initConnection(), { 
             >
               <thead class="sticky top-0 z-10 bg-[var(--na-surface)]">
                 <tr class="text-[var(--na-text-subtle)] border-b border-[var(--na-border)]">
-                  <th class="text-left px-3 py-1.5 font-normal">
+                  <th class="w-full text-left px-3 py-1.5 font-normal">
                     {{ $t('fileManager.columns.name') }}
                   </th>
-                  <th class="px-2 py-1.5 font-normal">
-                    {{ $t('fileManager.actions') }}
-                  </th>
+                  <th
+                    class="px-2 py-1.5 font-normal"
+                    :aria-label="$t('fileManager.actions')"
+                  />
                   <th class="text-right px-3 py-1.5 font-normal w-20">
                     {{ $t('fileManager.columns.size') }}
                   </th>
@@ -942,27 +939,20 @@ watch(() => [props.hostId, props.sessionId] as const, () => initConnection(), { 
                 >
                   <td class="px-3 py-1.5">
                     <div class="flex items-center gap-1.5 min-w-0">
-                      <span class="shrink-0">{{ entryIcon(entry) }}</span>
+                      <FileIcon :entry="entry" />
                       <span
                         class="truncate"
-                        :class="entry.type === 'directory' ? 'text-[var(--na-info-text)] font-medium' : 'text-[var(--na-text)]'"
+                        :class="entry.type === 'directory' ? 'text-[var(--na-text-strong)] font-medium' : 'text-[var(--na-text)]'"
                         :title="entry.name"
                       >{{ entry.name }}</span>
                     </div>
                   </td>
                   <td class="px-2 py-1.5">
-                    <NDropdown
-                      trigger="click"
-                      :options="entryActions(entry)"
-                      @select="(key) => runEntryAction(key, entry)"
-                    >
-                      <NButton
-                        size="tiny"
-                        :aria-label="$t('fileManager.actionsFor', { name: entry.name })"
-                      >
-                        ⋯
-                      </NButton>
-                    </NDropdown>
+                    <RowMenu
+                      :name="entry.name"
+                      :actions="entryActions(entry)"
+                      @select="(key: string) => runEntryAction(key, entry)"
+                    />
                   </td>
                   <td class="px-3 py-1.5 text-right text-[var(--na-text-muted)] tabular-nums">
                     {{ formatSize(entry.size, entry.type) }}
@@ -992,16 +982,16 @@ watch(() => [props.hostId, props.sessionId] as const, () => initConnection(), { 
     <transition name="panel-slide">
       <div
         v-if="showTransferPanel"
-        class="shrink-0 border-t border-gray-700 bg-[#141416]"
+        class="shrink-0 border-t border-[var(--na-border)] bg-[var(--na-surface)]"
       >
         <!-- Header -->
         <div class="flex items-center justify-between px-3 py-1.5 border-b border-[var(--na-border)]">
           <span class="text-xs font-medium text-[var(--na-text-muted)]">
             {{ $t('fileManager.transfers.title') }}
-            <span class="ml-1 text-gray-600">({{ transfers.length }})</span>
+            <span class="ml-1 text-[var(--na-text-subtle)]">({{ transfers.length }})</span>
           </span>
           <button
-            class="text-xs text-gray-600 hover:text-gray-300 transition-colors"
+            class="text-xs text-[var(--na-text-muted)] hover:text-[var(--na-text-strong)] transition-colors"
             @click="clearDone"
           >
             {{ $t('fileManager.transfers.clearDone') }}
@@ -1019,14 +1009,13 @@ watch(() => [props.hostId, props.sessionId] as const, () => initConnection(), { 
             <div class="flex items-center gap-2 mb-1">
               <!-- Type icon -->
               <span
-                class="text-xs shrink-0"
-                :class="tr.type === 'upload' ? 'text-blue-400' : 'text-green-400'"
+                class="text-xs shrink-0 text-[var(--na-text-muted)]"
               >
                 {{ tr.type === 'upload' ? '↑' : '↓' }}
               </span>
               <!-- Filename -->
               <span
-                class="text-xs text-gray-300 truncate flex-1"
+                class="text-xs text-[var(--na-text)] truncate flex-1"
                 :title="tr.name"
               >{{ tr.name }}</span>
               <!-- Status / progress -->
@@ -1034,15 +1023,15 @@ watch(() => [props.hostId, props.sessionId] as const, () => initConnection(), { 
                 class="text-xs shrink-0 tabular-nums"
                 :class="{
                   'text-[var(--na-text-muted)]': tr.status === 'active',
-                  'text-green-400': tr.status === 'done',
-                  'text-red-400': tr.status === 'error',
+                  'text-[var(--na-success-text)]': tr.status === 'done',
+                  'text-[var(--na-danger-text)]': tr.status === 'error',
                 }"
               >
                 <template v-if="tr.status === 'active'">
                   {{ tr.progress }}%
                   <span
                     v-if="tr.total"
-                    class="text-gray-600 ml-1"
+                    class="text-[var(--na-text-subtle)] ml-1"
                   >
                     {{ formatBytes(tr.loaded) }} / {{ formatBytes(tr.total) }}
                   </span>
@@ -1071,7 +1060,7 @@ watch(() => [props.hostId, props.sessionId] as const, () => initConnection(), { 
       :show="showCtx"
       :x="ctxX"
       :y="ctxY"
-      :options="ctxEntry ? entryActions(ctxEntry) : []"
+      :options="ctxEntry ? rowMenuOptions(entryActions(ctxEntry)) : []"
       @clickoutside="closeCtx"
       @select="(key) => ctxEntry && runEntryAction(key, ctxEntry)"
     />
@@ -1196,8 +1185,11 @@ watch(() => [props.hostId, props.sessionId] as const, () => initConnection(), { 
 
 <style scoped>
 .sftp-manager { container-type: inline-size; }
+.sftp-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 12px; flex-shrink: 0; border-bottom: 1px solid var(--na-border); }
+.sftp-help { margin: 0; padding-left: 18px; line-height: 1.6; list-style: disc; }
+.sftp-help li + li { margin-top: 8px; }
 .sftp-tree-toggle { display: none; }
-tr:focus-visible { outline: 2px solid #60a5fa; outline-offset: -2px; }
+tr:focus-visible { outline: 2px solid var(--na-accent); outline-offset: -2px; }
 @container (max-width: 640px) {
   .sftp-tree-toggle { display: inline-flex; }
   .sftp-tree { display: none; max-width: 35%; }
@@ -1208,7 +1200,7 @@ tr:focus-visible { outline: 2px solid #60a5fa; outline-offset: -2px; }
 :deep(.n-tree-node-content) { font-size: 12px; padding: 2px 0; }
 :deep(.n-tree-node--selected > .n-tree-node-content) { background: var(--na-primary-soft); color: var(--na-info-text); }
 :deep(.n-tree-node-content:hover) { background: var(--na-sidebar-hover); }
-:deep(.n-tree-node-switcher) { color: #6b7280; }
+:deep(.n-tree-node-switcher) { color: var(--na-text-subtle); }
 
 .panel-slide-enter-active,
 .panel-slide-leave-active { transition: max-height 0.2s ease, opacity 0.2s ease; overflow: hidden; }

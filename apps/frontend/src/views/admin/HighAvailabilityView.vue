@@ -1809,10 +1809,10 @@ function operationStatusLabel(operation: HaOperation): string {
 </template>
 
 <style scoped>
-.ha-page { display: grid; gap: 16px; }
+.ha-page { display: grid; gap: 16px; padding: var(--na-space-page); }
 .ha-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
-.ha-header h1 { margin: 0; color: #fff; font-size: 1.25rem; }
-.ha-header p, .install-card p { margin: 4px 0 0; color: #9ca3af; }
+.ha-header h1 { margin: 0; color: var(--na-text-strong); font-size: var(--na-title-size); }
+.ha-header p, .install-card p { margin: 4px 0 0; color: var(--na-text-muted); }
 .node-details {
   width: min(100%, 1080px);
   margin: 28px auto 0;
@@ -1826,8 +1826,8 @@ function operationStatusLabel(operation: HaOperation): string {
   gap: 16px;
   margin-bottom: 14px;
 }
-.node-details-heading h2 { margin: 0; color: #f8fafc; font-size: 1rem; }
-.node-details-heading p { margin: 4px 0 0; color: #9ca3af; font-size: .8125rem; }
+.node-details-heading h2 { margin: 0; color: var(--na-text-strong); font-size: 1rem; }
+.node-details-heading p { margin: 4px 0 0; color: var(--na-text-muted); font-size: .8125rem; }
 .node-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
@@ -1835,7 +1835,7 @@ function operationStatusLabel(operation: HaOperation): string {
 }
 .components { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .action-with-help { display: inline-flex; align-items: center; }
-.active-node-note { color: #94a3b8; font-size: .75rem; }
+.active-node-note { color: var(--na-text-muted); font-size: .75rem; }
 .node-actions { display: grid; gap: 12px; }
 .node-primary-action { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .action-disabled-reason { color: #fbbf24; font-size: .75rem; }
@@ -1939,7 +1939,7 @@ function operationStatusLabel(operation: HaOperation): string {
 .operation-date { color: #9ca3af; font-size: .75rem; margin-top: 2px; }
 .operation-stage { color: #cbd5e1; font-size: .8125rem; margin: 8px 0 0; }
 .operation-log { display: grid; gap: 7px; margin: 12px 0 0; padding: 0; list-style: none; }
-.operation-log li { display: grid; grid-template-columns: 72px minmax(120px, .6fr) 1fr; gap: 8px; color: #94a3b8; font-size: .75rem; }
+.operation-log li { display: grid; grid-template-columns: 72px minmax(120px, .6fr) 1fr; gap: 8px; color: var(--na-text-muted); font-size: .75rem; }
 .operation-log strong { color: #e2e8f0; }
 .operation-log-status[data-status="ok"] { color: #86efac; }
 .operation-log-status[data-status="required"] { color: #fde68a; }

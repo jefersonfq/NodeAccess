@@ -15,6 +15,11 @@ const DEFAULT_VIEW_KEY = 'na_hosts_default_view'
 const HOME_MAX_FAVORITES_KEY = 'na_hosts_home_max_favorites'
 const HOME_MAX_RECENTS_KEY = 'na_hosts_home_max_recents'
 const SIDEBAR_WIDTH_KEY = 'na_hosts_sidebar_width'
+const HIDDEN_CARD_FIELDS_KEY = 'na_hosts_hidden_card_fields'
+
+/** Optional card details. An offline agent is not listed: that warning can never be hidden. */
+export const HOST_CARD_FIELDS = ['protocol', 'auth', 'route', 'operatingSystem', 'tags', 'presence', 'tunnels', 'links'] as const
+export type HostCardField = typeof HOST_CARD_FIELDS[number]
 
 export const HOSTS_SIDEBAR_DEFAULT_WIDTH = 224
 export const HOSTS_SIDEBAR_MIN_WIDTH = 224
@@ -79,6 +84,19 @@ export const hostsSidebarWidth = ref(readInt(
   HOSTS_SIDEBAR_MIN_WIDTH,
   HOSTS_SIDEBAR_MAX_WIDTH,
 ))
+
+// Hidden fields are stored, so details added in the future start visible.
+export const hiddenHostCardFields = ref<HostCardField[]>(
+  HOST_CARD_FIELDS.filter((field) => readStringArray(HIDDEN_CARD_FIELDS_KEY).includes(field)),
+)
+
+export function setHostCardFieldVisible(field: HostCardField, visible: boolean): void {
+  hiddenHostCardFields.value = HOST_CARD_FIELDS.filter((item) =>
+    item === field ? !visible : hiddenHostCardFields.value.includes(item))
+  if (typeof window !== 'undefined') {
+    window.localStorage.setItem(HIDDEN_CARD_FIELDS_KEY, JSON.stringify(hiddenHostCardFields.value))
+  }
+}
 
 export function setHostDisplayMode(mode: HostDisplayMode): void {
   hostDisplayMode.value = mode

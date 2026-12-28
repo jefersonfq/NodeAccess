@@ -1,17 +1,29 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { NButton, NCard, NDescriptions, NDescriptionsItem, NEmpty, NInput, NModal, NPagination, NPopconfirm, NSelect, NSpace, NSpin, NTag, useMessage } from 'naive-ui'
+import { NButton, NDescriptions, NDescriptionsItem, NInput, NModal, NPagination, NSelect, NSpin, useDialog, useMessage } from 'naive-ui'
 import { useI18n } from 'vue-i18n'
 import { resolveHostLinkTemplate, type AdminLogPublic, type HostAssociatedLink } from '@nodeaccess/shared'
 import { hostService, type HostAssociatedLinkCatalogItem } from '@/services/host.service'
 import { hostLinkService, type HostLinkListItem } from '@/services/host-link.service'
 import { sharedSessionService, type SharedSessionListItem } from '@/services/shared-session.service'
 import { logsService } from '@/services/logs.service'
+import LinkHelp from '@/components/links/LinkHelp.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
+import LoadProblem from '@/components/ui/LoadProblem.vue'
+import { useLoadState } from '@/composables/useLoadState'
+import { actionErrorKey } from '@/services/action-error'
+import HelpButton from '@/components/ui/HelpButton.vue'
+import PageHeader from '@/components/ui/PageHeader.vue'
+import RowMenu from '@/components/ui/RowMenu.vue'
+import SegmentedControl from '@/components/ui/SegmentedControl.vue'
+import StatusLabel from '@/components/ui/StatusLabel.vue'
+import type { RowAction } from '@/components/ui/row-menu'
 
 const { d, t } = useI18n()
 const router = useRouter()
 const message = useMessage()
+const dialog = useDialog()
 
 type HostLinkCatalogItem = {
   key: string
@@ -22,36 +34,40 @@ type HostLinkCatalogItem = {
 
 const loading = ref(false)
 const temporaryLoading = ref(false)
-const showHelp = ref(false)
-const temporaryLinksExpanded = ref(true)
-const hostShortcutsExpanded = ref(true)
+const tab = ref<'shortcuts' | 'temporary'>('shortcuts')
+const { failed: loadError, loadedAt, succeed, fail } = useLoadState(() => load(true))
+const { failed: temporaryError, loadedAt: temporaryLoadedAt, succeed: temporarySucceed, fail: temporaryFail } = useLoadState(() => loadTemporaryLinks())
 const search = ref('')
 const temporarySearch = ref('')
 const temporaryTypeFilter = ref<'all' | 'public_once' | 'authenticated' | 'live'>('all')
 const temporaryStatusFilter = ref<'all' | 'active' | 'used' | 'expired' | 'revoked' | 'ended'>('all')
-const pageSizeOptions = [5, 10, 20, 50]
+const pageSizeOptions = [12, 24, 48]
 const temporaryPage = ref(1)
-const temporaryPageSize = ref(5)
+const temporaryPageSize = ref(12)
 const shortcutPage = ref(1)
-const shortcutPageSize = ref(5)
+const shortcutPageSize = ref(12)
 const catalogItems = ref<HostAssociatedLinkCatalogItem[]>([])
 const hostLinks = ref<HostLinkListItem[]>([])
 const sharedSessions = ref<SharedSessionListItem[]>([])
 const selectedTemporaryLink = ref<TemporaryLinkRow | null>(null)
 const detailLogs = ref<AdminLogPublic[]>([])
 const detailLogsLoading = ref(false)
+const detailLogsError = ref(false)
 
-async function load() {
+async function load(fresh = false): Promise<void> {
   loading.value = true
   try {
-    const { data } = await hostService.listAssociatedLinksCatalog()
+    const { data } = await hostService.listAssociatedLinksCatalog({ fresh })
     catalogItems.value = data
+    succeed()
+  } catch {
+    fail()
   } finally {
     loading.value = false
   }
 }
 
-onMounted(load)
+onMounted(() => load())
 onMounted(loadTemporaryLinks)
 
 const links = computed<HostLinkCatalogItem[]>(() =>
@@ -106,7 +122,7 @@ type TemporaryLinkRow = {
   url: string | null
 }
 
-async function loadTemporaryLinks() {
+async function loadTemporaryLinks(): Promise<void> {
   temporaryLoading.value = true
   try {
     const [hostLinksRes, sharedSessionsRes] = await Promise.all([
@@ -115,12 +131,15 @@ async function loadTemporaryLinks() {
     ])
     hostLinks.value = hostLinksRes.data
     sharedSessions.value = sharedSessionsRes.data
+    temporarySucceed()
+  } catch {
+    temporaryFail()
   } finally {
     temporaryLoading.value = false
   }
 }
 
-function resolveTemporaryStatus(status: TemporaryLinkStatus, expiresAt: string) {
+function resolveTemporaryStatus(status: TemporaryLinkStatus, expiresAt: string): TemporaryLinkStatus {
   if (status === 'active' && new Date(expiresAt).getTime() <= Date.now()) return 'expired'
   return status
 }
@@ -181,63 +200,94 @@ const paginatedTemporaryLinks = computed(() => {
 watch([search, filteredLinks], () => { shortcutPage.value = 1 })
 watch([temporarySearch, temporaryTypeFilter, temporaryStatusFilter, filteredTemporaryLinks], () => { temporaryPage.value = 1 })
 
-function temporaryKindLabel(kind: TemporaryLinkKind) {
-  if (kind === 'public_once') return 'JIT publico'
-  if (kind === 'authenticated') return 'Sessao propria'
-  return 'Sessao ao vivo'
+const tabOptions = computed(() => [
+  { value: 'shortcuts' as const, label: `${t('linksPage.tabs.shortcuts')} (${links.value.length})` },
+  { value: 'temporary' as const, label: `${t('linksPage.tabs.temporary')} (${temporaryLinks.value.length})` },
+])
+const kindOptions = computed(() => [
+  { label: t('linksPage.kind.all'), value: 'all' },
+  ...(['public_once', 'authenticated', 'live'] as const).map((value) => ({ label: t(`linksPage.kind.${value}`), value })),
+])
+const statusOptions = computed(() => [
+  { label: t('linksPage.temporaryStatus.all'), value: 'all' },
+  ...(['active', 'used', 'expired', 'revoked', 'ended'] as const).map((value) => ({ label: t(`linksPage.temporaryStatus.${value}`), value })),
+])
+const temporaryNarrowed = computed(() => !!temporarySearch.value.trim() || temporaryTypeFilter.value !== 'all' || temporaryStatusFilter.value !== 'all')
+function clearTemporaryFilters(): void {
+  temporarySearch.value = ''
+  temporaryTypeFilter.value = 'all'
+  temporaryStatusFilter.value = 'all'
 }
 
-function temporaryStatusLabel(status: TemporaryLinkStatus) {
-  if (status === 'active') return 'Ativo'
-  if (status === 'used') return 'Usado'
-  if (status === 'expired') return 'Expirado'
-  if (status === 'revoked') return 'Revogado'
-  return 'Encerrado'
+function shortcutActions(): RowAction[] {
+  return [{ key: 'copy', label: t('linksPage.copyAddress') }, { key: 'host', label: t('linksPage.goToHost') }]
+}
+function runShortcutAction(key: string, item: HostLinkCatalogItem): void {
+  if (key === 'copy') void copyLink(item)
+  else goToHost(item.host.id)
+}
+function temporaryActions(item: TemporaryLinkRow): RowAction[] {
+  return [
+    { key: 'details', label: t('linksPage.details.open') },
+    ...(item.url ? [{ key: 'copy', label: t('linksPage.copyAddress') }] : []),
+    ...(item.pin ? [{ key: 'pin', label: t('linksPage.copyPin') }] : []),
+    ...(canRevokeTemporaryLink(item) ? [{ key: 'revoke', label: t('linksPage.revoke.action'), danger: true }] : []),
+  ]
+}
+function runTemporaryAction(key: string, item: TemporaryLinkRow): void {
+  if (key === 'details') void openTemporaryDetails(item)
+  else if (key === 'copy' && item.url) void copyTemporaryUrl(item.url)
+  else if (key === 'pin' && item.pin) void copyPin(item.pin)
+  else if (key === 'revoke') {
+    dialog.warning({
+      title: t('linksPage.revoke.title'),
+      content: t('linksPage.revoke.content', { host: item.hostName }),
+      positiveText: t('linksPage.revoke.action'),
+      negativeText: t('common.cancel'),
+      onPositiveClick: () => revokeTemporaryLink(item),
+    })
+  }
+}
+function usage(item: TemporaryLinkRow): string {
+  if (item.kind === 'public_once') return t('linksPage.usage.sessions', { count: item.activeCount }, item.activeCount)
+  if (item.kind === 'live') return t('linksPage.usage.people', { count: item.activeCount }, item.activeCount)
+  return '-'
+}
+async function copyText(value: string, done: string): Promise<void> {
+  try { await navigator.clipboard.writeText(value); message.success(done) }
+  catch { message.error(t('linksPage.copyError')) }
 }
 
-function temporaryStatusType(status: TemporaryLinkStatus) {
-  if (status === 'active') return 'success'
-  if (status === 'expired' || status === 'used' || status === 'ended') return 'warning'
-  return 'error'
-}
-
-function canRevokeTemporaryLink(item: TemporaryLinkRow) {
+function canRevokeTemporaryLink(item: TemporaryLinkRow): boolean {
   if (item.kind === 'live') return item.status === 'active'
   return item.status === 'active' || item.activeCount > 0
 }
 
-async function revokeTemporaryLink(item: TemporaryLinkRow) {
-  if (item.kind === 'live') {
-    await sharedSessionService.revoke(item.id)
-  } else {
-    await hostLinkService.revoke(item.id)
+async function revokeTemporaryLink(item: TemporaryLinkRow): Promise<void> {
+  try {
+    await (item.kind === 'live' ? sharedSessionService.revoke(item.id) : hostLinkService.revoke(item.id))
+    message.success(t('linksPage.revoke.done'))
+  } catch (error) {
+    message.error(t(actionErrorKey(error) ?? 'linksPage.revoke.error'))
   }
-  message.success('Link revogado.')
   await loadTemporaryLinks()
 }
 
-async function copyPin(pin: string) {
-  await navigator.clipboard.writeText(pin)
-  message.success('PIN copiado.')
-}
+function copyPin(pin: string): Promise<void> { return copyText(pin, t('linksPage.pinCopied')) }
+function copyTemporaryUrl(url: string): Promise<void> { return copyText(url, t('linksPage.copied')) }
 
-async function copyTemporaryUrl(url: string) {
-  await navigator.clipboard.writeText(url)
-  message.success('Link copiado.')
-}
-
-function detailTargetType(item: TemporaryLinkRow) {
+function detailTargetType(item: TemporaryLinkRow): string {
   return item.kind === 'live' ? 'SharedSession' : 'HostLink'
 }
 
-function detailTargetLabel(log: AdminLogPublic) {
-  if (log.targetType === 'Session') return `Sessao #${log.targetId}`
-  if (log.targetType === 'SharedSession') return `Compartilhamento #${log.targetId}`
-  if (log.targetType === 'HostLink') return `Link #${log.targetId}`
+function detailTargetLabel(log: AdminLogPublic): string {
+  if (log.targetType === 'Session') return t('linksPage.target.session', { id: log.targetId })
+  if (log.targetType === 'SharedSession') return t('linksPage.target.share', { id: log.targetId })
+  if (log.targetType === 'HostLink') return t('linksPage.target.link', { id: log.targetId })
   return `${log.targetType} #${log.targetId}`
 }
 
-function formatLogAction(action: string) {
+function formatLogAction(action: string): string {
   return action
     .toLowerCase()
     .replace(/_/g, ' ')
@@ -256,7 +306,7 @@ function parseLogDetails(details?: string | null): Record<string, unknown> | nul
   }
 }
 
-function logDetailSummary(log: AdminLogPublic) {
+function logDetailSummary(log: AdminLogPublic): string {
   const details = parseLogDetails(log.details)
   if (!details) return log.details ?? '-'
   const entries = Object.entries(details)
@@ -267,12 +317,12 @@ function logDetailSummary(log: AdminLogPublic) {
     : '-'
 }
 
-function isJitSessionLogForLink(log: AdminLogPublic, linkId: number) {
+function isJitSessionLogForLink(log: AdminLogPublic, linkId: number): boolean {
   const details = parseLogDetails(log.details)
   return Number(details?.jitLinkId) === linkId
 }
 
-function mergeRecentLogs(logGroups: AdminLogPublic[][], limit = 12) {
+function mergeRecentLogs(logGroups: AdminLogPublic[][], limit = 12): AdminLogPublic[] {
   const byId = new Map<number, AdminLogPublic>()
   for (const log of logGroups.flat()) {
     byId.set(log.id, log)
@@ -282,10 +332,11 @@ function mergeRecentLogs(logGroups: AdminLogPublic[][], limit = 12) {
     .slice(0, limit)
 }
 
-async function openTemporaryDetails(item: TemporaryLinkRow) {
+async function openTemporaryDetails(item: TemporaryLinkRow): Promise<void> {
   selectedTemporaryLink.value = item
   detailLogs.value = []
   detailLogsLoading.value = true
+  detailLogsError.value = false
   try {
     const baseLogsRequest = logsService.listAdmin({
       targetType: detailTargetType(item),
@@ -312,211 +363,276 @@ async function openTemporaryDetails(item: TemporaryLinkRow) {
       baseLogs.data.data,
       sessionLogs.data.data.filter((log) => isJitSessionLogForLink(log, item.id)),
     ])
+  } catch {
+    detailLogsError.value = true
   } finally {
     detailLogsLoading.value = false
   }
 }
 
-function sourceTypeLabel(link: HostAssociatedLink) {
+function sourceTypeLabel(link: HostAssociatedLink): string {
   if (link.sourceType === 'integration') return t('linksPage.source.integration')
   if (link.sourceType === 'derived') return t('linksPage.source.derived')
   return t('linksPage.source.manual')
 }
 
-function sourceStatusLabel(link: HostAssociatedLink) {
-  if (link.sourceStatus === 'synced') return t('linksPage.status.synced')
-  if (link.sourceStatus === 'stale') return t('linksPage.status.stale')
-  if (link.sourceStatus === 'error') return t('linksPage.status.error')
-  return t('linksPage.status.manual')
+/** Where the address came from. Manual links need no note; a stale or broken sync does. */
+function sourceNote(link: HostAssociatedLink): { text: string; tone: 'warning' | 'danger' | 'neutral' } | null {
+  const provider = link.sourceProvider === 'onepassword' ? '1Password' : link.sourceProvider
+  const origin = provider ?? sourceTypeLabel(link)
+  if (link.sourceStatus === 'error') return { text: t('linksPage.sourceNote.error', { origin }), tone: 'danger' }
+  if (link.sourceStatus === 'stale') return { text: t('linksPage.sourceNote.stale', { origin }), tone: 'warning' }
+  return link.sourceType === 'manual' ? null : { text: t('linksPage.sourceNote.synced', { origin }), tone: 'neutral' }
 }
 
-function providerLabel(link: HostAssociatedLink) {
-  if (link.sourceProvider === 'onepassword') return '1Password'
-  return link.sourceProvider ?? null
-}
-
-function openLink(item: HostLinkCatalogItem) {
+function openLink(item: HostLinkCatalogItem): void {
   const target = item.link.openMode === 'same_tab' ? '_self' : '_blank'
   window.open(item.resolvedUrl, target, target === '_blank' ? 'noopener,noreferrer' : undefined)
 }
 
-async function copyLink(item: HostLinkCatalogItem) {
-  await navigator.clipboard.writeText(item.resolvedUrl)
-  message.success(t('linksPage.copied'))
-}
+function copyLink(item: HostLinkCatalogItem): Promise<void> { return copyText(item.resolvedUrl, t('linksPage.copied')) }
 
-function goToHost(hostId: number) {
+function goToHost(hostId: number): void {
   void router.push({ name: 'hosts', query: { hostId: String(hostId) } })
 }
 </script>
 
 <template>
-  <div class="p-6">
-    <div class="flex items-center justify-between gap-4 mb-5">
-      <div>
-        <h1 class="text-xl font-semibold text-white">{{ $t('linksPage.title') }}</h1>
-        <p class="text-gray-400 mt-1 text-sm">{{ $t('linksPage.subtitle') }}</p>
-      </div>
-      <div class="text-right text-xs text-gray-500">
-        <div>{{ $t('linksPage.temporaryCount', { count: filteredTemporaryLinks.length }) }}</div>
-        <div>{{ $t('linksPage.shortcutCount', { count: filteredLinks.length }) }}</div>
-      </div>
-    </div>
+  <div class="na-page">
+    <PageHeader
+      :title="$t('linksPage.title')"
+      :description="$t('linksPage.subtitle')"
+    >
+      <template #help>
+        <HelpButton :title="$t('linksPage.title')">
+          <LinkHelp />
+        </HelpButton>
+      </template>
+    </PageHeader>
 
-    <section class="mb-5 na-panel rounded-xl border">
-      <div class="flex flex-col gap-3 px-5 py-4 lg:flex-row lg:items-start lg:justify-between">
-        <button
-          type="button"
-          class="min-w-0 flex-1 text-left"
-          @click="temporaryLinksExpanded = !temporaryLinksExpanded"
-        >
-          <h2 class="text-sm font-semibold text-white">Acessos temporarios</h2>
-          <p class="mt-1 text-xs text-gray-500">
-            JIT publico, sessao propria e sessao ao vivo gerados no NodeAccess. Links antigos nao exibem URL novamente porque o token e armazenado apenas como hash.
-          </p>
-        </button>
-        <div class="flex shrink-0 items-center gap-3">
-          <NTag size="small" :bordered="false">{{ $t('linksPage.temporaryCount', { count: filteredTemporaryLinks.length }) }}</NTag>
-          <NButton size="small" tertiary :loading="temporaryLoading" @click="loadTemporaryLinks">
-            Atualizar
-          </NButton>
-          <button
-            type="button"
-            class="text-xs text-gray-500"
-            :aria-label="temporaryLinksExpanded ? 'Recolher acessos temporarios' : 'Expandir acessos temporarios'"
-            @click="temporaryLinksExpanded = !temporaryLinksExpanded"
-          >
-            {{ temporaryLinksExpanded ? '▲' : '▼' }}
-          </button>
-        </div>
-      </div>
+    <SegmentedControl
+      v-model="tab"
+      :options="tabOptions"
+      :label="$t('linksPage.title')"
+    />
 
-      <div v-if="temporaryLinksExpanded" class="border-t border-gray-800 px-4 py-4">
-      <div class="grid gap-3 md:grid-cols-[1fr_180px_180px]">
+    <section
+      v-if="tab === 'shortcuts'"
+      :aria-label="$t('linksPage.tabs.shortcuts')"
+    >
+      <div class="links-tools">
         <NInput
-          v-model:value="temporarySearch"
+          v-if="links.length > 0"
+          v-model:value="search"
           clearable
-          placeholder="Buscar por host, IP, criador ou ID..."
+          :placeholder="$t('linksPage.search')"
+          :input-props="{ 'aria-label': $t('linksPage.search') }"
         />
-        <NSelect
-          v-model:value="temporaryTypeFilter"
-          :options="[
-            { label: 'Todos os tipos', value: 'all' },
-            { label: 'JIT publico', value: 'public_once' },
-            { label: 'Sessao propria', value: 'authenticated' },
-            { label: 'Sessao ao vivo', value: 'live' },
-          ]"
-        />
-        <NSelect
-          v-model:value="temporaryStatusFilter"
-          :options="[
-            { label: 'Todos os status', value: 'all' },
-            { label: 'Ativos', value: 'active' },
-            { label: 'Usados', value: 'used' },
-            { label: 'Expirados', value: 'expired' },
-            { label: 'Revogados', value: 'revoked' },
-            { label: 'Encerrados', value: 'ended' },
-          ]"
-        />
+        <NButton
+          quaternary
+          :loading="loading"
+          @click="load(true)"
+        >
+          {{ $t('linksPage.refresh') }}
+        </NButton>
       </div>
+      <LoadProblem
+        v-if="loadError"
+        :loaded-at="loadedAt"
+        :loading="loading"
+        @retry="load(true)"
+      />
+      <NSpin
+        v-if="loadedAt || !loadError"
+        :show="loading && !loadedAt"
+      >
+        <EmptyState
+          v-if="filteredLinks.length === 0 && !loading"
+          :title="search ? $t('linksPage.noResults') : $t('linksPage.empty')"
+          :description="search ? $t('linksPage.noResultsHint') : $t('linksPage.emptyHint')"
+        >
+          <NButton
+            v-if="search"
+            @click="search = ''"
+          >
+            {{ $t('linksPage.clearSearch') }}
+          </NButton>
+          <NButton
+            v-else
+            @click="router.push({ name: 'hosts' })"
+          >
+            {{ $t('linksPage.openHosts') }}
+          </NButton>
+        </EmptyState>
+        <ul
+          v-else
+          class="links-grid"
+        >
+          <li
+            v-for="item in paginatedLinks"
+            :key="item.key"
+            class="link-card"
+            data-link-card
+          >
+            <div class="link-card__head">
+              <button
+                type="button"
+                class="link-card__open"
+                :title="$t('linksPage.openTitle', { label: item.link.label })"
+                @click="openLink(item)"
+              >
+                {{ item.link.label }}
+              </button>
+              <RowMenu
+                class="link-card__menu"
+                :name="item.link.label"
+                :actions="shortcutActions()"
+                @select="(key: string) => runShortcutAction(key, item)"
+              />
+            </div>
+            <p>{{ item.host.name }}</p>
+            <p class="link-card__url">
+              {{ item.resolvedUrl }}
+            </p>
+            <StatusLabel
+              v-if="sourceNote(item.link)"
+              class="text-xs"
+              :tone="sourceNote(item.link)!.tone"
+            >
+              {{ sourceNote(item.link)!.text }}
+            </StatusLabel>
+          </li>
+        </ul>
+        <div
+          v-if="filteredLinks.length > pageSizeOptions[0]"
+          class="mt-4 flex justify-end"
+        >
+          <NPagination
+            v-model:page="shortcutPage"
+            v-model:page-size="shortcutPageSize"
+            :item-count="filteredLinks.length"
+            :page-sizes="pageSizeOptions"
+            show-size-picker
+            size="small"
+          />
+        </div>
+      </NSpin>
+    </section>
 
-      <NSpin :show="temporaryLoading">
-        <NEmpty
-          v-if="filteredTemporaryLinks.length === 0"
-          class="mt-4"
-          description="Nenhum acesso temporario encontrado."
-        />
-
-        <div v-else class="mt-4 overflow-x-auto">
-          <table class="w-full min-w-[860px] text-left text-sm">
-            <thead class="text-xs uppercase tracking-[0.12em] text-gray-500">
+    <section
+      v-else
+      :aria-label="$t('linksPage.tabs.temporary')"
+    >
+      <div class="links-tools">
+        <template v-if="temporaryLinks.length > 0">
+          <NInput
+            v-model:value="temporarySearch"
+            clearable
+            :placeholder="$t('linksPage.temporarySearch')"
+            :input-props="{ 'aria-label': $t('linksPage.temporarySearch') }"
+          />
+          <NSelect
+            v-model:value="temporaryTypeFilter"
+            class="links-tools__select"
+            :aria-label="$t('linksPage.kind.all')"
+            :options="kindOptions"
+          />
+          <NSelect
+            v-model:value="temporaryStatusFilter"
+            class="links-tools__select"
+            :aria-label="$t('linksPage.temporaryStatus.all')"
+            :options="statusOptions"
+          />
+        </template>
+        <NButton
+          quaternary
+          :loading="temporaryLoading"
+          @click="loadTemporaryLinks"
+        >
+          {{ $t('linksPage.refresh') }}
+        </NButton>
+      </div>
+      <LoadProblem
+        v-if="temporaryError"
+        :loaded-at="temporaryLoadedAt"
+        :loading="temporaryLoading"
+        @retry="loadTemporaryLinks"
+      />
+      <NSpin
+        v-if="temporaryLoadedAt || !temporaryError"
+        :show="temporaryLoading && !temporaryLoadedAt"
+      >
+        <EmptyState
+          v-if="filteredTemporaryLinks.length === 0 && !temporaryLoading"
+          :title="temporaryNarrowed ? $t('linksPage.temporaryNoResults') : $t('linksPage.temporaryEmpty')"
+          :description="temporaryNarrowed ? $t('linksPage.noResultsHint') : $t('linksPage.temporaryEmptyHint')"
+        >
+          <NButton
+            v-if="temporaryNarrowed"
+            @click="clearTemporaryFilters"
+          >
+            {{ $t('linksPage.clearSearch') }}
+          </NButton>
+        </EmptyState>
+        <div
+          v-else
+          class="links-table"
+        >
+          <table>
+            <thead>
               <tr>
-                <th class="px-3 py-2 font-medium">Tipo</th>
-                <th class="px-3 py-2 font-medium">Host</th>
-                <th class="px-3 py-2 font-medium">Criado por</th>
-                <th class="px-3 py-2 font-medium">Status</th>
-                <th class="px-3 py-2 font-medium">Validade</th>
-                <th class="px-3 py-2 font-medium">Uso</th>
-                <th class="px-3 py-2 text-right font-medium">Acoes</th>
+                <th
+                  v-for="column in ['host', 'kind', 'status', 'expires', 'usage', 'createdBy']"
+                  :key="column"
+                  scope="col"
+                >
+                  {{ $t(`linksPage.columns.${column}`) }}
+                </th>
+                <th
+                  scope="col"
+                  :aria-label="$t('common.actions')"
+                />
               </tr>
             </thead>
             <tbody>
               <tr
                 v-for="item in paginatedTemporaryLinks"
                 :key="item.key"
-                class="border-t border-gray-800"
+                data-temporary-link
               >
-                <td class="px-3 py-3">
-                  <NTag size="small" :type="item.kind === 'public_once' ? 'warning' : item.kind === 'live' ? 'info' : 'default'">
-                    {{ temporaryKindLabel(item.kind) }}
-                  </NTag>
+                <td>
+                  <button
+                    type="button"
+                    class="links-table__host"
+                    @click="openTemporaryDetails(item)"
+                  >
+                    {{ item.hostName }}
+                  </button>
                 </td>
-                <td class="px-3 py-3">
-                  <div class="font-medium text-gray-100">{{ item.hostName }}</div>
-                  <div class="text-xs text-gray-500">{{ item.hostIp || `Host #${item.hostId}` }}</div>
+                <td>{{ $t(`linksPage.kind.${item.kind}`) }}</td>
+                <td>
+                  <StatusLabel :tone="item.status === 'active' ? 'success' : 'neutral'">
+                    {{ $t(`linksPage.temporaryStatus.${item.status}`) }}
+                  </StatusLabel>
                 </td>
-                <td class="px-3 py-3 text-gray-300">
-                  <div>{{ item.createdBy }}</div>
-                  <div class="text-xs text-gray-500">{{ d(new Date(item.createdAt), 'short') }}</div>
-                </td>
-                <td class="px-3 py-3">
-                  <NTag size="small" :type="temporaryStatusType(item.status)">
-                    {{ temporaryStatusLabel(item.status) }}
-                  </NTag>
-                </td>
-                <td class="px-3 py-3 text-gray-300">
-                  {{ d(new Date(item.expiresAt), 'short') }}
-                </td>
-                <td class="px-3 py-3 text-gray-300">
-                  <span v-if="item.kind === 'public_once'">{{ item.activeCount }} sessao(oes)</span>
-                  <span v-else-if="item.kind === 'live'">{{ item.activeCount }} participante(s)</span>
-                  <span v-else>-</span>
-                </td>
-                <td class="px-3 py-3">
-                  <NSpace justify="end" :size="6">
-                    <NButton
-                      size="tiny"
-                      tertiary
-                      @click="openTemporaryDetails(item)"
-                    >
-                      Detalhes
-                    </NButton>
-                    <NButton
-                      v-if="item.url"
-                      size="tiny"
-                      tertiary
-                      @click="copyTemporaryUrl(item.url)"
-                    >
-                      Copiar link
-                    </NButton>
-                    <NButton
-                      v-if="item.pin"
-                      size="tiny"
-                      tertiary
-                      @click="copyPin(item.pin)"
-                    >
-                      Copiar PIN
-                    </NButton>
-                    <NPopconfirm
-                      v-if="canRevokeTemporaryLink(item)"
-                      positive-text="Revogar"
-                      negative-text="Cancelar"
-                      @positive-click="revokeTemporaryLink(item)"
-                    >
-                      <template #trigger>
-                        <NButton size="tiny" tertiary type="error">
-                          Revogar
-                        </NButton>
-                      </template>
-                      Revogar este acesso temporario?
-                    </NPopconfirm>
-                  </NSpace>
+                <td>{{ d(new Date(item.expiresAt), 'short') }}</td>
+                <td>{{ usage(item) }}</td>
+                <td>{{ item.createdBy }}</td>
+                <td class="text-right">
+                  <RowMenu
+                    :name="`${$t(`linksPage.kind.${item.kind}`)}, ${item.hostName}`"
+                    :actions="temporaryActions(item)"
+                    @select="(key: string) => runTemporaryAction(key, item)"
+                  />
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
-        <div v-if="filteredTemporaryLinks.length > temporaryPageSize" class="mt-4 flex justify-end">
+        <div
+          v-if="filteredTemporaryLinks.length > pageSizeOptions[0]"
+          class="mt-4 flex justify-end"
+        >
           <NPagination
             v-model:page="temporaryPage"
             v-model:page-size="temporaryPageSize"
@@ -527,296 +643,134 @@ function goToHost(hostId: number) {
           />
         </div>
       </NSpin>
-      </div>
     </section>
 
     <NModal
       :show="!!selectedTemporaryLink"
       preset="card"
-      style="width:min(760px, 94vw)"
-      title="Detalhes do acesso temporario"
+      style="width:min(680px, calc(100vw - 32px))"
+      :title="$t('linksPage.details.title')"
       :bordered="false"
       @update:show="(value) => { if (!value) selectedTemporaryLink = null }"
     >
-      <div v-if="selectedTemporaryLink" class="space-y-5">
-        <div class="flex flex-wrap items-center gap-2">
-          <NTag size="small" :type="selectedTemporaryLink.kind === 'public_once' ? 'warning' : selectedTemporaryLink.kind === 'live' ? 'info' : 'default'">
-            {{ temporaryKindLabel(selectedTemporaryLink.kind) }}
-          </NTag>
-          <NTag size="small" :type="temporaryStatusType(selectedTemporaryLink.status)">
-            {{ temporaryStatusLabel(selectedTemporaryLink.status) }}
-          </NTag>
-          <NTag v-if="selectedTemporaryLink.pinRequired" size="small" type="warning">
-            PIN exigido
-          </NTag>
-        </div>
-
+      <template v-if="selectedTemporaryLink">
         <NDescriptions
-          bordered
           size="small"
           label-placement="left"
           :column="1"
         >
-          <NDescriptionsItem label="ID">
-            #{{ selectedTemporaryLink.id }}
+          <NDescriptionsItem :label="$t('linksPage.columns.host')">
+            {{ selectedTemporaryLink.hostName }}<template v-if="selectedTemporaryLink.hostIp">
+              · {{ selectedTemporaryLink.hostIp }}
+            </template>
           </NDescriptionsItem>
-          <NDescriptionsItem label="Host">
-            {{ selectedTemporaryLink.hostName }} · {{ selectedTemporaryLink.hostIp || `Host #${selectedTemporaryLink.hostId}` }}
+          <NDescriptionsItem :label="$t('linksPage.columns.kind')">
+            {{ $t(`linksPage.kind.${selectedTemporaryLink.kind}`) }} · #{{ selectedTemporaryLink.id }}
           </NDescriptionsItem>
-          <NDescriptionsItem label="Criado por">
-            {{ selectedTemporaryLink.createdBy }} em {{ d(new Date(selectedTemporaryLink.createdAt), 'short') }}
+          <NDescriptionsItem :label="$t('linksPage.columns.status')">
+            <StatusLabel :tone="selectedTemporaryLink.status === 'active' ? 'success' : 'neutral'">
+              {{ $t(`linksPage.temporaryStatus.${selectedTemporaryLink.status}`) }}
+            </StatusLabel>
           </NDescriptionsItem>
-          <NDescriptionsItem label="Expira em">
+          <NDescriptionsItem :label="$t('linksPage.columns.createdBy')">
+            {{ selectedTemporaryLink.createdBy }}, {{ d(new Date(selectedTemporaryLink.createdAt), 'short') }}
+          </NDescriptionsItem>
+          <NDescriptionsItem :label="$t('linksPage.columns.expires')">
             {{ d(new Date(selectedTemporaryLink.expiresAt), 'short') }}
           </NDescriptionsItem>
-          <NDescriptionsItem label="Uso atual">
-            <span v-if="selectedTemporaryLink.kind === 'public_once'">{{ selectedTemporaryLink.activeCount }} sessao(oes)</span>
-            <span v-else-if="selectedTemporaryLink.kind === 'live'">{{ selectedTemporaryLink.activeCount }} participante(s)</span>
-            <span v-else>-</span>
+          <NDescriptionsItem :label="$t('linksPage.columns.usage')">
+            {{ usage(selectedTemporaryLink) }}
           </NDescriptionsItem>
-          <NDescriptionsItem label="Link">
-            <div v-if="selectedTemporaryLink.url" class="flex flex-wrap items-center gap-2">
-              <span class="break-all font-mono text-xs text-blue-300">{{ selectedTemporaryLink.url }}</span>
-              <NButton size="tiny" tertiary @click="copyTemporaryUrl(selectedTemporaryLink.url)">
-                Copiar
+          <NDescriptionsItem :label="$t('linksPage.details.address')">
+            <div
+              v-if="selectedTemporaryLink.url"
+              class="flex flex-wrap items-center gap-2"
+            >
+              <span class="break-all font-mono text-xs">{{ selectedTemporaryLink.url }}</span>
+              <NButton
+                size="tiny"
+                @click="copyTemporaryUrl(selectedTemporaryLink.url)"
+              >
+                {{ $t('linksPage.copy') }}
               </NButton>
             </div>
-            <span v-else class="text-xs text-gray-500">
-              Indisponivel para links antigos, pois o token anterior foi armazenado apenas como hash.
-            </span>
+            <span v-else>{{ $t('linksPage.details.addressHidden') }}</span>
           </NDescriptionsItem>
-          <NDescriptionsItem v-if="selectedTemporaryLink.pin" label="PIN">
-            <div class="flex items-center gap-2">
-              <span class="font-mono text-sm text-amber-300">{{ selectedTemporaryLink.pin }}</span>
-              <NButton size="tiny" tertiary @click="copyPin(selectedTemporaryLink.pin)">
-                Copiar PIN
+          <NDescriptionsItem
+            v-if="selectedTemporaryLink.pinRequired || selectedTemporaryLink.pin"
+            label="PIN"
+          >
+            <div
+              v-if="selectedTemporaryLink.pin"
+              class="flex items-center gap-2"
+            >
+              <span class="font-mono">{{ selectedTemporaryLink.pin }}</span>
+              <NButton
+                size="tiny"
+                @click="copyPin(selectedTemporaryLink.pin)"
+              >
+                {{ $t('linksPage.copyPin') }}
               </NButton>
             </div>
+            <span v-else>{{ $t('linksPage.details.pinRequired') }}</span>
           </NDescriptionsItem>
         </NDescriptions>
 
-        <div>
-          <div class="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-gray-500">
-            Historico recente
-          </div>
-          <NSpin :show="detailLogsLoading">
-            <NEmpty
-              v-if="detailLogs.length === 0"
-              size="small"
-              description="Nenhum evento encontrado para este alvo."
-            />
-            <div v-else class="space-y-2">
-              <div
-                v-for="log in detailLogs"
-                :key="log.id"
-                class="rounded-lg border border-gray-800 bg-[#111113] px-3 py-2"
-              >
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <div class="flex flex-wrap items-center gap-2">
-                    <div class="text-sm font-medium text-gray-100">{{ formatLogAction(log.action) }}</div>
-                    <NTag size="tiny" :bordered="false" type="info">
-                      {{ detailTargetLabel(log) }}
-                    </NTag>
-                  </div>
-                  <div class="text-xs text-gray-500">{{ d(new Date(log.timestamp), 'short') }}</div>
-                </div>
-                <div class="mt-1 text-xs text-gray-400">
-                  {{ log.adminName }} · {{ logDetailSummary(log) }}
-                </div>
-              </div>
-            </div>
-          </NSpin>
-        </div>
-      </div>
-    </NModal>
-
-    <section class="mb-5 na-panel rounded-xl border">
-      <button
-        class="flex w-full items-center justify-between gap-3 px-5 py-4 text-left"
-        @click="hostShortcutsExpanded = !hostShortcutsExpanded"
-      >
-        <div>
-          <h2 class="text-sm font-semibold text-white">{{ $t('linksPage.shortcuts.title') }}</h2>
-          <p class="mt-1 text-xs text-gray-500">{{ $t('linksPage.shortcuts.subtitle') }}</p>
-        </div>
-        <div class="flex shrink-0 items-center gap-3">
-          <NTag size="small" :bordered="false">{{ $t('linksPage.shortcutCount', { count: filteredLinks.length }) }}</NTag>
-          <span class="text-xs text-gray-500">{{ hostShortcutsExpanded ? '▲' : '▼' }}</span>
-        </div>
-      </button>
-
-      <div v-if="hostShortcutsExpanded" class="border-t border-gray-800 px-4 py-4">
-        <div class="mb-4 grid gap-3 md:grid-cols-[1fr_auto] md:items-center">
-          <NInput
-            v-model:value="search"
-            clearable
-            :placeholder="$t('linksPage.search')"
-          />
-          <NButton size="small" tertiary :loading="loading" @click="load">
-            {{ $t('linksPage.refresh') }}
-          </NButton>
-        </div>
-
-        <NSpin :show="loading">
-          <NEmpty
-            v-if="filteredLinks.length === 0"
-            :description="search ? $t('linksPage.noResults') : $t('linksPage.empty')"
-          />
-
-          <div v-else class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            <NCard
-              v-for="item in paginatedLinks"
-              :key="item.key"
-              size="small"
-              :bordered="false"
-              style="background:#17171c;"
-            >
-              <div class="flex items-start justify-between gap-3">
-                <div class="min-w-0">
-                  <div class="text-sm font-semibold text-white truncate">{{ item.link.label }}</div>
-                  <button class="mt-1 text-xs text-gray-400 truncate hover:text-white" @click="goToHost(item.host.id)">
-                    {{ item.host.name }} · {{ item.host.ip }}
-                  </button>
-                </div>
-                <div class="flex flex-wrap justify-end gap-1">
-                  <NTag size="small" :type="item.link.sourceType === 'manual' ? 'default' : 'info'">
-                    {{ sourceTypeLabel(item.link) }}
-                  </NTag>
-                  <NTag size="small" :type="item.link.sourceStatus === 'error' ? 'error' : item.link.sourceStatus === 'stale' ? 'warning' : 'success'">
-                    {{ sourceStatusLabel(item.link) }}
-                  </NTag>
-                </div>
-              </div>
-
-              <div v-if="providerLabel(item.link)" class="mt-2 text-[11px] text-gray-500">
-                {{ providerLabel(item.link) }}
-              </div>
-
-              <div class="mt-3 rounded border border-gray-800 bg-[#111113] p-2.5">
-                <div class="text-[11px] text-gray-500">{{ $t('linksPage.resolvedUrl') }}</div>
-                <div class="mt-1 break-all font-mono text-[11px] text-blue-300">{{ item.resolvedUrl }}</div>
-              </div>
-
-              <div class="mt-3 flex flex-wrap gap-2">
-                <NButton size="small" type="primary" @click="openLink(item)">{{ $t('linksPage.open') }}</NButton>
-                <NButton size="small" quaternary @click="copyLink(item)">{{ $t('linksPage.copy') }}</NButton>
-                <NButton size="small" quaternary @click="goToHost(item.host.id)">{{ $t('linksPage.goToHost') }}</NButton>
-              </div>
-            </NCard>
-          </div>
-          <div v-if="filteredLinks.length > shortcutPageSize" class="mt-4 flex justify-end">
-            <NPagination
-              v-model:page="shortcutPage"
-              v-model:page-size="shortcutPageSize"
-              :item-count="filteredLinks.length"
-              :page-sizes="pageSizeOptions"
-              show-size-picker
-              size="small"
-            />
-          </div>
-        </NSpin>
-      </div>
-    </section>
-
-    <!-- Help section -->
-    <div class="mb-4 na-panel rounded-xl border overflow-hidden">
-      <button class="w-full flex items-center justify-between px-5 py-3.5 text-left" @click="showHelp = !showHelp">
-        <span class="text-sm font-semibold text-gray-200">O que são Links e como usar</span>
-        <span class="text-gray-500 text-xs">{{ showHelp ? '▲' : '▼' }}</span>
-      </button>
-      <div v-if="showHelp" class="border-t border-gray-800">
-        <div class="px-5 py-4 space-y-4">
-
-          <p class="text-sm text-gray-400">
-            Links associam atalhos de URL a hosts — painéis de monitoramento, consoles de admin, portais internos. Use templates com variáveis do host (<span class="font-mono text-blue-300 text-xs">{ip}</span>, <span class="font-mono text-blue-300 text-xs">{port}</span>, <span class="font-mono text-blue-300 text-xs">{name}</span>) para que a URL seja resolvida automaticamente para cada servidor.
+        <h3 class="links-history__title">
+          {{ $t('linksPage.details.history') }}
+        </h3>
+        <NSpin :show="detailLogsLoading">
+          <p
+            v-if="detailLogsError || detailLogs.length === 0"
+            class="links-history__empty"
+          >
+            {{ detailLogsError ? $t('linksPage.details.historyError') : $t('linksPage.details.historyEmpty') }}
           </p>
-
-          <!-- Cenários práticos -->
-          <div>
-            <p class="text-xs font-semibold text-gray-300 mb-2">Cenários práticos</p>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-
-              <div class="na-code rounded-lg border p-3 space-y-1.5">
-                <div class="flex items-center gap-2">
-                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0">
-                    <rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>
-                  </svg>
-                  <p class="text-xs font-medium text-gray-200">Dashboard por host</p>
-                </div>
-                <p class="text-[11px] text-gray-500 leading-relaxed">Configure o link <span class="text-green-400 font-mono">Grafana</span> com <span class="text-blue-300 font-mono text-[10px]">http://grafana/d/host?var={name}</span>. Cada host terá seu próprio atalho direto para o painel.</p>
-              </div>
-
-              <div class="na-code rounded-lg border p-3 space-y-1.5">
-                <div class="flex items-center gap-2">
-                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0">
-                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                  </svg>
-                  <p class="text-xs font-medium text-gray-200">Integração com 1Password</p>
-                </div>
-                <p class="text-[11px] text-gray-500 leading-relaxed">Links sincronizados do 1Password aparecem aqui automaticamente com status <span class="text-green-400 font-mono">Sincronizado</span>. Sem cadastro manual — a integração mantém tudo atualizado.</p>
-              </div>
-
-              <div class="na-code rounded-lg border p-3 space-y-1.5">
-                <div class="flex items-center gap-2">
-                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#f472b6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0">
-                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
-                  </svg>
-                  <p class="text-xs font-medium text-gray-200">Template de chamado</p>
-                </div>
-                <p class="text-[11px] text-gray-500 leading-relaxed">Crie um link com <span class="text-blue-300 font-mono text-[10px]">https://jira/issues?ip={ip}</span>. Ao clicar, abre o Jira já filtrado pelo IP do host — sem copiar e colar.</p>
-              </div>
-
-            </div>
-          </div>
-
-          <!-- Como funciona -->
-          <div class="na-code rounded-lg p-4 space-y-2">
-            <p class="text-xs font-semibold text-gray-300 mb-1">Como funciona</p>
-            <div v-for="(step, i) in [
-              'Configure links na ficha do host (aba Links) com rótulo, URL template e modo de abertura',
-              'Os links aparecem aqui consolidados — visíveis conforme sua permissão de acesso aos hosts',
-              'Clique em Abrir: a URL é resolvida com os dados reais do host ({ip}, {port}, {name}, {sshUser}) e aberta automaticamente',
-            ]" :key="i" class="flex items-start gap-3 text-xs text-gray-400">
-              <span class="shrink-0 w-5 h-5 rounded-full bg-blue-900 text-blue-300 flex items-center justify-center text-[10px] font-bold mt-0.5">{{ i + 1 }}</span>
-              <p>{{ step }}</p>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <div class="na-code rounded-lg border p-3 space-y-1.5">
-              <p class="text-xs font-medium text-gray-200">Compartilhar sessão ao vivo</p>
-              <p class="text-[11px] text-gray-500 leading-relaxed">
-                Gera um link para outra pessoa acompanhar a sessão atual. O link expira conforme a política configurada e pode ser revogado nesta tela. Ao expirar ou revogar, novos acessos são bloqueados e a sessão aparece no histórico do link.
-              </p>
-            </div>
-
-            <div class="na-code rounded-lg border p-3 space-y-1.5">
-              <p class="text-xs font-medium text-gray-200">Abrir sessão própria</p>
-              <p class="text-[11px] text-gray-500 leading-relaxed">
-                Gera um link para um usuário autenticado abrir o mesmo host em uma sessão independente. A validade é exibida na lista e o link pode ser invalidado com Revogar.
-              </p>
-            </div>
-
-            <div class="na-code rounded-lg border p-3 space-y-1.5">
-              <p class="text-xs font-medium text-gray-200">Gerar link JIT</p>
-              <p class="text-[11px] text-gray-500 leading-relaxed">
-                Gera acesso público temporário ao host. Quando PIN estiver habilitado, o PIN aparece nos detalhes e pode ser copiado separadamente. Links JIT expirados, usados ou revogados não aceitam novas conexões.
-              </p>
-            </div>
-          </div>
-
-          <!-- Comportamentos -->
-          <div class="na-code rounded-lg px-4 py-3 space-y-1 text-xs text-gray-500">
-            <p class="font-medium text-gray-400">Comportamentos</p>
-            <p>Templates resolvem <span class="text-gray-300 font-mono">{ip}</span>, <span class="text-gray-300 font-mono">{port}</span>, <span class="text-gray-300 font-mono">{name}</span>, <span class="text-gray-300 font-mono">{sshUser}</span> e <span class="text-gray-300 font-mono">{id}</span> com os dados reais do host</p>
-            <p>Links de integração (ex: 1Password) são <span class="text-gray-300">sincronizados automaticamente</span> — não aparecem se a integração não estiver configurada</p>
-            <p>Status <span class="text-yellow-400">Desatualizado</span> indica que o link veio de uma integração que não sincroniza há algum tempo — verifique a configuração do provider</p>
-            <p>A lista de acessos temporários mostra status, validade, uso atual, PIN quando disponível e eventos recentes em Detalhes</p>
-          </div>
-
-        </div>
-      </div>
-    </div>
-
+          <ul
+            v-else
+            class="links-history"
+          >
+            <li
+              v-for="log in detailLogs"
+              :key="log.id"
+            >
+              <strong>{{ formatLogAction(log.action) }}</strong>
+              <span>{{ d(new Date(log.timestamp), 'short') }} · {{ log.adminName }} · {{ detailTargetLabel(log) }}</span>
+              <span>{{ logDetailSummary(log) }}</span>
+            </li>
+          </ul>
+        </NSpin>
+      </template>
+    </NModal>
   </div>
 </template>
+
+<style scoped>
+.links-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin: 16px 0; }
+.links-tools > :deep(.n-input) { flex: 1 1 240px; width: auto; }
+.links-tools__select { flex: 0 1 180px; }
+.links-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.link-card { position: relative; display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 12px 12px 14px 16px; border: 1px solid var(--na-border); border-radius: 10px; background: var(--na-surface); color: var(--na-text-muted); font-size: 13px; }
+.link-card:hover { border-color: var(--na-border-strong); }
+.link-card:has(.link-card__open:focus-visible) { outline: 2px solid var(--na-accent); outline-offset: 2px; }
+.link-card p { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.link-card__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+/* The whole card opens the link; the menu stays above this layer. */
+.link-card__open { min-width: 0; overflow: hidden; color: var(--na-text-strong); font-size: 15px; font-weight: 600; text-align: left; text-overflow: ellipsis; white-space: nowrap; outline: none; }
+.link-card__open::after { position: absolute; inset: 0; border-radius: inherit; content: ''; }
+.link-card__menu { position: relative; z-index: 1; }
+.link-card__url { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px; }
+.links-table { overflow-x: auto; border: 1px solid var(--na-border); border-radius: 10px; background: var(--na-surface); }
+.links-table table { width: 100%; min-width: 760px; border-collapse: collapse; font-size: 13px; text-align: left; }
+.links-table th { padding: 10px 16px; color: var(--na-text-muted); font-size: 12px; font-weight: 500; }
+.links-table td { padding: 8px 16px; border-top: 1px solid var(--na-border); }
+.links-table__host { color: var(--na-text-strong); font-weight: 500; text-align: left; }
+.links-table__host:hover { color: var(--na-accent); }
+.links-table__host:focus-visible { outline: 2px solid var(--na-accent); outline-offset: 2px; }
+.links-history__title { margin: 20px 0 8px; color: var(--na-text-strong); font-size: 14px; font-weight: 600; }
+.links-history__empty { margin: 0; color: var(--na-text-muted); }
+.links-history { margin: 0; padding: 0; list-style: none; }
+.links-history li { display: flex; flex-direction: column; padding: 8px 0; border-top: 1px solid var(--na-border); color: var(--na-text-muted); font-size: 12px; overflow-wrap: anywhere; }
+.links-history strong { color: var(--na-text); font-size: 13px; font-weight: 500; }
+@media (max-width: 640px) { .links-tools__select { flex: 1 1 140px; } }
+</style>
