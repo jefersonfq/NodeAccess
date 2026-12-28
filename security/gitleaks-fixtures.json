@@ -1,5 +1,5 @@
 {
-  "reviewedAt": "2026-12-27",
+  "reviewedAt": "2026-12-28",
   "policy": "Exceções exatas por regra, linha e hash integral. Mudança no arquivo exige nova revisão. Nenhum segredo armazenado aqui.",
   "findings": [
     {
@@ -349,15 +349,15 @@
       "path": "apps/frontend/src/locales/en.json",
       "rule": "private-key",
       "line": 1111,
-      "fileSha256": "9a6630a29b6a5b053caea6155e93623c6f059cca9199c242a8e0d010805871c7",
-      "reason": "NA-0234: Exemplo de formato OpenSSH com reticências, sem corpo de chave. Texto inalterado; só mudou de linha com os novos textos das telas. Revisão independente do arquivo completo."
+      "fileSha256": "7fc5695ff04bedbd1d2dc173c908a49a1b2eb1b90c87266a4f4fc97839164ef8",
+      "reason": "NA-0237: exemplo OpenSSH com reticências em pemContentPlaceholder e contentPlaceholder. As quatro linhas de exemplos permanecem idênticas à master, sem material de chave. A integração alterou o hash do arquivo."
     },
     {
       "path": "apps/frontend/src/locales/pt-BR.json",
       "rule": "private-key",
       "line": 1114,
-      "fileSha256": "1bde7ce148f831c8ba6df92c061e7223ae76c776870e96a4ecb6d0f1f46d7c59",
-      "reason": "NA-0234: Exemplo de formato OpenSSH com reticências, sem corpo de chave. Texto inalterado; só mudou de linha com os novos textos das telas. Revisão independente do arquivo completo."
+      "fileSha256": "a475bfd79415bdf76b7fd74aaf414404040824311ee61cf3660b3bca4527ad04",
+      "reason": "NA-0237: exemplo OpenSSH com reticências em pemContentPlaceholder e contentPlaceholder. As quatro linhas de exemplos permanecem idênticas à master, sem material de chave. A integração alterou o hash do arquivo."
     },
     {
       "path": "docs/changes/2026/12/NA-0223-radius-login/admin-validation.json",

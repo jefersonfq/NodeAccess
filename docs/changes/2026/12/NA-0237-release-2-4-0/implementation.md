@@ -29,3 +29,11 @@ Pendências no fechamento incluem o gate local do Sonar, CI, revisão independen
 ### 2026-12-28T20:15:52-03:00 — Consolidação e preparação para homologação
 
 Autorizado preparar a entrega, integrar após validação e atualizar a VPS. Ran — passaram lint:changed, test:design, test:change-governance, manual:capture, manual:check-reviewed, test:manual e test:terminal-experience:web na preparação da candidata. A validação deve ser conferida contra o SHA de entrega. Manual — homologação humana pendente. Preservar os commits de origem e os registros de monitoramento locais.
+
+### 2026-12-28T20:29:38-03:00 — Validação do candidato e ordem de promoção
+
+Solicitada homologação na VPS antes da promoção do current. Permanecem abertas a homologação, a integração e a retenção das árvores. A conferência remota somente de leitura confirmou a versão 2.3.0 e a correspondência do descritor ativo com o Compose. O pacote anterior permanece referência de reversão.
+
+Ran — preflight offline das revisões aprovado. O navegador completo falhou no ambiente temporário do coletor. O Chromium headless do projeto passou no pré-teste. O Vitest registrou 5.873 aprovações, 213 testes pendentes e nenhuma falha. O parser do Vitest ignorou o ponto de entrada CommonJS do agente por retornos de módulo. Há execução nos dados V8 nativos, a conferir no relatório combinado. A cobertura foi interrompida após falha de acesso ao Docker no laboratório TLS. O teste focal do laboratório passou com o grupo docker restrito ao processo e confirmou limpeza. Sonar integral ainda pendente.
+
+Gitleaks identificou dois hashes defasados. Comparados individualmente os exemplos OpenSSH das traduções inglesa e portuguesa com a master. Mantidos os mesmos achados e as mesmas regras. Os 91 resultados do inventário anterior corresponderam às entradas após a revisão. Revalidar o conjunto final antes da publicação.

@@ -68,3 +68,7 @@ Decisão: `GO_WITH_RISKS`. Em 2026-12-28 o usuário autorizou merge das frentes,
 ## Complemento aprovado em 2026-12-28T20:14:31-03:00
 
 Preservar as diferenças locais antes de promover o current. Incluir orientação de worktrees, qualidade, backup e acompanhamento manual de espaço. Manter os documentos privados e o histórico de outras frentes fora da publicação. Executar os gates e obter homologação humana antes de integrar e promover. Arquivar apenas árvores encerradas e verificadas. Atualizar a VPS após validar o pacote, o backup e a restauração. O canal do cofre permanece desligado por padrão.
+
+## Sequência de homologação confirmada em 2026-12-28T20:29:38-03:00
+
+Depois das validações técnicas, disponibilizar a candidata na VPS para homologação. Manter o current, as worktrees e a master até aprovação humana. Conferir a origem exata do pacote e preservar a reversão. A correção das evidências de segurança restringe-se à revisão dos exemplos de tradução com hash alterado pela integração.
