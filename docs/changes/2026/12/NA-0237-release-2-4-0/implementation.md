@@ -37,3 +37,11 @@ Solicitada homologação na VPS antes da promoção do current. Permanecem abert
 Ran — preflight offline das revisões aprovado. O navegador completo falhou no ambiente temporário do coletor. O Chromium headless do projeto passou no pré-teste. O Vitest registrou 5.873 aprovações, 213 testes pendentes e nenhuma falha. O parser do Vitest ignorou o ponto de entrada CommonJS do agente por retornos de módulo. Há execução nos dados V8 nativos, a conferir no relatório combinado. A cobertura foi interrompida após falha de acesso ao Docker no laboratório TLS. O teste focal do laboratório passou com o grupo docker restrito ao processo e confirmou limpeza. Sonar integral ainda pendente.
 
 Gitleaks identificou dois hashes defasados. Comparados individualmente os exemplos OpenSSH das traduções inglesa e portuguesa com a master. Mantidos os mesmos achados e as mesmas regras. Os 91 resultados do inventário anterior corresponderam às entradas após a revisão. Revalidar o conjunto final antes da publicação.
+
+### 2026-12-28T21:13:06-03:00 — Correção focal do ensaio da extensão no PR #126
+
+O job remoto de cobertura interrompeu na seleção das opções do gerador após a inclusão do painel do agente. O popup possuía dois elementos summary. O teste agora busca o texto exato da opção. Aguardamos o painel do agente e a lista de hosts porque os dois alteram a posição do clique. Não foram alterados o produto, as permissões ou as verificações da senha gerada.
+
+Ran — três execuções consecutivas do fluxo de adoção com Chromium em tela virtual após aguardar a lista. Testes focais de extensão, sites e assistência passaram. No ambiente local, evitar forçar o executável headless em fluxos MV3. A execução anterior interrompeu por ausência do service worker nessa configuração. Sonar integral e CI pendentes no novo SHA.
+
+O teste real de atualização passou no primeiro CI, mas a análise das imagens bloqueou quatro alertas MySQL após expirar a revisão. Não há autorização nova registrada para esses casos. O job macOS não obteve runner em duas tentativas. A VPS segue em 2.3.0. Nenhuma alteração de estado na produção, no current ou nas demais árvores.

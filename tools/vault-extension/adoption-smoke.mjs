@@ -93,7 +93,11 @@ try {
   async function enable(capture = false) {
     popup = await realPopup()
     assertPopup()
+    // Wait for the asynchronous agent banner before a coordinate-based popup click.
+    await popup.locator('[data-testid="agent-route"][data-route]').waitFor()
     await popup.getByRole('button', { name: 'Sites', exact: true }).click()
+    // The host list is inserted above the action and changes its click coordinates.
+    await popup.getByText('Hosts for this site', { exact: true }).waitFor()
     await popup.getByRole('button', { name: 'Enable suggestions on this site', exact: true }).waitFor()
     if (capture) await popup.getByLabel('Also offer to save the login from this form', { exact: true }).check()
     await popup.getByRole('button', { name: 'Enable suggestions on this site', exact: true }).click()
@@ -195,7 +199,8 @@ try {
   result.sections.preferences = 'passed'
 
   await popup.getByRole('button', { name: 'New item', exact: true }).click()
-  await popup.locator('summary').click(); await popup.getByLabel('Length', { exact: true }).fill('32')
+  await popup.getByText('Password options', { exact: true }).click()
+  await popup.getByLabel('Length', { exact: true }).fill('32')
   await popup.getByRole('button', { name: 'Generate password', exact: true }).click()
   const generated = await popup.getByLabel('Password', { exact: true }).inputValue()
   check('configured-generator-preserves-form', generated.length === 32 && /[A-Z]/.test(generated) && /[a-z]/.test(generated) && /\d/.test(generated) && /[^A-Za-z0-9]/.test(generated))
