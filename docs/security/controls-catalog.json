@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": "2026-12-21-na0230",
-  "reviewedAt": "2026-12-21",
+  "revision": "2026-12-29-na0237",
+  "reviewedAt": "2026-12-29",
   "internalClassification": "Repositório interno: evidência de implementação, não atestado operacional.",
   "controls": [
     {
@@ -214,15 +214,15 @@
       ],
       "review": {
         "method": "source-review",
-        "reviewedAt": "2026-11-27",
-        "sourceRevision": "01d0048bb242ff320fef43d8838741f57d7dee7b",
+        "reviewedAt": "2026-12-29",
+        "sourceRevision": "8465c711c19b8129420da7bb0195ec0e7f000696",
         "sourceFiles": [
           ".github/workflows/sonarqube.yml",
           ".github/workflows/security.yml",
           "scripts/security/audit.mjs",
           "scripts/security/scan-local.mjs"
         ],
-        "sourceHash": "5556dde300bb51db06283dab4d0cba4fcab990241610a2f58516b119f22ecf1f",
+        "sourceHash": "96e014e6150fb80be505c3d19a87904dfd852f54bc002a971d3b95ba9610262a",
         "testFiles": [
           "tools/sonarqube/validate-flow.test.mjs"
         ],

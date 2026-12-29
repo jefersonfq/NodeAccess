@@ -87,3 +87,9 @@ Ran — 14 testes de política, atualização e pacote, lint focal, prova de lei
 ### 2026-12-29T07:38:55-03:00 — Revalidação do inventário de exemplos
 
 Base 277158e5c. Gitleaks reconheceu três registros com hash integral desatualizado. Conferidos individualmente sonarqube.yml L30, mysql-harness.py L89 e site-terminal-real.mjs L241. As três linhas permanecem idênticas e a única diferença de cada arquivo é a tag do Redis. Atualizados os hashes e a data, sem inclusão ou alteração das regras. Aguardar nova varredura, Sonar e CI do SHA resultante.
+
+### 2026-12-29T07:59:34-03:00 — Revalidação do catálogo de segurança
+
+Base 8465c711c. O novo pin do Redis em sonarqube.yml alterou o hash do controle quality. O build do frontend bloqueou os fluxos dependentes, inclusive o ensaio de RADIUS. Revi os quatro arquivos do controle. O conteúdo anterior corresponde ao hash já revisado, a única mudança foi a tag do Redis e o texto público segue válido. Atualizados data, revisão e hash do catálogo sem alterar verificações ou registrar execução de testes no inventário editorial.
+
+Ran — 9 testes da Central de Segurança e build de shared e frontend passaram no clone isolado da NA-0237. Aguardar suíte integral, Sonar, CI, validação dos pacotes e restauração antes da homologação.
