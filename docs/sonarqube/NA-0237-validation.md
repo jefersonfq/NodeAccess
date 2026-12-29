@@ -1,0 +1,17 @@
+# NA-0237 — Validação da candidata 2.4.0
+
+O [CI de c6540e6f8](https://github.com/jefersonfq/NodeAccess/actions/runs/52421529735) mediu 73,95% no diff. As nove ocorrências também apareceram na análise local. A tabela registra as linhas originais. A confirmação das correções depende de nova análise do commit e de revisão independente.
+
+| Ocorrência | Alteração | Verificação focal |
+|---|---|---|
+| S7773 em layout-checks.cjs L59, padding esquerdo | Number.parseFloat | cartão e menu |
+| S7773 L59, direito | Number.parseFloat | área reservada |
+| S7773 L59, superior | Number.parseFloat | posição do cartão |
+| S7773 L59, inferior | Number.parseFloat | posição do cartão |
+| S3403 em page-layout-playwright.cjs L189 | comparar nomes de arquivos | sintaxe, revisar ambos os roteiros em navegador |
+| S9383 L189 | comparar valores do mesmo tipo | sintaxe, revisar ambos os roteiros em navegador |
+| S5443 em agent-smoke.mts L19 | perfil privado em diretório verificado sob a home do usuário | sintaxe e registro nativo isolado, ensaio completo do pacote pendente |
+| S4036 L83 | Xvfb por caminho absoluto no Ubuntu | presença do executável |
+| S4036 L115 | Python por caminho absoluto no Ubuntu | presença do executável |
+
+Os novos testes exercitam o transporte, os estados do popup, a mensageria nativa e os diagnósticos de layout. Nenhuma alteração na baseline, nas exclusões ou nos limites. Acompanhar a nova análise no [PR 126](https://github.com/jefersonfq/NodeAccess/pull/126).

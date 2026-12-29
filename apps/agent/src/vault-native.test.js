@@ -52,3 +52,45 @@ test('vault bridge authenticates local IPC, splits bounded frames, correlates on
     fs.rmSync(dir, { recursive: true, force: true })
   }
 })
+
+test('Linux native host confines registration to the test profile and validates caller and portal', { skip: process.platform !== 'linux' }, async t => {
+  const { spawn, execFileSync } = require('node:child_process')
+  const home = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'v-'))
+  const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: path.join(home, 'xdg') }
+  const dir = path.join(home, '.nodeaccess-vault')
+  const id = 'a'.repeat(32)
+  const caller = 'chrome-extension://' + id + '/'
+  const origin = 'https://vault.example.test'
+  const ws = new EventEmitter()
+  ws.readyState = 1
+  t.after(() => {
+    ws.emit('close')
+    fs.rmSync(home, { recursive: true, force: true })
+  })
+  const options = { env, cwd: __dirname, timeout: 8000 }
+  execFileSync(process.execPath, ['-e', "require('./vault-native').install(process.argv[1], process.execPath)", id], options)
+  for (const browser of ['google-chrome', 'microsoft-edge', 'chromium']) {
+    const file = path.join(env.XDG_CONFIG_HOME, browser, 'NativeMessagingHosts', 'com.nodeaccess.vault.json')
+    assert.equal(fs.statSync(file).mode & 0o777, 0o600)
+    const manifest = JSON.parse(fs.readFileSync(file, 'utf8'))
+    assert.deepEqual(manifest.allowed_origins, [caller])
+    assert.equal(manifest.path, process.execPath)
+  }
+  serve(ws, origin, 42, dir)
+  for (let i = 0; i < 150 && !fs.existsSync(endpoint(origin, dir)); i++) await pause(10)
+  assert.ok(fs.existsSync(endpoint(origin, dir)))
+  async function detect(source, portal) {
+    const child = spawn(process.execPath, ['index.js', source], options)
+    const output = []
+    child.stdout.on('data', part => output.push(part))
+    child.stdin.on('error', error => assert.equal(error.code, 'EPIPE'))
+    child.stdin.end(packet({ type: 'detect', origin: portal }))
+    const [status] = await once(child, 'close')
+    return { status, data: Buffer.concat(output) }
+  }
+  const denied = { status: 1, data: Buffer.alloc(0) }
+  assert.deepEqual(await detect(caller.replace(id, 'b'.repeat(32)), origin), denied)
+  assert.deepEqual(await detect(caller, 'http://vault.example.test'), denied)
+  assert.deepEqual(await detect(caller, origin + '/path'), denied)
+  assert.deepEqual(await detect(caller, origin), { status: 0, data: packet({ agentId: 42 }) })
+})

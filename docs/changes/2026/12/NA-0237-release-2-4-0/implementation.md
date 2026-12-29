@@ -53,3 +53,11 @@ Base cd8d31d05. O CI executou os 33 roteiros de navegador, mas faltou o LCOV. O 
 Ran — parser Vite e conversão V8 em cópia isolada, versão do agente e recusas de instalação e origem inválidas, oito testes Node. Administração do cofre passou nos 16 cenários após abreviar o caminho temporário do Chromium. A primeira repetição isolada foi interrompida. Nenhuma regra de cobertura alterada.
 
 Reexecutar Sonar e CI sobre o commit. Pendentes revisão independente, triagem MySQL expirada, capacidade para implantação, backup e restauração. Aguardar homologação humana na VPS antes de promover o current ou remover árvores.
+
+### 2026-12-28T22:49:11-03:00 — Reteste acumulado da 2.4.0
+
+Base c6540e6f8. O CI executou os testes e gerou LCOV, com cobertura nova abaixo de 80% e nove ocorrências. Sonar local também reprovado. Um link temporário interferiu em validações de caminho real. Os 18 arquivos Node afetados passaram em diretório real (315 testes, 4 ignorados). O cofre passou isolado após um timeout na execução concorrente.
+
+Correções nos três scripts de laboratório e testes para a extensão, registro Linux e geometria. Ver docs/sonarqube/NA-0237-validation.md. Ran — 75 testes Vitest da extensão, 4 de layout, 2 nativos, typecheck da extensão e lint focal sem erros. O ESLint não cobre o .mts, conferido com node --check. Sem alteração no comportamento do produto.
+
+Próximos passos — nova validação completa em caminho real privado, CI e revisão. Continua pendente a decisão sobre a triagem MySQL expirada e a capacidade da VPS. Manter current e árvores até aprovação da homologação.

@@ -186,4 +186,4 @@ async function main(set) {
 const runLayoutReview = (set) => main(set).catch((error) => { console.error(error.message); process.exitCode = 1 })
 module.exports = { runLayoutReview }
 
-if (require.main === module) runLayoutReview('standard')
+if (require.main?.filename === __filename) runLayoutReview('standard')

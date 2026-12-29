@@ -56,7 +56,7 @@ function inspectLayout() {
     const box = seen(element)
     if (element.tagName !== 'DIV') return box
     const style = getComputedStyle(element)
-    return { left: box.left + parseFloat(style.paddingLeft), right: box.right - parseFloat(style.paddingRight), top: box.top + parseFloat(style.paddingTop), bottom: box.bottom - parseFloat(style.paddingBottom) }
+    return { left: box.left + Number.parseFloat(style.paddingLeft), right: box.right - Number.parseFloat(style.paddingRight), top: box.top + Number.parseFloat(style.paddingTop), bottom: box.bottom - Number.parseFloat(style.paddingBottom) }
   }
   const boxes = new Map(controls.map((control) => [control, content(control)]))
   const related = (a, b) => a.contains(b) || b.contains(a) || (a.closest('label, .n-input, .n-base-selection') && a.closest('label, .n-input, .n-base-selection') === b.closest('label, .n-input, .n-base-selection'))

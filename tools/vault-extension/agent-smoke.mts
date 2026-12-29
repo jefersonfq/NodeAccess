@@ -8,7 +8,8 @@ import { randomBytes, createHash, X509Certificate } from 'node:crypto'
 import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { resolve, join } from 'node:path'
-import { readFileSync, mkdtempSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { mkdirSync, readFileSync, mkdtempSync, realpathSync, statSync } from 'node:fs'
 import { setTimeout as sleep } from 'node:timers/promises'
 import assert from 'node:assert/strict'
 import { bindVaultBridge } from '../../apps/backend/src/modules/agents/vault-agent-bridge.js'
@@ -16,9 +17,16 @@ import { registerVaultAgent } from '../../apps/backend/src/modules/vault-securit
 import { DpopNonces, DpopVerifier } from '../../apps/backend/src/modules/vault-security/vault-extension-dpop.js'
 
 const dir = resolve('.tmp/agent-lab')
-const temp = resolve(process.env.TMPDIR || '.tmp')
-assert.ok(temp.split('/').includes('.tmp'))
-const home = mkdtempSync(join(temp, 'p236-'))
+assert.equal(realpathSync(dir), dir)
+const lab = statSync(dir)
+assert.ok(lab.isDirectory() && lab.uid === process.getuid?.() && (lab.mode & 0o022) === 0)
+// Keep the native IPC socket within the Linux pathname limit, even in a deep worktree.
+const profiles = join(homedir(), '.tmp', 'vault-lab')
+mkdirSync(profiles, { recursive: true, mode: 0o700 })
+assert.equal(realpathSync(profiles), profiles)
+const owner = statSync(profiles)
+assert.ok(owner.isDirectory() && owner.uid === process.getuid?.() && (owner.mode & 0o077) === 0)
+const home = mkdtempSync(join(profiles, 'p-'))
 const cert = readFileSync(join(dir,'cert.pem')), key = readFileSync(join(dir,'key.pem'))
 const pin = createHash('sha256').update(new X509Certificate(cert).publicKey.export({type:'spki',format:'der'})).digest('base64')
 const app = Fastify({https:{cert,key}})
@@ -80,7 +88,7 @@ wsServer.on('connection',(ws,request)=>{
   ws.send(JSON.stringify({type:'registered',agentId:42,agentMode:'USER_BOUND',accessMode:'managed_acl',vaultOrigin:config.origin}))
   ws.on('message',data=>{ const msg=JSON.parse(data.toString()); if(msg.type==='vault_request') console.log('relay frame'); if(msg.type==='vault_request') assert(!data.toString().includes(token)) })
 })
-const xvfb=spawn('Xvfb',['-displayfd','3','-screen','0','1280x900x24','-nolisten','tcp','-nolisten','unix'],{stdio:['ignore','ignore','inherit','pipe']})
+const xvfb=spawn('/usr/bin/Xvfb',['-displayfd','3','-screen','0','1280x900x24','-nolisten','tcp','-nolisten','unix'],{stdio:['ignore','ignore','inherit','pipe']})
 let browser, proc
 try {
   const display=':'+(await once(xvfb.stdio[3],'data'))[0].toString().trim()
@@ -112,7 +120,7 @@ try {
   await sleep(1200)
   // Only this isolated browser display. Confirm Chrome's optional permission with the keyboard.
   const gesture = xkeys
-  const press=(keyName)=>execFileSync('python3',['-c',gesture.replace("[b'Alt_L',b'Shift_L',b'v']","[b'"+keyName+"']")],{env})
+  const press=(keyName)=>execFileSync('/usr/bin/python3',['-c',gesture.replace("[b'Alt_L',b'Shift_L',b'v']","[b'"+keyName+"']")],{env})
   press('Left');await sleep(100);press('Return')
   await sleep(1400)
   await browser.close()
