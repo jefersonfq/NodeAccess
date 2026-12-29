@@ -72,3 +72,7 @@ Preservar as diferenças locais antes de promover o current. Incluir orientaçã
 ## Sequência de homologação confirmada em 2026-12-28T20:29:38-03:00
 
 Depois das validações técnicas, disponibilizar a candidata na VPS para homologação. Manter o current, as worktrees e a master até aprovação humana. Conferir a origem exata do pacote e preservar a reversão. A correção das evidências de segurança restringe-se à revisão dos exemplos de tradução com hash alterado pela integração.
+
+## Atualização de escopo em 2026-12-29T06:18:48-03:00
+
+O responsável autorizou prosseguir com o arquivamento verificado dos três pacotes 2.1.0 e com a revisão temporária de quatro alertas já identificados do MySQL até 04/01/2027 às 00h UTC. Ver [revisão](image-review.md). Exigir nova varredura, testes da política e evidência de restauração antes de implantar. Preservar a versão ativa e as alternativas de retorno. A promoção segue condicionada à homologação.

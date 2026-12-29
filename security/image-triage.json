@@ -1,7 +1,7 @@
 {
-  "reviewedAt": "2026-12-21",
-  "expiresAt": "2026-12-28",
-  "evidence": "docs/changes/2026/12/NA-0230-local-integration/image-review.md",
+  "reviewedAt": "2026-12-29",
+  "expiresAt": "2027-01-04",
+  "evidence": "docs/changes/2026/12/NA-0237-release-2-4-0/image-review.md",
   "image": "nodeaccess-mysql:8.4.12-1",
   "distro": {
     "name": "oraclelinux",

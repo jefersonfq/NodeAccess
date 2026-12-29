@@ -71,3 +71,9 @@ Ran — lint e duas repetições locais completas de vault-sites aprovadas. O te
 ### 2026-12-29T00:29:54-03:00 — Tratamento de falhas no roteiro visual
 
 Base 1e2240b20. Ubuntu e CI concluíram a cobertura acima de 83% e os testes passaram. Persistiu S9383. A consulta ao próprio Sonar corrigiu o diagnóstico anterior. Ajustado o retorno de runLayoutReview no script de laboratório. Ran — lint, rejeição sintética com saída 1, seleção padrão e alternativa em servidor isolado com avisos de ResizeObserver. Próximos passos — revalidar Sonar e CI. Permanecem a triagem MySQL expirada, espaço para implantação e revisão independente. Preservar current e árvores até aprovação.
+
+### 2026-12-29T06:18:48-03:00 — Revisão da imagem MySQL
+
+Base 90f43d3dd. Sonar anterior aprovado localmente e no CI, cobertura local do diff de 83,19%. Autorizada a continuação das duas ações propostas. A revisão independente confirmou com ressalvas os quatro alertas exatos. Atualizados somente datas e referência documental em security/image-triage.json. Evidência em image-review.md. Os testes de política passaram. Reprodução com 15 registros selecionou somente os quatro previstos e nenhum no instante de expiração.
+
+Nova varredura e gates pendentes para o novo SHA. Arquivamento dos pacotes 2.1.0 em andamento. Sem promoção, merge ou alteração do serviço ativo. Próximos passos incluem verificar espaço, identidade do pacote, backup e restauração antes da homologação na VPS.
