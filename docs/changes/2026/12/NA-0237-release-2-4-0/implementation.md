@@ -45,3 +45,11 @@ O job remoto de cobertura interrompeu na seleção das opções do gerador após
 Ran — três execuções consecutivas do fluxo de adoção com Chromium em tela virtual após aguardar a lista. Testes focais de extensão, sites e assistência passaram. No ambiente local, evitar forçar o executável headless em fluxos MV3. A execução anterior interrompeu por ausência do service worker nessa configuração. Sonar integral e CI pendentes no novo SHA.
 
 O teste real de atualização passou no primeiro CI, mas a análise das imagens bloqueou quatro alertas MySQL após expirar a revisão. Não há autorização nova registrada para esses casos. O job macOS não obteve runner em duas tentativas. A VPS segue em 2.3.0. Nenhuma alteração de estado na produção, no current ou nas demais árvores.
+
+### 2026-12-28T21:59:44-03:00 — Cobertura do agente e cofre
+
+Base cd8d31d05. O CI executou os 33 roteiros de navegador, mas faltou o LCOV. O conversor do V8 rejeitava dois retornos no nível superior do módulo CommonJS. Em apps/agent/src/index.js, os modos de mensageria nativa, instalação e execução usual agora usam ramos exclusivos.
+
+Ran — parser Vite e conversão V8 em cópia isolada, versão do agente e recusas de instalação e origem inválidas, oito testes Node. Administração do cofre passou nos 16 cenários após abreviar o caminho temporário do Chromium. A primeira repetição isolada foi interrompida. Nenhuma regra de cobertura alterada.
+
+Reexecutar Sonar e CI sobre o commit. Pendentes revisão independente, triagem MySQL expirada, capacidade para implantação, backup e restauração. Aguardar homologação humana na VPS antes de promover o current ou remover árvores.

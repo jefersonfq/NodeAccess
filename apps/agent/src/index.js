@@ -7,14 +7,13 @@
 const vaultNative = require('./vault-native')
 if (process.argv[2]?.startsWith('chrome-extension://')) {
   try { vaultNative.native(process.argv[2]) } catch { process.exit(1) }
-  return
-}
-if (process.argv[2] === '--install-vault-extension') {
+} else if (process.argv[2] === '--install-vault-extension') {
   if (!process.pkg) throw Error('Install using the packaged agent executable')
   vaultNative.install(process.argv[3], process.execPath)
   console.log('VaultNAccess registrado para o usuário atual.')
-  return
-}
+} else {
+
+// Standard agent mode. Native messaging keeps stdin and stdout exclusively.
 const { WebSocket } = require('ws')
 const net           = require('net')
 const { loadPolicy } = require('./access-policy')
@@ -432,3 +431,5 @@ connect()
 
 process.on('SIGINT',  () => shutdown('SIGINT'))
 process.on('SIGTERM', () => shutdown('SIGTERM'))
+
+}
