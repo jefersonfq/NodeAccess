@@ -52,7 +52,7 @@ services:
   # Cache / Sessões
   # ---------------------------------------------------------------------------
   redis:
-    image: nodeaccess-redis:8.2.10-1
+    image: nodeaccess-redis:8.2.13-1
     build: { context: ., dockerfile: docker/state.Dockerfile, target: redis }
     container_name: nodeaccess-redis
     restart: unless-stopped

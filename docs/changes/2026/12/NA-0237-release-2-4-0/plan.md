@@ -76,3 +76,7 @@ Depois das validações técnicas, disponibilizar a candidata na VPS para homolo
 ## Atualização de escopo em 2026-12-29T06:18:48-03:00
 
 O responsável autorizou prosseguir com o arquivamento verificado dos três pacotes 2.1.0 e com a revisão temporária de quatro alertas já identificados do MySQL até 04/01/2027 às 00h UTC. Ver [revisão](image-review.md). Exigir nova varredura, testes da política e evidência de restauração antes de implantar. Preservar a versão ativa e as alternativas de retorno. A promoção segue condicionada à homologação.
+
+## 2026-12-29T07:31:52-03:00 — Redis para a homologação
+
+Solicitada a correção do Redis e implantação da 2.4.0. O alerta CVE-2026-156562 afeta o módulo Vector Sets presente na imagem anterior. Preparar Redis 8.2.13 sem esse módulo por opção da distribuição, com fonte conferida e sem alterar os alertas brutos. Testar ausência de comandos vetoriais, leitura e retorno de RDB, fluxos dependentes, varredura, CI e Sonar. Bloquear a troca se houver dados de tipo não suportado, sessões ativas, divergência do inventário ou falha na restauração. Manter o banco MySQL intacto. Preservar imagens e backups anteriores para reversão. Sem merge até homologação humana.

@@ -20,7 +20,7 @@ const ROOT = resolve(import.meta.dirname, '../..'), BASE = join(ROOT, '.tmp/NA-0
 mkdirSync(BASE, { recursive: true, mode: 0o700 })
 const OUT = mkdtempSync(join(BASE, 'run-')), prefix = `na0203-terminal-${randomBytes(5).toString('hex')}`
 const PORTAL = 'https://vault.example.test', SITE = 'https://login.example.test'
-const images = { mysql: 'nodeaccess-mysql:8.4.12-1', redis: 'nodeaccess-redis:8.2.10-1', backend: process.env.STACK_BACKEND_IMAGE || 'nodeaccess-backend:security-local',
+const images = { mysql: 'nodeaccess-mysql:8.4.12-1', redis: 'nodeaccess-redis:8.2.13-1', backend: process.env.STACK_BACKEND_IMAGE || 'nodeaccess-backend:security-local',
   ssh: 'lscr.io/linuxserver/openssh-server@sha256:39ba37d50fdd6be1bf70644c871e5dcb9234ee79ac56424ea03ca08cadf1e7b0' }
 const password = randomBytes(24).toString('hex'), jwt = randomBytes(32).toString('hex'), encryptionKey = randomBytes(32).toString('hex')
 const sensitive = [password, jwt, encryptionKey], containers = []

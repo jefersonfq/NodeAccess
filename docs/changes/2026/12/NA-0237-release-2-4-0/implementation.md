@@ -77,3 +77,9 @@ Base 1e2240b20. Ubuntu e CI concluíram a cobertura acima de 83% e os testes pas
 Base 90f43d3dd. Sonar anterior aprovado localmente e no CI, cobertura local do diff de 83,19%. Autorizada a continuação das duas ações propostas. A revisão independente confirmou com ressalvas os quatro alertas exatos. Atualizados somente datas e referência documental em security/image-triage.json. Evidência em image-review.md. Os testes de política passaram. Reprodução com 15 registros selecionou somente os quatro previstos e nenhum no instante de expiração.
 
 Nova varredura e gates pendentes para o novo SHA. Arquivamento dos pacotes 2.1.0 em andamento. Sem promoção, merge ou alteração do serviço ativo. Próximos passos incluem verificar espaço, identidade do pacote, backup e restauração antes da homologação na VPS.
+
+### 2026-12-29T07:37:48-03:00 — Correção do Redis solicitada para implantação
+
+Base 2dde9d886. A compilação 8.2.13 exclui Vector Sets. Atualizados Docker, Compose, release, ensaios e CI. A verificação de imagem mantém o resultado bruto e comprova ausência do componente com a identidade e as camadas do binário analisado. Ver redis-review.md. A revisão independente detectou diferença entre o ID de índice e o digest de configuração do Grype, tratada com vínculo explícito das camadas.
+
+Ran — 14 testes de política, atualização e pacote, lint focal, prova de leitura e retorno RDB com dados sintéticos, Grype local. Aguardar validação completa no SHA, imagens finais, backup com restauração e homologação. Não promover current, master ou remover árvores.

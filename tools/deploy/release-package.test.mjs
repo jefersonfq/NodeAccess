@@ -71,7 +71,7 @@ test('release packaging from another cwd preserves signed fixtures, WSL paths an
   const releaseVersion = '0.0.0-wsl-test'
   const env = { ...process.env, NODEACCESS_RELEASE_ALLOW_UNVERIFIED_SOURCE: 'true', INCLUDE_OFFLINE_IMAGES: 'false', BUILD_RELEASE_IMAGES: 'false',
     BACKEND_IMAGE: 'registry.example.invalid/nodeaccess-api', FRONTEND_IMAGE: 'registry.example.invalid/nodeaccess-web',
-    MYSQL_IMAGE: 'registry.example.invalid/mysql:8.4.12-1', REDIS_IMAGE: 'registry.example.invalid/redis:8.2.10-1', GUACD_IMAGE: 'registry.example.invalid/guacd:1.6.0-1' }
+    MYSQL_IMAGE: 'registry.example.invalid/mysql:8.4.12-1', REDIS_IMAGE: 'registry.example.invalid/redis:8.2.13-1', GUACD_IMAGE: 'registry.example.invalid/guacd:1.6.0-1' }
   delete env.AGENT_WINDOWS_ARTIFACTS_DIR; delete env.AGENT_WINDOWS_RELEASE_REPO
   delete env.NODEACCESS_EXTENSION_PACKAGE_DIR; delete env.NODEACCESS_EXTENSION_EXPECTED_ORIGIN; delete env.NODEACCESS_EXTENSION_EXPECTED_ID
   command('bash', [join(root, 'scripts/release/build-release.sh'), releaseVersion, 'dist/releases com espaços'], { cwd: tmpdir(), env })
