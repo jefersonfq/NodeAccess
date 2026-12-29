@@ -1,5 +1,5 @@
 {
-  "reviewedAt": "2026-12-28",
+  "reviewedAt": "2026-12-29",
   "policy": "Exceções exatas por regra, linha e hash integral. Mudança no arquivo exige nova revisão. Nenhum segredo armazenado aqui.",
   "findings": [
     {
@@ -279,7 +279,7 @@
       "path": ".github/workflows/sonarqube.yml",
       "rule": "generic-api-key",
       "line": 30,
-      "fileSha256": "73024ffbfb376fc652cd8d111abc79b3b82375f79ebb70674010360f6673c612",
+      "fileSha256": "e343660869c4e3a54c97fbd45327ab4fc7dcc60cc94da91d4baae4da745d581f",
       "reason": "Constante sintética PEM de teste no job Sonar efêmero; sem acesso a dados de produção; tokens reais do scanner são gerados separadamente em runtime. Revalidado na integração NA-0093: somente bootstrap npm12.2.1 acrescentado; constante e linha preservadas. Revalidado após NA-0137: somente pin Node24.21.0 para24.22.1; constante e linha preservadas. Revalidado após NA-0203 (2026-11-27, revisão independente): somente passos de Chromium travado/imagens locais acrescentados; constante e linha preservadas."
     },
     {
@@ -321,7 +321,7 @@
       "path": "tools/vault-security/mysql-harness.py",
       "rule": "generic-api-key",
       "line": 89,
-      "fileSha256": "fd89bae19708556201ff35323ec1f4f86691c0837ccd8957bb2a040c604fe58c",
+      "fileSha256": "5b687caa3010d0733f83b49ef2a524a96682d9061e5b6e176d789acad7b39199",
       "reason": "NA-0178: atribuições de nomes de variáveis, sem segredo literal. signing_key e encryption_key são geradas em runtime por secrets.token_hex(32) para containers descartáveis em loopback; logs sanitizados e limpeza finally. Revisão independente confirmou falso positivo sintático; autorização restrita a regra, linha e hash."
     },
     {
@@ -678,7 +678,7 @@
       "path": "tools/vault-extension/site-terminal-real.mjs",
       "rule": "generic-api-key",
       "line": 241,
-      "fileSha256": "c227c3e7b6c8702c615c101cf135d832b70a7528965ef2e5a457d2693ec8e1b1",
+      "fileSha256": "619a475f4a8772a47a27399db94850f8fa977f4533f5a644ed2bdff8ae561b6c",
       "reason": "NA-0230: Lista de dez migrações Prisma reais do laboratório descartável, incluindo controle e blocos de SFTP. Revisão independente confirmou que não contém uma credencial."
     }
   ]

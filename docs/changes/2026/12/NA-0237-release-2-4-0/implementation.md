@@ -83,3 +83,7 @@ Nova varredura e gates pendentes para o novo SHA. Arquivamento dos pacotes 2.1.0
 Base 2dde9d886. A compilação 8.2.13 exclui Vector Sets. Atualizados Docker, Compose, release, ensaios e CI. A verificação de imagem mantém o resultado bruto e comprova ausência do componente com a identidade e as camadas do binário analisado. Ver redis-review.md. A revisão independente detectou diferença entre o ID de índice e o digest de configuração do Grype, tratada com vínculo explícito das camadas.
 
 Ran — 14 testes de política, atualização e pacote, lint focal, prova de leitura e retorno RDB com dados sintéticos, Grype local. Aguardar validação completa no SHA, imagens finais, backup com restauração e homologação. Não promover current, master ou remover árvores.
+
+### 2026-12-29T07:38:55-03:00 — Revalidação do inventário de exemplos
+
+Base 277158e5c. Gitleaks reconheceu três registros com hash integral desatualizado. Conferidos individualmente sonarqube.yml L30, mysql-harness.py L89 e site-terminal-real.mjs L241. As três linhas permanecem idênticas e a única diferença de cada arquivo é a tag do Redis. Atualizados os hashes e a data, sem inclusão ou alteração das regras. Aguardar nova varredura, Sonar e CI do SHA resultante.
