@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /* NA-0234: page widths and element position, from a phone to a wide monitor, with long names. Synthetic API only. */
 const assert = require('node:assert/strict')
+const { resolve } = require('node:path')
 const { artifactPath } = require('../shared/private-artifacts.cjs')
 const { inspectLayout } = require('./layout-checks.cjs')
 const { FRONTEND, respond, runAll, startSession } = require('./workspace-fixture.cjs')
@@ -186,4 +187,4 @@ async function main(set) {
 const runLayoutReview = (set) => main(set).catch((error) => { console.error(error.message); process.exitCode = 1 })
 module.exports = { runLayoutReview }
 
-if (require.main?.filename === __filename) runLayoutReview('standard')
+if (process.argv[1] && resolve(process.argv[1]) === __filename) runLayoutReview('standard')

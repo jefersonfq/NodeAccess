@@ -15,3 +15,7 @@ O [CI de c6540e6f8](https://github.com/jefersonfq/NodeAccess/actions/runs/524215
 | S4036 L115 | Python por caminho absoluto no Ubuntu | presença do executável |
 
 Os novos testes exercitam o transporte, os estados do popup, a mensageria nativa e os diagnósticos de layout. Nenhuma alteração na baseline, nas exclusões ou nos limites. Acompanhar a nova análise no [PR 126](https://github.com/jefersonfq/NodeAccess/pull/126).
+
+## Segunda análise
+
+O [CI de 8260cbfdb](https://github.com/jefersonfq/NodeAccess/actions/runs/52428244749) mediu 83,12% no diff. No Ubuntu foram 83,24%. Restou S9383 na linha 189. A entrada padrão agora verifica o caminho do script chamado. A importação pelo segundo roteiro executa só a seleção alternativa. Os dois roteiros passaram no servidor isolado do projeto com avisos de ResizeObserver. A confirmação pelo scanner fica no PR.

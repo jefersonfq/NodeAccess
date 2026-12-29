@@ -61,3 +61,9 @@ Base c6540e6f8. O CI executou os testes e gerou LCOV, com cobertura nova abaixo 
 Correções nos três scripts de laboratório e testes para a extensão, registro Linux e geometria. Ver docs/sonarqube/NA-0237-validation.md. Ran — 75 testes Vitest da extensão, 4 de layout, 2 nativos, typecheck da extensão e lint focal sem erros. O ESLint não cobre o .mts, conferido com node --check. Sem alteração no comportamento do produto.
 
 Próximos passos — nova validação completa em caminho real privado, CI e revisão. Continua pendente a decisão sobre a triagem MySQL expirada e a capacidade da VPS. Manter current e árvores até aprovação da homologação.
+
+### 2026-12-28T23:41:51-03:00 — Seleção de roteiro e repetição do cofre
+
+Base 8260cbfdb. A suíte de cobertura passou localmente (5.881 Vitest, 1.262 Node, navegador, 83,24% no diff). O Sonar local e o CI mantiveram S9383 no script visual. Corrigida a seleção pelo caminho do script. O CI também falhou na conferência agregada da matriz vault-sites. Não há identificação do caso no relatório remoto. Sem flexibilização dos testes.
+
+Ran — lint e duas repetições locais completas de vault-sites aprovadas. O teste visual isolado precisou dos módulos virtuais do projeto. Após usar a configuração de cobertura, ambos os conjuntos passaram, com avisos de ResizeObserver. Aguardar CI, Sonar, revisão independente e decisões operacionais da VPS. Sem promoção ou remoção.
