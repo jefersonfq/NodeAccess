@@ -67,3 +67,7 @@ Próximos passos — nova validação completa em caminho real privado, CI e rev
 Base 8260cbfdb. A suíte de cobertura passou localmente (5.881 Vitest, 1.262 Node, navegador, 83,24% no diff). O Sonar local e o CI mantiveram S9383 no script visual. Corrigida a seleção pelo caminho do script. O CI também falhou na conferência agregada da matriz vault-sites. Não há identificação do caso no relatório remoto. Sem flexibilização dos testes.
 
 Ran — lint e duas repetições locais completas de vault-sites aprovadas. O teste visual isolado precisou dos módulos virtuais do projeto. Após usar a configuração de cobertura, ambos os conjuntos passaram, com avisos de ResizeObserver. Aguardar CI, Sonar, revisão independente e decisões operacionais da VPS. Sem promoção ou remoção.
+
+### 2026-12-29T00:29:54-03:00 — Tratamento de falhas no roteiro visual
+
+Base 1e2240b20. Ubuntu e CI concluíram a cobertura acima de 83% e os testes passaram. Persistiu S9383. A consulta ao próprio Sonar corrigiu o diagnóstico anterior. Ajustado o retorno de runLayoutReview no script de laboratório. Ran — lint, rejeição sintética com saída 1, seleção padrão e alternativa em servidor isolado com avisos de ResizeObserver. Próximos passos — revalidar Sonar e CI. Permanecem a triagem MySQL expirada, espaço para implantação e revisão independente. Preservar current e árvores até aprovação.

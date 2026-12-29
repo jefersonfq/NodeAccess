@@ -19,3 +19,7 @@ Os novos testes exercitam o transporte, os estados do popup, a mensageria nativa
 ## Segunda análise
 
 O [CI de 8260cbfdb](https://github.com/jefersonfq/NodeAccess/actions/runs/52428244749) mediu 83,12% no diff. No Ubuntu foram 83,24%. Restou S9383 na linha 189. A entrada padrão agora verifica o caminho do script chamado. A importação pelo segundo roteiro executa só a seleção alternativa. Os dois roteiros passaram no servidor isolado do projeto com avisos de ResizeObserver. A confirmação pelo scanner fica no PR.
+
+## Terceira análise
+
+O [CI de 1e2240b20](https://github.com/jefersonfq/NodeAccess/actions/runs/52435185070) passou os testes com 83,23% no diff. S9383 persistiu na linha 190. A regra do servidor local trata de promessas sem tratamento. A mudança da condição de entrada não resolvia o retorno da promessa pelo wrapper. A função agora trata a rejeição internamente e deixa de devolver uma segunda promessa descartada. A injeção de uma rejeição simulada confirmou código 1 e mensagem de erro. Ambos os conjuntos visuais passaram com avisos de ResizeObserver.

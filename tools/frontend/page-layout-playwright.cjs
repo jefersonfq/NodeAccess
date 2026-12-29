@@ -184,7 +184,12 @@ async function main(set) {
   console.log(set === 'standard' ? `Largura e posição: ${SCREENS.length} telas do padrão em ${WIDTHS.length} larguras aprovadas` : `Largura e posição: outras ${OTHER_SCREENS.length} telas em ${OTHER_WIDTHS.length} larguras aprovadas`)
 }
 
-const runLayoutReview = (set) => main(set).catch((error) => { console.error(error.message); process.exitCode = 1 })
+function runLayoutReview(set) {
+  main(set).catch((error) => {
+    console.error(error.message)
+    process.exitCode = 1
+  })
+}
 module.exports = { runLayoutReview }
 
 if (process.argv[1] && resolve(process.argv[1]) === __filename) runLayoutReview('standard')
