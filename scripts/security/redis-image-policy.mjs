@@ -4,7 +4,8 @@ import { isDeepStrictEqual } from 'node:util'
 const redis = 'nodeaccess-redis:8.2.13-1'
 const issue = 'CVE-2026-156562'
 const cpe = 'cpe:2.3:a:redis:redis:8.2.13:*:*:*:*:*:*:*'
-const identifiers = [cpe, cpe.replace(':redis:', ':redislabs:')].sort()
+const compareCpe = (left, right) => left.localeCompare(right, 'en')
+const identifiers = [cpe, cpe.replace(':redis:', ':redislabs:')].toSorted(compareCpe)
 const server = '/usr/local/bin/redis-server'
 const probe = `set -eu
 ulimit -c 0
@@ -54,7 +55,7 @@ export function reviewedRedisFinding(ref, distro, match, policy, proof, now = ne
 
 function exactBinary(a) {
   return a.name === 'redis' && a.type === 'binary' && a.version === '8.2.13' &&
-    isDeepStrictEqual([...a.cpes].sort(), identifiers) && a.locations.length === 1 &&
+    isDeepStrictEqual([...a.cpes].toSorted(compareCpe), identifiers) && a.locations.length === 1 &&
     a.locations[0].path === server && a.locations[0].accessPath === server
 }
 
@@ -67,5 +68,5 @@ function exactIssue(v) {
 function exactDetails(details) {
   return details.length === 2 && details.every(d => d.type === 'cpe-match' && d.matcher === 'stock-matcher'
     && d.found.vulnerabilityID === issue && d.searchedBy.cpes.length === 1) &&
-    isDeepStrictEqual(details.flatMap(d => d.searchedBy.cpes).sort(), identifiers)
+    isDeepStrictEqual(details.flatMap(d => d.searchedBy.cpes).toSorted(compareCpe), identifiers)
 }

@@ -93,3 +93,7 @@ Base 277158e5c. Gitleaks reconheceu três registros com hash integral desatualiz
 Base 8465c711c. O novo pin do Redis em sonarqube.yml alterou o hash do controle quality. O build do frontend bloqueou os fluxos dependentes, inclusive o ensaio de RADIUS. Revi os quatro arquivos do controle. O conteúdo anterior corresponde ao hash já revisado, a única mudança foi a tag do Redis e o texto público segue válido. Atualizados data, revisão e hash do catálogo sem alterar verificações ou registrar execução de testes no inventário editorial.
 
 Ran — 9 testes da Central de Segurança e build de shared e frontend passaram no clone isolado da NA-0237. Aguardar suíte integral, Sonar, CI, validação dos pacotes e restauração antes da homologação.
+
+### 2026-12-29T08:55:21-03:00 — Ordenação dos identificadores e isolamento de cache
+
+Base 692a421fc. CI aprovou atualização, restauração e sete imagens, mas apontou S2871 em duas comparações. Localmente os testes passaram e a cobertura do diff chegou a 83,35%. O scanner parou por falta de acesso à pasta criada pelo Grype. Caches preservados fora da árvore. Dois achados documentados em docs/sonarqube/NA-0237-validation.md e corrigidos com comparador explícito. Ran — 14 testes, lint e Grype da imagem corrigida aprovados. Aguardar CI e validação integral no novo SHA antes de fechar o pacote e homologar.

@@ -23,3 +23,14 @@ O [CI de 8260cbfdb](https://github.com/jefersonfq/NodeAccess/actions/runs/524282
 ## Terceira análise
 
 O [CI de 1e2240b20](https://github.com/jefersonfq/NodeAccess/actions/runs/52435185070) passou os testes com 83,23% no diff. S9383 persistiu na linha 190. A regra do servidor local trata de promessas sem tratamento. A mudança da condição de entrada não resolvia o retorno da promessa pelo wrapper. A função agora trata a rejeição internamente e deixa de devolver uma segunda promessa descartada. A injeção de uma rejeição simulada confirmou código 1 e mensagem de erro. Ambos os conjuntos visuais passaram com avisos de ResizeObserver.
+
+## Redis e comparação de CPEs
+
+No [CI de 692a421fc](https://github.com/jefersonfq/NodeAccess/actions/runs/52506258165) surgiram dois achados S2871 em scripts/security/redis-image-policy.mjs.
+
+| Linha original | Correção | Verificação |
+|---|---|---|
+| 7 | Ordenar os identificadores esperados com comparador de strings explícito | 14 testes focais e Grype |
+| 57 | Aplicar o mesmo comparador às evidências do scanner, sem mutar as listas | Rejeição de CPEs duplicados e de configurações divergentes |
+
+Os alertas e os critérios de classificação continuam inalterados. A confirmação pelo scanner segue no PR.
