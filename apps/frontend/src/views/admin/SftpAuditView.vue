@@ -384,7 +384,8 @@ h1 { font-size: 1.25rem; font-weight: 600; margin: 0; }
 h2, h3 { font-weight: 600; margin: 12px 0; }
 .filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
 .filters label { display: grid; gap: 5px; min-width: 140px; flex: 1; }
-.filters input[type=datetime-local], .filters select { min-height: 34px; border: 1px solid currentColor; border-radius: 4px; padding: 4px; background: transparent; color: inherit; max-width: 100%; }
+.filters label:has(input[type=datetime-local]) { min-width: 200px; }
+.filters input[type=datetime-local], .filters select { box-sizing: border-box; width: 100%; min-height: 34px; border: 1px solid currentColor; border-radius: 4px; padding: 4px; background: transparent; color: inherit; max-width: 100%; }
 :global(body[data-theme='dark']) .filters input[type=datetime-local], :global(body[data-theme='dark']) .filters select { color-scheme: dark; }
 :global(body[data-theme='light']) .filters input[type=datetime-local], :global(body[data-theme='light']) .filters select { color-scheme: light; }
 .events { list-style: none; padding: 0; margin: 0; }

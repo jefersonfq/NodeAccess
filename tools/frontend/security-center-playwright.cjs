@@ -57,6 +57,12 @@ async function session(browser, { role = 'user', theme = 'light', width = 1366, 
   await attachBrowserCoverage(page, browser)
   return { context, page, requests, errors }
 }
+// NA-0234: the Security Center left the main menu; it opens from the person's menu, beside Profile.
+async function openFromUserMenu(page) {
+  assert.equal(await page.getByRole('menuitem', { name: 'Central de Segurança', exact: true }).count(), 0)
+  await page.locator('[data-user-menu]').click()
+  await page.locator('.n-dropdown-option').filter({ hasText: 'Central de Segurança' }).click()
+}
 async function verifySectionNavigation(page, label) {
   const main = page.locator('[data-security-center]')
   const audit = main.getByRole('link', { name: 'Auditoria e privacidade', exact: true })
@@ -134,7 +140,7 @@ async function main() {
     for (const role of ['user', 'admin']) for (const theme of ['light', 'dark']) {
       const { context, page, requests, errors } = await session(browser, { role, theme, tenantId: role === 'admin' ? 8 : 7 })
       await page.goto(`${base}/hosts`, { waitUntil: 'networkidle' })
-      await page.getByRole('menuitem', { name: 'Central de Segurança', exact: true }).click()
+      await openFromUserMenu(page)
       await page.waitForURL(url => url.pathname === '/security')
       await page.locator('[data-security-center]').waitFor()
       await page.goBack()
@@ -154,7 +160,7 @@ async function main() {
       if (publicText) assert.equal(text, publicText, 'Informational catalog must not expose tenant-specific data')
       publicText = text
       assert.match(await main.locator('[data-security-scope]').innerText(), /informativ|diagnóstico/i)
-      await page.getByRole('menuitem', { name: 'Central de Segurança', exact: true }).waitFor()
+      await page.locator('[data-user-menu]').waitFor()
       assert.equal(await page.getByRole('menuitem', { name: 'Manual de uso', exact: true }).count(), 0)
       const nav = main.getByRole('navigation', { name: 'Nesta página' })
       const links = nav.getByRole('link')
@@ -216,7 +222,7 @@ async function main() {
       await page.waitForURL(url => url.pathname === '/profile')
       await page.setViewportSize({ width: 1366, height: 900 })
       await page.waitForTimeout(300)
-      await page.getByRole('menuitem', { name: 'Central de Segurança', exact: true }).click()
+      await openFromUserMenu(page)
       await page.waitForURL(url => url.pathname === '/security')
       await main.getByRole('heading', { level: 1, name: 'Central de Segurança' }).waitFor()
       const headingBounds = await main.locator('h1').evaluate(el => ({ top: el.getBoundingClientRect().top, bottom: el.getBoundingClientRect().bottom, viewport: innerHeight }))

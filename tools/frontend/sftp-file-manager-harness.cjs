@@ -472,7 +472,7 @@ async function navigate(cdp, nextScenario) {
   const startedAt = Date.now()
   await cdp.send('Page.navigate', { url: `${FRONTEND}/files/${HOST_ID}?harness=${encodeURIComponent(nextScenario)}&t=${Date.now()}` })
   await waitFor(cdp, 'document.readyState === "complete" || document.readyState === "interactive"')
-  await waitFor(cdp, 'document.body && document.body.innerText.includes("Gerenciador de Arquivos")')
+  await waitFor(cdp, 'document.body && document.body.innerText.includes("Arquivos de ")')
   await waitFor(cdp, 'document.body.innerText.includes("SFTP conectado")')
   await waitFor(cdp, 'document.body.innerText.includes("app")')
   captured.timings.push({ label: `navigate:${nextScenario}`, ms: Date.now() - startedAt })
@@ -510,6 +510,14 @@ async function clickButtonContaining(cdp, text) {
     })()
   `)
   if (!ok) throw new Error(`Button not found containing: ${text}`)
+}
+
+async function chooseNewFile(cdp) {
+  await waitFor(cdp, `document.querySelector('[data-sftp-create]') && !document.querySelector('[data-sftp-create]').disabled`)
+  await evaluate(cdp, `document.querySelector('[data-sftp-create]').click()`)
+  const option = `Array.from(document.querySelectorAll('.n-dropdown-option-body')).find((el) => el.innerText.trim() === 'Novo arquivo')`
+  await waitFor(cdp, `!!(${option})`)
+  await evaluate(cdp, `${option}.click()`)
 }
 
 async function clickRowButton(cdp, rowText, buttonText) {
@@ -569,7 +577,7 @@ async function openDirectory(cdp, name) {
 
 async function createFileFromUi(cdp, fileName) {
   const before = captured.createPayloads.length
-  await clickButtonContaining(cdp, 'Novo arquivo')
+  await chooseNewFile(cdp)
   await waitFor(cdp, 'document.body.innerText.includes("Nome do arquivo")')
   await fillVisibleInput(cdp, fileName)
   await clickButtonContaining(cdp, 'Criar')
@@ -908,7 +916,7 @@ async function main() {
     }
 
     scenario = 'permission-denied-ui'
-    await clickButtonContaining(cdp, 'Novo arquivo')
+    await chooseNewFile(cdp)
     await waitFor(cdp, 'document.body.innerText.includes("Nome do arquivo")')
     await fillVisibleInput(cdp, 'denied-ui.txt')
     await clickButtonContaining(cdp, 'Criar')

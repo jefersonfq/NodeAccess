@@ -7,6 +7,7 @@ import { useAuthStore } from '@/stores/auth'
 import { secretService } from '@/services/secret.service'
 import { groupService } from '@/services/group.service'
 import { canManageVaultSecret } from '@/services/vault-catalog'
+import ContextNotice from '@/components/ui/ContextNotice.vue'
 
 const props = defineProps<{ licensed: boolean }>()
 const emit = defineEmits<{ changed: [] }>()
@@ -358,11 +359,16 @@ defineExpose({ openCreate, openEdit, openRotate, openConsumers, revoke, remove }
   <NModal
     v-if="props.licensed"
     v-model:show="showFormModal"
+    :auto-focus="false"
     preset="card"
     :title="editingSecret ? $t('secrets.modal.editTitle') : $t('secrets.modal.createTitle')"
     style="width:min(560px, calc(100vw - 32px))"
     @after-leave="resetForm"
   >
+    <ContextNotice
+      v-if="!editingSecret"
+      topic="credentials"
+    />
     <NForm
       autocomplete="off"
       @submit.prevent="save"
@@ -398,6 +404,7 @@ defineExpose({ openCreate, openEdit, openRotate, openConsumers, revoke, remove }
       <NFormItem :label="$t('secrets.modal.alias')">
         <NInput
           v-model:value="form.alias"
+          autofocus
           :input-props="{ 'aria-label': $t('secrets.modal.alias') }"
           :placeholder="$t('secrets.modal.aliasPlaceholder')"
           autocomplete="off"

@@ -6,6 +6,7 @@ import { userService } from './user.service'
 import { applyHostPreferenceSnapshot, getHostPreferenceSnapshot } from './host-view-preferences.service'
 import { applySnippetPreferenceSnapshot, getSnippetPreferenceSnapshot } from './snippet-view-preferences.service'
 import { applyHostQuickAccessSnapshot, getHostQuickAccessSnapshot } from './host-quick-access.service'
+import { applySeenNotices, noticesReady, resetNotices, seenNotices } from './context-notices.service'
 import {
   applyTerminalPreferenceSnapshot,
   getTerminalPreferenceSnapshot,
@@ -30,6 +31,7 @@ function buildSnapshot(): UserPreferences {
       themeMode: ui.themeMode,
       autoCollapseSidebarOnTerminal: ui.autoCollapseSidebarOnTerminal,
       terminalDisplayMode: ui.terminalDisplayMode,
+      seenNotices: seenNotices.value,
     },
     terminal: getTerminalPreferenceSnapshot(
       snippetShortcutMode.value,
@@ -54,6 +56,7 @@ function applySnapshot(snapshot: UserPreferences): void {
     ui.setThemeMode(snapshot.ui.themeMode)
     ui.setAutoCollapseSidebarOnTerminal(snapshot.ui.autoCollapseSidebarOnTerminal ?? false)
     ui.setTerminalDisplayMode(snapshot.ui.terminalDisplayMode ?? 'workspace')
+    applySeenNotices(snapshot.ui.seenNotices)
     applyTerminalPreferenceSnapshot(snapshot.terminal)
     setSnippetShortcutMode(snapshot.terminal.snippetShortcutMode)
     setHostSwitcherShortcutMode(snapshot.terminal.hostSwitcherShortcutMode)
@@ -96,6 +99,7 @@ export function initUserPreferencesSync(): void {
     () => auth.user?.id ?? null,
     async (userId) => {
       ready = false
+      resetNotices()
       if (!userId || !auth.isAuthenticated) return
 
       try {
@@ -112,6 +116,7 @@ export function initUserPreferencesSync(): void {
         lastSavedSnapshot = snapshotKey(buildSnapshot())
       } finally {
         ready = true
+        noticesReady.value = true
       }
     },
     { immediate: true },

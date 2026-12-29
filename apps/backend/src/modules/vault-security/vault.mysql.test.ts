@@ -371,6 +371,23 @@ describe.skipIf(!enabled)('Vault SQL/Redis isolated integration', () => {
     expect(await own.find('not/valid')).toBeNull()
     expect(await own.remove(id)).toBe(true); expect(await own.find(id)).toBeNull()
   })
+  it('NA-0236: requires a configured origin, two managers and a boolean policy that can be reversed without a gateway', async () => {
+    const f = await fixture(), a = await managerSession(f, f.manager1.id), b = await managerSession(f, f.manager2.id)
+    const admin = new VaultAdministrationService(f.service, entropy, origin)
+    const offline = new VaultAdministrationService(f.service, entropy)
+    const change = { kind: 'agentRequired' as const, enabled: true }
+    await expect(offline.propose(a.identity, a.clientId, origin, a.sessionId, change)).rejects.toMatchObject({ code: 'OPERATION_UNAVAILABLE' })
+    const proposal = await admin.propose(a.identity, a.clientId, origin, a.sessionId, change)
+    await expect(admin.approve(a.identity, a.clientId, origin, a.sessionId, proposal.proposalId)).rejects.toMatchObject({ code: 'OPERATION_UNAVAILABLE' })
+    await expect(offline.approve(b.identity, b.clientId, origin, b.sessionId, proposal.proposalId)).rejects.toMatchObject({ code: 'OPERATION_UNAVAILABLE' })
+    await admin.approve(b.identity, b.clientId, origin, b.sessionId, proposal.proposalId)
+    const c = await managerSession(f, f.manager1.id), d = await managerSession(f, f.manager2.id)
+    await expect(admin.overview(c.identity, c.clientId, origin, c.sessionId)).resolves.toMatchObject({ policy: { agentRequired: true } })
+    const undo = await offline.propose(c.identity, c.clientId, origin, c.sessionId, { ...change, enabled: false })
+    await offline.approve(d.identity, d.clientId, origin, d.sessionId, undo.proposalId)
+    const rows = await db.$queryRaw<Array<{ version: number; kind: string }>>`SELECT version,JSON_TYPE(JSON_EXTRACT(config,'$.agentRequired')) AS kind FROM vault_policies WHERE tenant_id=${f.tenant.id}`
+    expect(rows[0]).toMatchObject({ version: 3, kind: 'BOOLEAN' })
+  }, 15_000)
   it('NA-0186: applies the confirmation time as a JSON integer the policy loader accepts', async () => {
     const f = await fixture(), a = await managerSession(f, f.manager1.id), b = await managerSession(f, f.manager2.id)
     const admin = new VaultAdministrationService(f.service, entropy)

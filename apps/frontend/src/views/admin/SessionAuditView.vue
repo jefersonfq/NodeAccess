@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { VNodeChild } from 'vue'
 import { computed, h, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -11,6 +12,9 @@ import SkeletonTable from '@/components/SkeletonTable.vue'
 import { integrationService } from '@/services/integration.service'
 import { sessionAuditService } from '@/services/sessionAudit.service'
 import { settingsService, type SettingsData } from '@/services/settings.service'
+import ContextNotice from '@/components/ui/ContextNotice.vue'
+import PageHeader from '@/components/ui/PageHeader.vue'
+import SecurityTopicLink from '@/components/ui/SecurityTopicLink.vue'
 
 const { t, locale } = useI18n()
 const router = useRouter()
@@ -46,17 +50,17 @@ const hasDashboardFilter = computed(() => !!queryHostId.value || !!queryPeriodDa
 
 const LIMIT = 20
 
-function sessionStatusLabel(value: string) {
+function sessionStatusLabel(value: string): string {
   return t(`admin.sessionAudit.statuses.${value}`, value)
 }
 
-function aiStateLabel(row: SessionAuditPublic) {
+function aiStateLabel(row: SessionAuditPublic): string {
   return row.aiSummaryText || row.aiSummaryStructured
     ? t('admin.sessionAudit.ai.status.generated')
     : t('admin.sessionAudit.ai.status.none')
 }
 
-function formatDate(d: Date | string | null) {
+function formatDate(d: Date | string | null): string {
   if (!d) return '—'
   return new Date(d).toLocaleString(locale.value, {
     day: '2-digit', month: '2-digit', year: '2-digit',
@@ -64,7 +68,7 @@ function formatDate(d: Date | string | null) {
   })
 }
 
-function formatDuration(row: SessionAuditPublic) {
+function formatDuration(row: SessionAuditPublic): string {
   const started = new Date(row.startedAt).getTime()
   const ended = row.endedAt ? new Date(row.endedAt).getTime() : Date.now()
   if (!Number.isFinite(started) || !Number.isFinite(ended) || ended < started) return '—'
@@ -79,7 +83,7 @@ function formatDuration(row: SessionAuditPublic) {
   return `${seconds}s`
 }
 
-function formatBytes(value: number) {
+function formatBytes(value: number): string {
   const n = value
   if (n < 1024) return `${n} B`
   if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`
@@ -104,19 +108,19 @@ const hostStateOptions = computed(() => [
   { label: t('admin.sessionAudit.filters.deletedHosts'), value: 'deleted' },
 ])
 
-function statusTagType(value: string) {
+function statusTagType(value: string): 'success' | 'warning' | 'error' | 'info' | 'default' {
   if (value === 'COMPLETED') return 'success'
   if (value === 'FAILED') return 'error'
   if (value === 'RUNNING') return 'warning'
   return 'default'
 }
 
-function aiStatusTagType(value: SessionAuditPublic) {
+function aiStatusTagType(value: SessionAuditPublic): 'success' | 'warning' | 'error' | 'info' | 'default' {
   if (value.aiSummaryText || value.aiSummaryStructured) return 'success'
   return 'default'
 }
 
-function isAutomationAudit(row: SessionAuditPublic) {
+function isAutomationAudit(row: SessionAuditPublic): boolean {
   return row.connectionMethod === 'mcp_action_run' || row.routeSnapshot?.auditKind === 'ai_action_run'
 }
 
@@ -157,7 +161,7 @@ const aiHeaderHint = computed(() => {
   return t('admin.sessionAudit.ai.visibility.licenseRequired')
 })
 
-async function load() {
+async function load(): Promise<void> {
   loading.value = true
   error.value = null
   try {
@@ -203,12 +207,12 @@ async function load() {
   }
 }
 
-function runSearch() {
+function runSearch(): void {
   page.value = 1
-  load()
+  void load()
 }
 
-async function downloadRow(row: SessionAuditPublic) {
+async function downloadRow(row: SessionAuditPublic): Promise<void> {
   try {
     const { data } = await sessionAuditService.download(row.sessionId)
     sessionAuditService.saveBlobAs(data, `session-audit-${row.sessionId}.jsonl`)
@@ -217,18 +221,18 @@ async function downloadRow(row: SessionAuditPublic) {
   }
 }
 
-function openDetail(row: SessionAuditPublic, tab?: 'playback') {
-  router.push({
+function openDetail(row: SessionAuditPublic, tab?: 'playback'): void {
+  void router.push({
     name: 'admin-session-audit-detail',
     params: { sessionId: row.sessionId },
     query: tab ? { tab } : undefined,
   })
 }
 
-function rowProps(row: SessionAuditPublic) {
+function rowProps(row: SessionAuditPublic): { class: string; onClick: () => void } {
   return {
     class: 'cursor-pointer',
-    onClick: () => openDetail(row),
+    onClick: (): void => openDetail(row),
   }
 }
 
@@ -237,7 +241,7 @@ const columns = computed<DataTableColumns<SessionAuditPublic>>(() => [
     title: 'Origem',
     key: 'source',
     width: 150,
-    render: (row) => h(NTag, {
+    render: (row): VNodeChild => h(NTag, {
       size: 'small',
       type: isAutomationAudit(row) ? 'info' : 'default',
     }, () => isAutomationAudit(row) ? 'Automação IA/MCP' : 'Sessão interativa'),
@@ -246,7 +250,7 @@ const columns = computed<DataTableColumns<SessionAuditPublic>>(() => [
     title: t('admin.sessionAudit.columns.session'),
     key: 'sessionId',
     width: 110,
-    render: (row) => h(NButton, {
+    render: (row): VNodeChild => h(NButton, {
       text: true,
       type: 'primary',
       style: 'font-family:monospace;font-size:12px;padding:0',
@@ -260,7 +264,7 @@ const columns = computed<DataTableColumns<SessionAuditPublic>>(() => [
     title: t('admin.sessionAudit.columns.host'),
     key: 'host',
     minWidth: 190,
-    render: (row) => h('div', [
+    render: (row): VNodeChild => h('div', [
       h(NText, { strong: true, style: 'display:block;font-size:13px' }, () => row.hostNameSnapshot),
       row.hostDeleted
         ? h(NTag, { size: 'small', type: 'warning', style: 'margin-top:4px;' }, () => t('hosts.messages.hostDeleted'))
@@ -272,7 +276,7 @@ const columns = computed<DataTableColumns<SessionAuditPublic>>(() => [
     title: t('admin.sessionAudit.columns.user'),
     key: 'user',
     minWidth: 190,
-    render: (row) => h('div', [
+    render: (row): VNodeChild => h('div', [
       h(NText, { depth: 3, style: 'display:block;font-size:11px' }, () => row.userNameSnapshot || `user #${row.userId}`),
       h(NText, { depth: 3, style: 'display:block;font-size:11px' }, () => row.userEmailSnapshot ?? `user #${row.userId}`),
     ]),
@@ -281,25 +285,25 @@ const columns = computed<DataTableColumns<SessionAuditPublic>>(() => [
     title: t('admin.sessionAudit.columns.ticket'),
     key: 'ticket',
     width: 140,
-    render: (row: SessionAuditPublic) => h(NText, { depth: 3 }, () => row.ticketKey ?? '—'),
+    render: (row: SessionAuditPublic): VNodeChild => h(NText, { depth: 3 }, () => row.ticketKey ?? '—'),
   }] : []),
   {
     title: t('admin.sessionAudit.columns.status'),
     key: 'status',
     width: 120,
-    render: (row) => h(NTag, { type: statusTagType(row.status), size: 'small' }, () => sessionStatusLabel(row.status)),
+    render: (row): VNodeChild => h(NTag, { type: statusTagType(row.status), size: 'small' }, () => sessionStatusLabel(row.status)),
   },
   ...(showAiControls.value ? [{
     title: t('admin.sessionAudit.columns.ai'),
     key: 'ai',
     width: 120,
-    render: (row: SessionAuditPublic) => h(NTag, { type: aiStatusTagType(row), size: 'small' }, () => aiStateLabel(row)),
+    render: (row: SessionAuditPublic): VNodeChild => h(NTag, { type: aiStatusTagType(row), size: 'small' }, () => aiStateLabel(row)),
   }] : []),
   {
     title: t('admin.sessionAudit.columns.duration'),
     key: 'duration',
     width: 180,
-    render: (row) => h('div', [
+    render: (row): VNodeChild => h('div', [
       h(NText, { strong: true, style: 'display:block;font-size:12px' }, () => formatDuration(row)),
       h(NText, { depth: 3, style: 'display:block;font-size:11px' }, () => `${t('admin.sessionAudit.fields.startedAt')}: ${formatDate(row.startedAt)}`),
       h(NText, { depth: 3, style: 'display:block;font-size:11px' }, () => `${t('admin.sessionAudit.fields.endedAt')}: ${formatDate(row.endedAt)}`),
@@ -309,7 +313,7 @@ const columns = computed<DataTableColumns<SessionAuditPublic>>(() => [
     title: t('admin.sessionAudit.columns.traffic'),
     key: 'traffic',
     width: 140,
-    render: (row) => h('div', [
+    render: (row): VNodeChild => h('div', [
       h(NText, { depth: 3, style: 'display:block;font-size:11px' }, () => `in: ${formatBytes(row.bytesIn)}`),
       h(NText, { depth: 3, style: 'display:block;font-size:11px' }, () => `out: ${formatBytes(row.bytesOut)}`),
     ]),
@@ -318,13 +322,13 @@ const columns = computed<DataTableColumns<SessionAuditPublic>>(() => [
     title: t('admin.sessionAudit.columns.commands'),
     key: 'commandCount',
     width: 110,
-    render: (row) => h(NTag, { size: 'small', type: row.commandCount > 0 ? 'success' : 'default' }, () => String(row.commandCount)),
+    render: (row): VNodeChild => h(NTag, { size: 'small', type: row.commandCount > 0 ? 'success' : 'default' }, () => String(row.commandCount)),
   },
   {
     title: t('common.actions'),
     key: 'actions',
     width: 260,
-    render: (row) => h(NSpace, { size: 8 }, {
+    render: (row): VNodeChild => h(NSpace, { size: 8 }, {
       default: () => [
         !isAutomationAudit(row) ? h(NButton, {
           size: 'small',
@@ -347,7 +351,7 @@ const columns = computed<DataTableColumns<SessionAuditPublic>>(() => [
           secondary: true,
           onClick: (event: MouseEvent) => {
             event.stopPropagation()
-            downloadRow(row)
+            void downloadRow(row)
           },
         }, () => t('common.download')),
       ],
@@ -379,24 +383,66 @@ function resolveLocalAiProvider(config: LocalAiConfigPublic | null): 'ollama' | 
 </script>
 
 <template>
-  <div class="p-6">
-    <div class="mb-6">
-      <h1 class="text-xl font-semibold text-white">{{ $t('admin.sessionAudit.title') }}</h1>
-      <NText depth="3" class="text-sm">{{ $t('admin.sessionAudit.subtitle') }}</NText>
-      <NTag v-if="hasDashboardFilter" size="small" type="info" class="mt-3">
-        Filtro do dashboard do host
+  <div class="na-page">
+    <PageHeader
+      :title="$t('admin.sessionAudit.title')"
+      :description="$t('admin.sessionAudit.subtitle')"
+    >
+      <template #help>
+        <SecurityTopicLink topic="audit" />
+      </template>
+      <template #actions>
+        <NButton
+          secondary
+          @click="router.push({ name: 'admin-ai-investigations' })"
+        >
+          {{ $t('admin.sessionAudit.openInvestigations') }}
+        </NButton>
+      </template>
+    </PageHeader>
+    <ContextNotice topic="audit" />
+    <div
+      v-if="hasDashboardFilter || showAiControls"
+      class="mb-4 flex flex-wrap items-center gap-3"
+    >
+      <NTag
+        v-if="hasDashboardFilter"
+        size="small"
+        type="info"
+      >
+        {{ $t('admin.sessionAudit.dashboardFilter') }}
       </NTag>
-      <NButton class="mt-3" secondary type="info" @click="router.push({ name: 'admin-ai-investigations' })">Ver investigações IA/MCP</NButton>
-      <div v-if="showAiControls" class="mt-3">
-        <NSpace align="center" size="small">
-          <NTag size="small" :type="aiHeaderTagType">{{ aiHeaderLabel }}</NTag>
-          <NText depth="3" class="text-sm">{{ aiHeaderHint }}</NText>
+      <div v-if="showAiControls">
+        <NSpace
+          align="center"
+          size="small"
+        >
+          <NTag
+            size="small"
+            :type="aiHeaderTagType"
+          >
+            {{ aiHeaderLabel }}
+          </NTag>
+          <NText
+            depth="3"
+            class="text-sm"
+          >
+            {{ aiHeaderHint }}
+          </NText>
         </NSpace>
       </div>
     </div>
 
-    <NCard embedded :bordered="false" class="na-card">
-      <NSpace align="center" wrap class="mb-4">
+    <NCard
+      embedded
+      :bordered="false"
+      class="na-card"
+    >
+      <NSpace
+        align="center"
+        wrap
+        class="mb-4"
+      >
         <NInput
           v-model:value="search"
           :placeholder="showTicketControls ? $t('admin.sessionAudit.filters.searchPlaceholder') : $t('admin.sessionAudit.filters.searchWithoutTicketPlaceholder')"
@@ -443,12 +489,24 @@ function resolveLocalAiProvider(config: LocalAiConfigPublic | null): 'ollama' | 
           :placeholder="$t('admin.sessionAudit.filters.minCommandCountPlaceholder')"
           @keyup.enter="runSearch"
         />
-        <NButton @click="runSearch">{{ $t('common.search') }}</NButton>
+        <NButton @click="runSearch">
+          {{ $t('common.search') }}
+        </NButton>
       </NSpace>
 
-      <NAlert v-if="error" type="error" class="mb-4">{{ error }}</NAlert>
+      <NAlert
+        v-if="error"
+        type="error"
+        class="mb-4"
+      >
+        {{ error }}
+      </NAlert>
 
-      <SkeletonTable v-if="loading && rows.length === 0" :rows="8" :columns="8" />
+      <SkeletonTable
+        v-if="loading && rows.length === 0"
+        :rows="8"
+        :columns="8"
+      />
 
       <NSpin :show="loading">
         <NDataTable

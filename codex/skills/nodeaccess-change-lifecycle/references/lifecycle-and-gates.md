@@ -50,25 +50,18 @@ When resuming, inspect current branch, base/head, worktree, plan state, uncommit
 
 ## Workspace and worktree isolation
 
-For sequential work, keep the repository folder already open in VS Code and switch it to the topic branch. This makes every new file immediately visible while the branch preserves an isolated history and rollback point.
+Follow the [development guide](../../../../docs/fluxo-worktrees.html). Inspect Git status, branch, HEAD and the worktree registry first. Resume the existing worktree for the Change ID. For new work use a dedicated branch and a direct child of the configured worktree root, even for sequential changes. Never put a worktree in `.tmp`.
+
+On the NodeAccess WSL installation, use this example only after checking that the ID, path and branch are free and the requested base is current.
 
 ```bash
-git switch master
-git pull --ff-only
-git switch -c feature/NA-0123-20260803-session-recording
+git -C /home/jeferson/projects/NodeAccess worktree list --porcelain
+git -C /home/jeferson/projects/NodeAccess worktree add -b feature/NA-0123-20260803-session-recording /home/jeferson/projects/NodeAccess-worktrees/NA-0123 origin/master
 ```
 
-Use a dedicated worktree only when another front is dirty or concurrent work is expected:
+On another installation, resolve its configured root and confirm backup coverage. Give the user the actual directory to open in VS Code or Codex. Verify the working directory, runtime, ports and shared services before testing. The WSL launcher bin/dev starts in NodeAccess-current.
 
-```bash
-git worktree add ../nodeaccess-NA-0123 \
-  -b feature/NA-0123-20260803-session-recording \
-  origin/master
-```
-
-Resolve exact target paths and branch names first. Do not remove worktrees or branches without confirming merged/abandoned status and recoverability.
-
-VS Code shows files from the worktree it opened. If a topic uses another worktree, provide its exact path; the main workspace will show the change only after merge and default-branch synchronization. When original untracked files were copied into a worktree, preserve them until the merged copies and checksums are verified, then perform cleanup only with explicit authorization.
+Integrate selected topics in a separate release candidate. Keep NodeAccess-current unchanged until human homologation and authorized merge. Preserve all local work before updating it. Verify the resulting HEAD and status. Deployment requires separate authority.
 
 ## Merge and closure
 
@@ -77,3 +70,5 @@ Never merge based only on local success. Verify required GitHub checks/reviews a
 After merge, document PR, merge SHA, deployment/release relationship when applicable, actual before/after, residual risks, follow-ups, and whether the topic branch can be deleted.
 
 Immediately synchronize local `master` after the remote merge and verify that it tracks `origin/master`. Do not close delivery while `MERGED` or `MASTER_SYNCED` is pending. If the user abandons the topic, record that outcome and retain the branch/worktree until cleanup is explicitly authorized.
+
+Before retiring a worktree, verify merged content (including squash changes), uncommitted and ignored files, active processes, shared paths and links. Verify a restored backup and synchronization. With explicit cleanup authorization, use `git worktree remove` from another checkout without force. Preserve original untracked files until merged copies and checksums have been verified. Retain branches and stashes unless separately authorized. Verify the registry and the next backup after cleanup.

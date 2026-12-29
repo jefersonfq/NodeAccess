@@ -1,5 +1,5 @@
 {
-  "reviewedAt": "2026-12-22",
+  "reviewedAt": "2026-12-29",
   "policy": "Exceções exatas por regra, linha e hash integral. Mudança no arquivo exige nova revisão. Nenhum segredo armazenado aqui.",
   "findings": [
     {
@@ -272,14 +272,14 @@
       "path": ".github/workflows/quality-gate.yml",
       "rule": "generic-api-key",
       "line": 13,
-      "fileSha256": "1d15c5cfd30dd6a8751fe66a57da6b6033f4b24d8cfeabc0aeee00881b6c632d",
-      "reason": "Constante sintética de criptografia para testes/build do quality gate; valor de exemplo público, sem vínculo com chaves PEM ou dados de produção. Revalidado na integração NA-0093: somente bootstrap npm12.2.1 acrescentado; constante e linha preservadas. Revalidado após NA-0137: somente pin Node24.21.0 para24.22.1; constante e linha preservadas. Revalidado após NA-0203 (2026-11-27, revisão independente): somente passos de Chromium travado/imagens locais acrescentados; constante e linha preservadas."
+      "fileSha256": "0863758f5bd753a8a6e04463bc617515fc15b42a16d070714e450c807b3970c5",
+      "reason": "Constante sintética de criptografia para testes/build do quality gate; valor de exemplo público, sem vínculo com chaves PEM ou dados de produção. Revalidado na integração NA-0093: somente bootstrap npm12.2.1 acrescentado; constante e linha preservadas. Revalidado após NA-0137: somente pin Node24.21.0 para24.22.1; constante e linha preservadas. Revalidado após NA-0203 (2026-11-27, revisão independente): somente passos de Chromium travado/imagens locais acrescentados; constante e linha preservadas. NA-0234: linha 13 inalterada; o arquivo só ganhou a etapa test:design."
     },
     {
       "path": ".github/workflows/sonarqube.yml",
       "rule": "generic-api-key",
       "line": 30,
-      "fileSha256": "73024ffbfb376fc652cd8d111abc79b3b82375f79ebb70674010360f6673c612",
+      "fileSha256": "e343660869c4e3a54c97fbd45327ab4fc7dcc60cc94da91d4baae4da745d581f",
       "reason": "Constante sintética PEM de teste no job Sonar efêmero; sem acesso a dados de produção; tokens reais do scanner são gerados separadamente em runtime. Revalidado na integração NA-0093: somente bootstrap npm12.2.1 acrescentado; constante e linha preservadas. Revalidado após NA-0137: somente pin Node24.21.0 para24.22.1; constante e linha preservadas. Revalidado após NA-0203 (2026-11-27, revisão independente): somente passos de Chromium travado/imagens locais acrescentados; constante e linha preservadas."
     },
     {
@@ -321,7 +321,7 @@
       "path": "tools/vault-security/mysql-harness.py",
       "rule": "generic-api-key",
       "line": 89,
-      "fileSha256": "fd89bae19708556201ff35323ec1f4f86691c0837ccd8957bb2a040c604fe58c",
+      "fileSha256": "5b687caa3010d0733f83b49ef2a524a96682d9061e5b6e176d789acad7b39199",
       "reason": "NA-0178: atribuições de nomes de variáveis, sem segredo literal. signing_key e encryption_key são geradas em runtime por secrets.token_hex(32) para containers descartáveis em loopback; logs sanitizados e limpeza finally. Revisão independente confirmou falso positivo sintático; autorização restrita a regra, linha e hash."
     },
     {
@@ -348,16 +348,16 @@
     {
       "path": "apps/frontend/src/locales/en.json",
       "rule": "private-key",
-      "line": 1055,
-      "fileSha256": "affb35b9750a5114d89840467988b64e008f66b15ea3a90ac28c4245a4437dbc",
-      "reason": "NA-0231: Exemplo de formato OpenSSH com reticências, sem corpo de chave. Texto inalterado após a mudança de textos do terminal. Revisão independente do arquivo completo."
+      "line": 1111,
+      "fileSha256": "7fc5695ff04bedbd1d2dc173c908a49a1b2eb1b90c87266a4f4fc97839164ef8",
+      "reason": "NA-0237: exemplo OpenSSH com reticências em pemContentPlaceholder e contentPlaceholder. As quatro linhas de exemplos permanecem idênticas à master, sem material de chave. A integração alterou o hash do arquivo."
     },
     {
       "path": "apps/frontend/src/locales/pt-BR.json",
       "rule": "private-key",
-      "line": 1058,
-      "fileSha256": "7e3b6d50a427724ac2086e780be470b36866d28348cfc1ff6ed6a91d2af42837",
-      "reason": "NA-0231: Exemplo de formato OpenSSH com reticências, sem corpo de chave. Texto inalterado após a mudança de textos do terminal. Revisão independente do arquivo completo."
+      "line": 1114,
+      "fileSha256": "a475bfd79415bdf76b7fd74aaf414404040824311ee61cf3660b3bca4527ad04",
+      "reason": "NA-0237: exemplo OpenSSH com reticências em pemContentPlaceholder e contentPlaceholder. As quatro linhas de exemplos permanecem idênticas à master, sem material de chave. A integração alterou o hash do arquivo."
     },
     {
       "path": "docs/changes/2026/12/NA-0223-radius-login/admin-validation.json",
@@ -678,7 +678,7 @@
       "path": "tools/vault-extension/site-terminal-real.mjs",
       "rule": "generic-api-key",
       "line": 241,
-      "fileSha256": "c227c3e7b6c8702c615c101cf135d832b70a7528965ef2e5a457d2693ec8e1b1",
+      "fileSha256": "619a475f4a8772a47a27399db94850f8fa977f4533f5a644ed2bdff8ae561b6c",
       "reason": "NA-0230: Lista de dez migrações Prisma reais do laboratório descartável, incluindo controle e blocos de SFTP. Revisão independente confirmou que não contém uma credencial."
     }
   ]

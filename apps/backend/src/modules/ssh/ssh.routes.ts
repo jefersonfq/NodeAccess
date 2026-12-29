@@ -75,6 +75,7 @@ export function sshRoutes(app: FastifyInstance, gateway: SshGateway, agentGatewa
         desktopEditing: request.query.desktopEditing === '1',
         ...(request.query.platform !== undefined && { platform: request.query.platform }),
         ...(request.query.arch     !== undefined && { arch:     request.query.arch }),
+        ...(request.protocol === 'https' && { secureTransport: true }),
         ...(request.query.tlsMode  !== undefined && { tlsMode:  request.query.tlsMode }),
       }).catch((err) => {
         app.log.error(err, 'Unhandled error in Agent gateway')

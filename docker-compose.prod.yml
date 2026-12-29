@@ -21,7 +21,7 @@ services:
       start_period: 30s
 
   redis:
-    image: nodeaccess-redis:8.2.10-1
+    image: nodeaccess-redis:8.2.13-1
     restart: unless-stopped
     volumes:
       - redis_data:/data

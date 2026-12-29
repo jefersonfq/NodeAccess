@@ -36,7 +36,8 @@
     "unlimited": "Sem limite",
     "download": "Download",
     "open": "Abrir",
-    "close": "Fechar"
+    "close": "Fechar",
+    "copy": "Copiar"
   },
   "nav": {
     "terminalHighlights": "Destaques do terminal",
@@ -425,19 +426,20 @@
       "emptyRecent": "Você ainda não acessou hosts recentemente."
     },
     "activity": {
-      "title": "Atividade pessoal",
+      "title": "Seu uso nos últimos 30 dias",
       "subtitle": "Resumo dos últimos 30 dias.",
       "openHint": "Ver detalhes",
-      "openCard": "Abrir detalhes de {label}"
+      "openCard": "Abrir detalhes de {label}",
+      "more": "Ver evolução, hosts e snippets mais usados"
     },
     "cards": {
       "activeSessions": "Sessões ativas agora",
-      "totalSessions30d": "Sessões nos últimos 30 dias",
-      "uniqueHosts30d": "Hosts únicos nos últimos 30 dias",
-      "snippets30d": "Snippets disparados nos últimos 30 dias",
-      "sshTunnel30d": "Túneis SSH nos últimos 30 dias",
-      "sharedOwned30d": "Sessões ao vivo iniciadas nos últimos 30 dias",
-      "sharedParticipated30d": "Sessões ao vivo acompanhadas nos últimos 30 dias"
+      "totalSessions30d": "sessões",
+      "uniqueHosts30d": "hosts diferentes",
+      "snippets30d": "snippets usados",
+      "sshTunnel30d": "túneis abertos",
+      "sharedOwned30d": "sessões ao vivo iniciadas",
+      "sharedParticipated30d": "sessões ao vivo acompanhadas"
     },
     "trend": {
       "title": "Tendência recente",
@@ -472,6 +474,39 @@
       "subtitle": "Túneis que você mais abriu nos últimos 30 dias, por túnel SSH ou acesso web.",
       "empty": "Ainda não há uso suficiente de túneis SSH para exibir aqui.",
       "usageCount": "{count} acessos"
+    },
+    "headline": {
+      "open": "Você tem {count} sessão aberta. Volte de onde parou. | Você tem {count} sessões abertas. Volte de onde parou.",
+      "resume": "Continue de onde parou ou abra outro host.",
+      "start": "Conecte-se ao primeiro host para começar."
+    },
+    "open": {
+      "title": "Abertas agora",
+      "action": "Voltar",
+      "back": "Voltar para a sessão em {name}"
+    },
+    "steps": {
+      "title": "Comece por aqui",
+      "done": "Pronto",
+      "host": {
+        "title": "Adicione um host",
+        "text": "Informe o endereço e como entrar. Você pode mudar tudo depois.",
+        "action": "Ir para Hosts"
+      },
+      "askHost": {
+        "title": "Receba acesso a um host",
+        "text": "Peça à pessoa que administra o NodeAccess para liberar os hosts do seu trabalho."
+      },
+      "connect": {
+        "title": "Conecte-se",
+        "text": "Escolha um host e abra a sessão no navegador.",
+        "action": "Escolher um host"
+      },
+      "favorite": {
+        "title": "Marque um favorito",
+        "text": "A estrela no cartão do host deixa o acesso à mão aqui no Início.",
+        "action": "Ver hosts"
+      }
     }
   },
   "auth": {
@@ -690,6 +725,27 @@
     }
   },
   "hosts": {
+    "card": {
+      "copyAddress": "Clique para copiar o IP",
+      "copyAddressOf": "Copiar o IP {address}",
+      "addressCopied": "IP {address} copiado.",
+      "addressCopyFailed": "Não foi possível copiar. Selecione o IP {address} e copie manualmente."
+    },
+    "viewOptions": {
+      "open": "Mais",
+      "cardFields": "Mostrar no cartão",
+      "agentNotice": "O aviso de agente offline aparece sempre, porque impede a conexão.",
+      "fields": {
+        "protocol": "Protocolo",
+        "auth": "Autenticação",
+        "route": "Rota e bastion",
+        "operatingSystem": "Sistema operacional",
+        "tags": "Tags",
+        "presence": "Pessoas conectadas",
+        "tunnels": "Túneis",
+        "links": "Links"
+      }
+    },
     "otherTenantSessions": "{count} aba(s) em outros tenants. Trocar de tenant oculta essas abas nesta lista; não encerra as conexões.",
     "loadRecovery": {
       "stale": "Não foi possível atualizar a lista. Exibindo os últimos dados carregados, que podem estar desatualizados.",
@@ -741,7 +797,7 @@
     "presence": {
       "unavailable": "Não foi possível atualizar as sessões conectadas. A ausência de indicadores não significa que não há sessões abertas. Tentaremos novamente automaticamente.",
       "inUse": "Em uso {count}",
-      "summary": "{users} usuário(s) · {sessions} sessão(ões)",
+      "summary": "1 pessoa conectada | {count} pessoas conectadas",
       "usersShort": "{count} usuário(s)",
       "title": "Sessões ativas neste host",
       "sessionCount": "{count} sessão(ões)"
@@ -959,9 +1015,9 @@
     "dragHint": "Arraste para uma pasta ↑",
     "dropHere": "soltar",
     "rename": "Renomear",
-    "authPem": "🔑 PEM",
-    "authPemPassword": "🔑+🔒 PEM + senha",
-    "authPassword": "🔒 Senha",
+    "authPem": "PEM",
+    "authPemPassword": "PEM + senha",
+    "authPassword": "Senha",
     "connect": "Conectar",
     "addFavorite": "Adicionar aos favoritos",
     "removeFavorite": "Remover dos favoritos",
@@ -1091,9 +1147,9 @@
       "scopePersonal": "Pessoal",
       "scopeTeam": "Equipe",
       "scopeGlobal": "Global",
-      "authPassword": "🔒 Senha",
-      "authPem": "🔑 Chave PEM",
-      "authPemPassword": "🔑+🔒 Chave PEM + senha",
+      "authPassword": "Senha",
+      "authPem": "Chave PEM",
+      "authPemPassword": "Chave PEM + senha",
       "authPasswordHint": "Autenticação por senha SSH. Requer usuário e senha cadastrados no host.",
       "authPemHint": "Autenticação por chave privada. A chave PEM fica cifrada no sistema — a senha não é necessária.",
       "authPemPasswordHint": "Autenticação com chave PEM e senha. Use quando a chave exige passphrase adicional.",
@@ -2118,6 +2174,8 @@
       "fileReadError": "Não foi possível ler o arquivo selecionado."
     },
     "presence": {
+      "menuOthers": "Mais 1 pessoa conectada | Mais {count} pessoas conectadas",
+      "peopleAndSharing": "Pessoas e compartilhamento. {status}",
       "title": "Conectados neste host",
       "scope": "Conexões monitoradas pelo NodeAccess. Não indica participantes da sua sessão compartilhada.",
       "error": "Não foi possível atualizar a presença.",
@@ -2252,7 +2310,7 @@
     "descriptionPlaceholder": "Descrição (opcional)",
     "scopePersonal": "Pessoal",
     "scopeTeam": "Equipe",
-    "usesSecret": "usa secret",
+    "usesSecret": "usa segredo",
     "usesSecretAliases": "Usa secret: {aliases}. O valor é resolvido no backend no momento do envio e não é exibido.",
     "secretAliasAvailable": "disponível",
     "secretAliasMissing": "não encontrado",
@@ -2538,14 +2596,14 @@
     "start": "Iniciar",
     "stop": "Parar",
     "since": "Desde",
-    "created": "Acesso criado com sucesso",
-    "closed": "Acesso encerrado",
-    "createError": "Erro ao criar acesso",
-    "closeError": "Erro ao encerrar acesso",
+    "created": "Túnel aberto",
+    "closed": "Túnel encerrado",
+    "createError": "Não foi possível abrir o túnel",
+    "closeError": "Não foi possível encerrar o túnel",
     "panelHint": "Port forwarding SSH",
-    "templateSaved": "Forwarding salvo",
-    "templateError": "Erro ao salvar forwarding",
-    "templateRemoved": "Forwarding removido",
+    "templateSaved": "Túnel salvo",
+    "templateError": "Não foi possível salvar o túnel",
+    "templateRemoved": "Túnel removido",
     "description": "Descrição",
     "descriptionHint": "Ex: Banco local, Redis do ambiente dev...",
     "webEnabled": "Abrir também como acesso web",
@@ -2613,19 +2671,23 @@
       "permission": "Permissão",
       "ssh": "SSH"
     },
-    "emptyTemplates": "Nenhum forwarding configurado",
-    "emptyTemplatesHint": "Configure aqui e marque 'Auto-iniciar' para abrir automaticamente ao conectar"
+    "emptyTemplates": "Nenhum túnel configurado",
+    "emptyTemplatesHint": "Configure aqui e marque 'Auto-iniciar' para abrir automaticamente ao conectar",
+    "stateOpen": "Aberto",
+    "stateClosed": "Fechado",
+    "exposed": "Visível para toda a rede do servidor",
+    "autoStartOnRow": "Abrir com o host"
   },
   "agents": {
     "title": "Agentes",
-    "subtitle": "Clientes proxy que rodam na sua máquina e permitem acesso SSH via VPN local",
+    "subtitle": "Pequenos programas que levam o NodeAccess até redes que ele não alcança sozinho, como a VPN da sua máquina.",
     "license": {
       "title": "Agentes não licenciados",
       "description": "Este tenant não possui licença para usar agentes. O menu e as ações ficam ocultos até a licença ser habilitada."
     },
     "new": "Novo agente",
-    "empty": "Nenhum agente cadastrado",
-    "emptyFiltered": "Nenhum agente encontrado neste filtro",
+    "empty": "Nenhum agente ainda",
+    "emptyFiltered": "Nenhum agente encontrado",
     "connectedSummary": "{online} de {total} agente(s) conectado(s)",
     "connectedNow": "Conectado agora",
     "panelExpand": "Expandir",
@@ -2637,7 +2699,7 @@
     },
     "help": {
       "action": "Ajuda",
-      "title": "Ajuda: Agentes",
+      "title": "Como usar agentes",
       "subtitle": "Use esta referência para entender quando um Agent está pronto para SSH e como interpretar modos, status e diagnósticos.",
       "fieldsTitle": "Campos e ações",
       "modesTitle": "Modos de Agent",
@@ -2932,16 +2994,7 @@
       "step4": "Execute o agente na sua máquina com o comando copiado. No Windows, rode o .exe pelo PowerShell ou CMD; no Linux/macOS, rode o binário pelo terminal após chmod +x.",
       "step5": "Volte a esta tela: o ícone verde indica que o agente está conectado. Suas sessões SSH passarão automaticamente por ele."
     },
-    "install": {
-      "title": "Instalar com um comando",
-      "subtitle": "Script gerado dinamicamente com a URL do servidor. Passe --token com o token do agente.",
-      "withService": "+ serviço",
-      "serviceFlag": "Para instalar como serviço do sistema, adicione a flag",
-      "windowsNote": "baixe o .exe, abra o PowerShell como Administrador na pasta do arquivo e execute o comando.",
-      "windowsTlsNote": "Se o PowerShell mostrar erro de relação de confiança SSL/TLS ao usar comandos com irm/Invoke-WebRequest, prefira o comando via binário local ou corrija o certificado HTTPS do servidor.",
-      "modalToggle": "⬇ Instalar via script (Linux / macOS / Windows)",
-      "serviceHint": "Adicione --service (Linux/macOS) ou -Service (Windows) para instalar como serviço do sistema automaticamente."
-    },
+    "install": "Instalar agente",
     "service": {
       "title": "Rodar como serviço do sistema",
       "subtitle": "Para que o agente inicie automaticamente com o sistema e se reconecte após falhas, configure-o como serviço.",
@@ -2963,11 +3016,120 @@
         "plistTitle": "Conteúdo do plist (salvar em /Library/LaunchDaemons/com.nodeaccess.agent.plist)",
         "plistPath": "Caminho: /Library/LaunchDaemons/com.nodeaccess.agent.plist"
       }
+    },
+    "search": "Buscar agentes",
+    "searchPlaceholder": "Buscar por nome, local ou dono",
+    "filterLabel": "Filtrar por situação",
+    "showAll": "Mostrar todos",
+    "state": {
+      "online": "Online",
+      "attention": "Atenção",
+      "offline": "Offline",
+      "revoked": "Revogado"
+    },
+    "stateFilter": {
+      "online": "Online",
+      "attention": "Precisam de atenção",
+      "offline": "Offline",
+      "revoked": "Revogados"
+    },
+    "emptyHint": "Instale um agente quando um host só responder dentro de uma VPN ou rede interna.",
+    "paused": "novas conexões pausadas",
+    "lastSeenAt": "visto em {date}",
+    "showDetails": "Ver detalhes",
+    "hideDetails": "Ocultar detalhes",
+    "recovered": "{count} agente reconectado. Sessões SSH interrompidas precisam ser abertas novamente. | {count} agentes reconectados. Sessões SSH interrompidas precisam ser abertas novamente.",
+    "impactHosts": "Nenhum host usa este agente. | {count} host usa este agente. | {count} hosts usam este agente.",
+    "impactSessions": "Nenhuma sessão aberta. | {count} sessão aberta agora. | {count} sessões abertas agora.",
+    "historyConnections": "Nenhuma conexão recente | {count} conexão recente | {count} conexões recentes",
+    "historyDrops": "nenhuma queda | {count} queda | {count} quedas",
+    "purposes": {
+      "personal": {
+        "label": "Agente pessoal",
+        "description": "Usa a rede e a VPN do próprio usuário."
+      },
+      "shared": {
+        "label": "Agente compartilhado",
+        "description": "Oferece uma rota permanente para o tenant."
+      },
+      "connector": {
+        "label": "Conector de rede privada",
+        "description": "Publica somente redes e portas explicitamente autorizadas."
+      },
+      "connectorPersonal": {
+        "label": "Conector de rede privada",
+        "description": "Conectores privados operam como serviço compartilhado."
+      }
+    },
+    "attentionReasons": {
+      "maintenance": "Em manutenção: novas sessões não serão encaminhadas para este agente.",
+      "tls": "TLS sem validação: reinstale sem --insecure.",
+      "version": "Versão desatualizada: atualize para {version} ou superior.",
+      "versionCurrent": "Versão desatualizada: atualize para a versão atual.",
+      "heartbeat": "Heartbeat atrasado: verifique rede, proxy ou firewall."
+    },
+    "neverConnected": {
+      "message": "Nenhuma conexão do agente foi confirmada.",
+      "action": "Abra o agente na máquina de origem e confira o servidor e a credencial."
+    },
+    "connectedEvent": "Agente conectado.",
+    "dropped": "{count} agentes ficaram desconectados. Consulte os detalhes.",
+    "waitingConnection": "Etapa: agente ↔ NodeAccess. A plataforma aguarda uma nova conexão do agente.",
+    "reference": "Referência: {reference}",
+    "channelReady": "Canal do agente disponível. Isso não recupera automaticamente sessões SSH interrompidas.",
+    "operations": {
+      "safe": "Nenhum vínculo explícito ou sessão em andamento encontrado nesta consulta.",
+      "unsafe": "Revogar pode interromper sessões. Revise o uso antes de continuar.",
+      "title": "Diagnóstico guiado",
+      "check": "Verificar",
+      "impact": "Ver uso e impacto",
+      "history": "Carregar histórico",
+      "resume": "Retomar novas conexões",
+      "pause": "Pausar novas conexões",
+      "rotate": "Rotacionar credencial",
+      "pauseHint": "Pausar impede novas conexões e mantém as sessões atuais. Agentes pessoais podem ter sessões em uso sem hosts vinculados explicitamente.",
+      "newCredential": "Nova credencial — exibida uma única vez",
+      "pool": "Pool de failover",
+      "poolPlaceholder": "Pool/site, ex.: filial-sp",
+      "priority": "Prioridade do agente",
+      "savePool": "Salvar failover",
+      "priorityHint": "Menor prioridade é escolhida primeiro; agentes em manutenção são ignorados automaticamente.",
+      "historyLabel": "Histórico do agente",
+      "reported": "Relatado pelo agente em {date}; recebido no horário acima.",
+      "error": "Não foi possível concluir a operação. Tente novamente.",
+      "resumed": "Agente reaberto para novas sessões.",
+      "paused": "Novas conexões pausadas; sessões atuais foram preservadas.",
+      "poolSaved": "Pool e prioridade atualizados.",
+      "tokenCopied": "Token copiado.",
+      "rotateConfirm": "O token anterior deixará de autenticar novas conexões. Continuar?",
+      "channel": {
+        "label": "Autenticação e WebSocket",
+        "ok": "Canal autenticado e ativo.",
+        "off": "Agente não possui canal ativo."
+      },
+      "tls": {
+        "label": "Certificado TLS",
+        "verified": "Certificado validado.",
+        "insecure": "Conectado sem validar certificado.",
+        "unknown": "Sem diagnóstico TLS atual."
+      },
+      "heartbeat": {
+        "label": "Heartbeat",
+        "none": "Sem heartbeat atual.",
+        "age": "Última resposta há {seconds}s."
+      },
+      "version": {
+        "label": "Versão",
+        "update": "Atualize para {version}.",
+        "updateCurrent": "Atualize para a versão atual.",
+        "current": "Versão {version}.",
+        "unknown": "Versão não informada."
+      }
     }
   },
   "snippetsPage": {
     "title": "Snippets",
-    "subtitle": "Biblioteca de comandos reutilizáveis para agilizar seu fluxo no terminal",
+    "subtitle": "Comandos salvos para enviar ao terminal com um clique.",
     "license": {
       "title": "Snippets não licenciados",
       "description": "Este tenant não possui licença para usar snippets. O menu e as ações ficam ocultos até a licença ser habilitada."
@@ -2977,23 +3139,18 @@
     "commandLabel": "Comando",
     "scope": "Visibilidade",
     "optional": "opcional",
-    "by": "Criado por",
     "copyCommand": "Copiar",
     "duplicate": "Duplicar",
     "copied": "Comando copiado",
     "duplicated": "Snippet duplicado",
     "copyName": "Cópia de {name}",
-    "summary": {
-      "total": "Total",
-      "team": "De equipe",
-      "secrets": "Com secret",
-      "automations": "Automações"
-    },
     "filters": {
-      "secrets": "Secrets",
-      "withSecret": "Com secret",
-      "withoutSecret": "Sem secret",
-      "clear": "Limpar filtros"
+      "secrets": "Segredos",
+      "withSecret": "Com segredo",
+      "withoutSecret": "Sem segredo",
+      "clear": "Limpar filtros",
+      "title": "Filtros",
+      "active": "Filtros ({count})"
     },
     "templates": {
       "title": "Modelos sugeridos",
@@ -3036,7 +3193,7 @@
       "desc": "Snippets são comandos salvos que você pode enviar diretamente ao terminal com um clique. Úteis para comandos repetitivos, scripts de diagnóstico ou sequências complexas que você não quer digitar toda vez.",
       "examplesTitle": "Exemplos práticos",
       "flowTitle": "Fluxo de uso",
-      "flow1": "Clique em \"Novo\" e defina nome, comando e visibilidade (Pessoal ou Equipe).",
+      "flow1": "Escolha \"Novo snippet\" e defina nome, comando e visibilidade (Pessoal ou Equipe).",
       "flow2": "Abra um terminal no host desejado e acesse o painel de Snippets na lateral.",
       "flow3": "Clique em ▶ ao lado do snippet — o comando é enviado automaticamente ao terminal ativo.",
       "scopeTitle": "Visibilidade",
@@ -3069,11 +3226,21 @@
           "desc": "Use o alias do Vault no formato {'{{'}secret:alias{'}}'}. O valor é resolvido no backend, enviado ao terminal e auditado de forma mascarada."
         }
       ]
-    }
+    },
+    "more": "Mais",
+    "show": "Mostrar",
+    "favorites": "Favoritos",
+    "recent": "Recentes",
+    "steps": "{count} passo | {count} passos",
+    "createdBy": "criado por {name}",
+    "confirmDelete": "Confirmar exclusão",
+    "emptyTitle": "Nenhum snippet ainda",
+    "emptyHint": "Salve um comando que você repete sempre. Ele aparece no painel Snippets do terminal, pronto para enviar.",
+    "noResultsHint": "Mude a busca ou limpe os filtros."
   },
   "forwardingsPage": {
     "title": "Túneis SSH",
-    "subtitle": "Gerencie os túneis SSH salvos por host sem precisar abrir uma sessão primeiro",
+    "subtitle": "Alcance bancos e serviços internos por uma conexão SSH, sem expor portas na internet.",
     "license": {
       "title": "Túneis SSH não licenciados",
       "description": "Este tenant não possui licença para túneis SSH. O menu e as ações ficam ocultos até a licença ser habilitada."
@@ -3152,15 +3319,13 @@
         "description": "Túnel SSH via {host}"
       }
     },
-    "tunnel": "acesso",
-    "tunnels": "acessos",
     "search": "Buscar por host, IP ou destino...",
-    "noResults": "Nenhum acesso encontrado",
-    "empty": "Nenhum túnel SSH configurado ainda.",
+    "noResults": "Nenhum túnel encontrado",
+    "empty": "Nenhum túnel ainda",
     "deleteConfirm": "Remover o túnel SSH na porta {port}?",
     "help": {
       "title": "Como funcionam os túneis SSH?",
-      "desc": "Um túnel SSH cria um caminho seguro entre uma porta no seu computador e um serviço dentro do host ou da rede interna. Quando quiser, o NodeAccess abre isso por SSH para você.",
+      "desc": "Um túnel SSH liga uma porta do servidor NodeAccess a um serviço dentro do host ou da rede interna. Para usar no seu computador, publique o túnel pelo agente pessoal.",
       "examplePort": "5432",
       "flowTitle": "Fluxo de dados",
       "flowTarget": "Serviço remoto (DB, Redis...)",
@@ -3190,8 +3355,12 @@
         }
       ],
       "autoStartTitle": "Abrir automaticamente",
-      "autoStartDesc": "Quando ativado, o túnel SSH abre sozinho assim que a sessão SSH é estabelecida. Útil quando você sempre precisa do banco ou serviço disponível."
-    }
+      "autoStartDesc": "Quando ativado, o túnel SSH abre sozinho assim que a sessão SSH é estabelecida. Útil quando você sempre precisa do banco ou serviço disponível.",
+      "flowClient": "Seu programa"
+    },
+    "emptyHint": "Salve um túnel para abrir um banco, um painel web ou outro serviço interno com um clique.",
+    "noResultsHint": "Tente outro host, IP ou destino.",
+    "clearSearch": "Limpar busca"
   },
   "platformDevices": {
     "title": "Dispositivos por tenant",
@@ -3660,7 +3829,7 @@
         "groups": "Grupos de usuários",
         "actions": "Ações"
       },
-      "groupsCount": "{count} grupo(s)",
+      "groupsCount": "{count} grupo | {count} grupos",
       "noGroups": "Sem grupos",
       "groupSummary": "{count} grupo(s) associado(s) no formulário.",
       "groupAclHint": "Grupos identificam times de usuários. Eles não são pastas; conceda acesso ao grupo nas permissões do Inventário corporativo.",
@@ -3807,13 +3976,14 @@
         "content": "Excluir {name} ({email})? O histórico será preservado e o usuário poderá ser restaurado.",
         "confirm": "Excluir",
         "cancel": "Cancelar"
-      }
+      },
+      "subtitle": "Quem entra no NodeAccess e o que cada pessoa pode fazer."
     },
     "groups": {
       "title": "Grupos de usuários",
       "newGroup": "+ Novo grupo de usuários",
       "activeHostsHint": "Hosts excluídos logicamente não bloqueiam a exclusão do grupo. Apenas hosts ativos vinculados impedem a remoção.",
-      "emptyDesc": "Nenhum grupo criado ainda",
+      "emptyDesc": "Crie um grupo por equipe e libere os hosts de uma vez só para todas as pessoas dele.",
       "emptySearch": "Nenhum grupo encontrado para a pesquisa",
       "searchPlaceholder": "Pesquisar por nome ou descrição",
       "showingRange": "Mostrando {start}-{end} de {total}",
@@ -3880,14 +4050,17 @@
         "created": "Grupo criado",
         "deleted": "Grupo excluído",
         "saveError": "Erro ao salvar grupo",
-        "deleteError": "Erro ao excluir"
+        "deleteError": "Erro ao excluir",
+        "loadError": "Não foi possível carregar os grupos. Verifique a conexão e tente de novo."
       },
       "deleteDialog": {
         "title": "Excluir \"{name}\"?",
         "content": "Esta ação não pode ser desfeita.",
         "confirm": "Excluir",
         "cancel": "Cancelar"
-      }
+      },
+      "subtitle": "Dê acesso aos hosts por equipe, em vez de pessoa por pessoa.",
+      "emptyTitle": "Nenhum grupo ainda"
     },
     "acl": {
       "title": "ACL / Permissões",
@@ -4071,9 +4244,9 @@
         "actions": "Ações"
       },
       "usage": {
-        "directHosts": "{count} host(s) direto(s)",
-        "inheritedHosts": "{count} herdado(s)",
-        "groups": "{count} grupo(s)",
+        "directHosts": "{count} host direto | {count} hosts diretos",
+        "inheritedHosts": "{count} herdado | {count} herdados",
+        "groups": "{count} grupo | {count} grupos",
         "directNames": "Hosts diretos: {names}",
         "groupNames": "Grupos: {names}",
         "inheritedNames": "Hosts herdados via grupo: {names}",
@@ -4133,7 +4306,11 @@
         "content": "Esta ação não pode ser desfeita.",
         "confirm": "Excluir",
         "cancel": "Cancelar"
-      }
+      },
+      "subtitle": "Servidores que fazem a ponte até hosts em redes privadas.",
+      "emptyTitle": "Nenhum bastion ainda",
+      "emptyDesc": "Habilite um host já cadastrado para alcançar servidores que não têm acesso direto.",
+      "loadError": "Não foi possível carregar os bastions. Verifique a conexão e tente de novo."
     },
     "sessions": {
       "title": "Sessões SSH",
@@ -5940,7 +6117,9 @@
         "downloadError": "Erro ao baixar sessão auditada",
         "retryAccepted": "Reprocessamento do resumo agendado.",
         "retryError": "Erro ao reprocessar resumo da sessão"
-      }
+      },
+      "openInvestigations": "Ver investigações de IA",
+      "dashboardFilter": "Mostrando só o host escolhido no painel"
     },
     "webhooks": {
       "ux": {
@@ -6792,8 +6971,8 @@
     "title": "Gerenciador de Arquivos",
     "loading": "Carregando...",
     "empty": "Pasta vazia",
-    "uploadBtn": "Upload",
-    "dropToUpload": "Solte os arquivos para fazer upload",
+    "uploadBtn": "Enviar",
+    "dropToUpload": "Solte os arquivos para enviar",
     "newFolder": "Nova pasta",
     "newFile": "Novo arquivo",
     "refresh": "Atualizar",
@@ -6866,37 +7045,115 @@
       "kb": "KB",
       "mb": "MB",
       "gb": "GB"
-    }
+    },
+    "new": "Novo",
+    "backToHosts": "Voltar aos hosts",
+    "titleOf": "Arquivos de {name}",
+    "hostFallback": "host #{id}",
+    "errorHint": "Confira se o host está ligado e se o seu acesso permite arquivos. Depois, tente de novo.",
+    "emptyHint": "Arraste arquivos do seu computador para cá ou use Enviar."
   },
   "linksPage": {
     "title": "Links",
-    "subtitle": "Acessos temporários e atalhos operacionais dos hosts visíveis para você.",
-    "count": "{count} link(s)",
-    "temporaryCount": "{count} acesso(s) temporário(s)",
-    "shortcutCount": "{count} atalho(s)",
-    "search": "Buscar por link, host, IP ou provider...",
-    "empty": "Nenhum link associado encontrado.",
-    "noResults": "Nenhum link encontrado para essa busca.",
-    "resolvedUrl": "URL resolvida",
+    "subtitle": "Abra painéis e sistemas ligados aos seus hosts e acompanhe os acessos que você compartilhou.",
+    "search": "Buscar por atalho, host ou endereço",
+    "empty": "Nenhum atalho ainda",
+    "noResults": "Nenhum atalho encontrado",
     "refresh": "Atualizar",
-    "open": "Abrir",
     "copy": "Copiar",
     "copied": "Link copiado",
-    "goToHost": "Ir para host",
-    "shortcuts": {
-      "title": "Atalhos dos hosts",
-      "subtitle": "URLs permanentes cadastradas no host para abrir painéis, aplicações, documentação ou consoles."
-    },
+    "goToHost": "Ver host",
     "source": {
       "manual": "Manual",
       "integration": "Integração",
       "derived": "Derivado"
     },
-    "status": {
-      "manual": "Manual",
-      "synced": "Sincronizado",
-      "stale": "Desatualizado",
-      "error": "Erro"
+    "tabs": {
+      "shortcuts": "Atalhos",
+      "temporary": "Acessos temporários"
+    },
+    "temporarySearch": "Buscar por host, quem criou ou número",
+    "emptyHint": "Abra um host, vá em Links e cadastre o endereço de um painel. Ele aparece aqui para todos que acessam o host.",
+    "openHosts": "Ir para Hosts",
+    "noResultsHint": "Mude a busca ou limpe os filtros.",
+    "clearSearch": "Limpar",
+    "temporaryEmpty": "Nenhum acesso compartilhado",
+    "temporaryEmptyHint": "No terminal ou no cadastro de um host, crie um link com prazo para outra pessoa. Ele aparece aqui para você acompanhar e revogar.",
+    "temporaryNoResults": "Nenhum acesso encontrado",
+    "openTitle": "Abrir {label}",
+    "copyAddress": "Copiar endereço",
+    "copyPin": "Copiar PIN",
+    "pinCopied": "PIN copiado",
+    "copyError": "Não foi possível copiar. Selecione o texto e copie manualmente.",
+    "kind": {
+      "all": "Todos os tipos",
+      "public_once": "Uso único",
+      "authenticated": "Sessão própria",
+      "live": "Sessão ao vivo"
+    },
+    "temporaryStatus": {
+      "all": "Todas as situações",
+      "active": "Ativo",
+      "used": "Usado",
+      "expired": "Expirado",
+      "revoked": "Revogado",
+      "ended": "Encerrado"
+    },
+    "usage": {
+      "sessions": "nenhuma sessão | {count} sessão | {count} sessões",
+      "people": "ninguém | {count} pessoa | {count} pessoas"
+    },
+    "columns": {
+      "host": "Host",
+      "kind": "Tipo",
+      "status": "Situação",
+      "expires": "Vale até",
+      "usage": "Em uso agora",
+      "createdBy": "Criado por"
+    },
+    "revoke": {
+      "action": "Revogar",
+      "title": "Revogar este acesso?",
+      "content": "Quem tem o link de {host} não poderá mais entrar.",
+      "done": "Acesso revogado",
+      "error": "Não foi possível revogar. Tente de novo."
+    },
+    "details": {
+      "open": "Ver detalhes",
+      "title": "Detalhes do acesso",
+      "address": "Endereço",
+      "addressHidden": "Por segurança, o endereço só aparece quando o link é criado.",
+      "pinRequired": "Exigido para entrar",
+      "history": "Histórico recente",
+      "historyEmpty": "Nada aconteceu com este acesso ainda.",
+      "historyError": "Não foi possível carregar o histórico."
+    },
+    "target": {
+      "session": "Sessão #{id}",
+      "share": "Compartilhamento #{id}",
+      "link": "Link #{id}"
+    },
+    "sourceNote": {
+      "synced": "Sincronizado de {origin}",
+      "stale": "{origin} não sincroniza há algum tempo",
+      "error": "Falha ao sincronizar com {origin}"
+    },
+    "help": {
+      "shortcuts": "Atalhos ligam endereços aos seus hosts: painéis de monitoramento, consoles e portais internos. Um clique abre o endereço certo de cada servidor.",
+      "steps": {
+        "create": "No cadastro do host, abra Links e informe o nome e o endereço.",
+        "see": "O atalho aparece aqui para quem tem acesso ao host.",
+        "open": "No endereço, use as variáveis abaixo. Ao abrir, cada uma vira o dado real do host."
+      },
+      "examplesTitle": "Exemplos",
+      "dashboard": "Painel de cada host",
+      "ticket": "Chamados já filtrados pelo IP",
+      "sync": "Atalhos de integrações, como o 1Password, chegam sozinhos. Se um deles parar de sincronizar, o cartão avisa.",
+      "kind": {
+        "live": "Outra pessoa acompanha a sua sessão atual. Ao expirar ou revogar, ninguém novo entra.",
+        "authenticated": "Uma pessoa com conta abre o mesmo host em uma sessão só dela.",
+        "public_once": "Acesso ao host sem conta, por tempo limitado e uma única vez. Pode exigir PIN, que você envia separado."
+      }
     }
   },
   "manual": {
@@ -7342,6 +7599,11 @@
     "applied": "Alteração aplicada. O cofre foi bloqueado para todos; confirme a identidade de novo para continuar.",
     "reload": "Atualizar",
     "open": "Administrar permissões",
+    "agentTitle": "Conexão da extensão do cofre",
+    "agentRequired": "Agente pessoal obrigatório. Sem ele, a extensão fica bloqueada.",
+    "agentOptional": "Agente opcional. Antes de exigir, distribua o agente e a integração com o navegador. Outro gestor precisa aprovar.",
+    "requireAgent": "Propor exigir agente pessoal",
+    "allowDirect": "Propor permitir HTTPS direto",
     "proposalConfirmation": "Tempo de confirmação do tenant: {minutes} min",
     "confirmationTitle": "Tempo de confirmação para revelar e copiar",
     "confirmationHint": "Depois de confirmar a identidade, revelar e copiar ficam liberados por {minutes} min (de 1 a 15), enquanto o cofre estiver aberto. Administrar permissões e conectar a extensão sempre pedem confirmação de 1 minuto. A mudança segue a mesma regra de dois gestores.",
@@ -7367,7 +7629,7 @@
     "sessionDownloadLimit": "Downloads pela sessão têm limite de 32 MiB nesta versão.",
     "sessionDownloadUnavailable": "O download pela sessão não está disponível. Reconecte o terminal após atualizar o gateway.",
     "sessionDownloadError": "Não foi possível baixar pela sessão SSH. Verifique se ela continua conectada e se você pode ler o arquivo. Nenhuma conexão direta alternativa foi aberta.",
-    "pasteFallback": "O navegador não disponibilizou arquivos. Use Upload ou arraste arquivos do computador.",
+    "pasteFallback": "O navegador não disponibilizou arquivos. Use Enviar ou arraste arquivos do computador.",
     "region": "Arquivos SFTP",
     "title": "Enviar para…",
     "source": "Origem",
@@ -7390,7 +7652,6 @@
     "downloadFallback": "Arraste para outro painel do NodeAccess. Para salvar no computador, use Baixar no menu do arquivo.",
     "noFolders": "O envio de pastas não está disponível. Selecione arquivos individuais.",
     "help": "Como transferir",
-    "gestures": "Arraste arquivos do computador ou cole com Ctrl/Cmd+V neste painel. Copie arquivos remotos pelo menu ou Ctrl/Cmd+C na linha; use Colar arquivo no destino. Para o computador, use Baixar. Limite de envio: 32 MiB por arquivo; nomes existentes não são substituídos.",
     "uploadFailed": "Não foi possível enviar. Confira permissões e se já existe um item com este nome; nenhum arquivo existente será substituído.",
     "errors": {
       "SFTP_TRANSFER_PATH": "Informe uma pasta absoluta e um nome de arquivo válido.",
@@ -7398,6 +7659,12 @@
       "SFTP_TRANSFER_SAME": "Escolha outro arquivo ou outra pasta: origem e destino são iguais.",
       "SFTP_TRANSFER_EXISTS": "Já existe um item com este nome. Escolha outra pasta ou renomeie o arquivo antes de copiar.",
       "SFTP_TRANSFER_CONTEXT": "O contexto de acesso mudou. Reabra o arquivo antes de transferir."
+    },
+    "steps": {
+      "send": "Do computador para o host: arraste os arquivos para a lista, use Enviar ou cole com Ctrl/Cmd+V.",
+      "between": "De um host para outro: copie o arquivo no menu ⋯ (ou Ctrl/Cmd+C na linha), abra o destino e escolha Colar arquivo.",
+      "save": "Do host para o computador: use Download no menu ⋯ do arquivo.",
+      "limit": "Limite de envio: 32 MiB por arquivo. Um arquivo que já existe com o mesmo nome não é substituído."
     }
   },
   "localPublication": {
@@ -7434,5 +7701,117 @@
     "deleteActive": "Excluir esta configuração? Escolha se deseja encerrar seus túneis correspondentes ({count}) ou mantê-los em Outros ativos. Conexões de outros usuários não serão encerradas.",
     "deleteSaved": "Excluir esta configuração salva? Conexões em execução não serão encerradas.",
     "removeFailed": "Não foi possível concluir a exclusão. Verifique as conexões ativas antes de tentar novamente."
+  },
+  "ui": {
+    "rowMenu": "Ações de {name}",
+    "help": "Ajuda: {title}"
+  },
+  "contextNotices": {
+    "understood": "Entendi",
+    "more": "Saiba mais",
+    "about": "Saiba mais sobre {topic}",
+    "credentials": {
+      "title": "Sua credencial fica protegida",
+      "text": "O valor é guardado cifrado e não aparece nas listas. Depois de salvar, use o segredo nas conexões sem precisar copiá-lo."
+    },
+    "audit": {
+      "title": "Registros de sessão são de acesso restrito",
+      "text": "Quando a auditoria está ligada, a atividade da sessão pode ficar gravada. Trate gravações e exportações como informação restrita."
+    }
+  },
+  "loadProblem": {
+    "failed": "Não foi possível carregar esta lista. Isso não quer dizer que ela esteja vazia. Tentaremos de novo quando a conexão voltar.",
+    "stale": "Não foi possível atualizar. Você está vendo os dados de {time}, que podem ter mudado."
+  },
+  "actionError": {
+    "forbidden": "Seu acesso não permite esta ação. Peça a um administrador.",
+    "gone": "Este item não existe mais. A lista foi atualizada.",
+    "noAnswer": "O servidor não respondeu. Confira a lista antes de repetir a ação."
+  },
+  "agentDiagnostics": {
+    "HEARTBEAT_TIMEOUT": {
+      "message": "O agente deixou de responder.",
+      "action": "Uma interrupção de rede ou suspensão do computador pode causar isso. Verifique o agente e a conectividade."
+    },
+    "REGISTRATION_TIMEOUT": {
+      "message": "O servidor não confirmou o registro no prazo.",
+      "action": "Verifique a disponibilidade do NodeAccess e a rota /ws/agent no proxy."
+    },
+    "AUTH_REVOKED": {
+      "message": "A autorização do agente foi recusada ou revogada.",
+      "action": "Confira o cadastro e a credencial do agente com o administrador."
+    },
+    "AUTH_UNAVAILABLE": {
+      "message": "Não foi possível validar a autorização.",
+      "action": "O serviço de autorização pode estar indisponível. Aguarde uma nova tentativa."
+    },
+    "REGISTRATION_REPLACED": {
+      "message": "Outra conexão substituiu este agente.",
+      "action": "Verifique se a mesma credencial está sendo usada em mais de uma instalação."
+    },
+    "DNS_FAILED": {
+      "message": "Não foi possível localizar o servidor no DNS.",
+      "action": "Confira o endereço do NodeAccess, o DNS e a VPN, se necessária."
+    },
+    "TLS_FAILED": {
+      "message": "Não foi possível validar o certificado do servidor.",
+      "action": "Confira a validade, a cadeia do certificado e o relógio do computador."
+    },
+    "CONNECTION_REFUSED": {
+      "message": "O servidor recusou a conexão.",
+      "action": "Confira o endereço, a porta e a disponibilidade do NodeAccess ou do proxy."
+    },
+    "HTTP_ERROR": {
+      "message": "O servidor retornou uma resposta HTTP inesperada.",
+      "action": "Confira a rota /ws/agent e o suporte a WebSocket no proxy."
+    },
+    "CONNECT_TIMEOUT": {
+      "message": "A conexão com o servidor excedeu o prazo.",
+      "action": "Confira rede, proxy e disponibilidade do NodeAccess."
+    },
+    "CONNECTION_LOST": {
+      "message": "A comunicação entre agente e NodeAccess foi interrompida.",
+      "action": "A causa exata não foi confirmada. Confira rede, proxy e disponibilidade do serviço."
+    },
+    "STOPPED": {
+      "message": "O agente foi encerrado.",
+      "action": "Inicie o agente novamente quando precisar de acesso."
+    },
+    "LIMIT_EXCEEDED": {
+      "message": "A conexão excedeu um limite de proteção.",
+      "action": "Verifique a versão do agente e encaminhe a referência ao suporte."
+    },
+    "BOOKKEEPING_UNAVAILABLE": {
+      "message": "Não foi possível registrar a conexão no servidor.",
+      "action": "Verifique a disponibilidade do banco de dados do NodeAccess."
+    },
+    "TCP_TIMEOUT": {
+      "message": "O destino não confirmou a conexão TCP no prazo.",
+      "action": "Verifique a rota pela rede do agente, a VPN e o firewall do destino."
+    },
+    "TCP_REFUSED": {
+      "message": "O destino recusou a conexão TCP.",
+      "action": "Confira a porta configurada e se o serviço está disponível no destino."
+    },
+    "TARGET_DNS_FAILED": {
+      "message": "Não foi possível resolver o nome do destino.",
+      "action": "Confira o DNS disponível na máquina do agente e o nome do host."
+    },
+    "TARGET_UNREACHABLE": {
+      "message": "O destino não está acessível pela rede do agente.",
+      "action": "Confira a VPN e a rota até o host."
+    },
+    "TARGET_ERROR": {
+      "message": "A conexão com o destino foi interrompida.",
+      "action": "A causa exata não foi confirmada. Verifique o serviço e a rede do destino."
+    },
+    "LOCAL_POLICY_DENIED": {
+      "message": "A restrição local do agente não permite esse destino.",
+      "action": "Revise a política local com o administrador; as ACLs do NodeAccess continuam obrigatórias."
+    },
+    "CONNECTED": {
+      "message": "Agente conectado ao NodeAccess.",
+      "action": "O canal do agente está disponível. Sessões SSH interrompidas precisam ser abertas novamente."
+    }
   }
 }

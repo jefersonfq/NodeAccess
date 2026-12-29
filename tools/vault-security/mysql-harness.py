@@ -70,7 +70,7 @@ try:
     REDACTIONS.extend([password, signing_key, encryption_key])
     database = "na0178_" + secrets.token_hex(6)
     mysql, mysql_port = start_container("mysql", "nodeaccess-mysql:8.4.12-1", "3306", ["-e", "MYSQL_ROOT_PASSWORD=" + password, "-e", "MYSQL_ROOT_HOST=%", "-e", "MYSQL_DATABASE=" + database])
-    redis, redis_port = start_container("redis", "nodeaccess-redis:8.2.10-1", "6379", [])
+    redis, redis_port = start_container("redis", "nodeaccess-redis:8.2.13-1", "6379", [])
     for _ in range(90):
         ready = subprocess.run(["docker", "exec", "-e", "MYSQL_PWD=" + password, mysql, "mysql", "--protocol=TCP", "-h127.0.0.1", "-uroot", "-e", "SELECT 1"], capture_output=True, text=True)
         if ready.returncode == 0:

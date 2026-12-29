@@ -530,3 +530,20 @@ Revalidado o capítulo Terminal. Um clique no navegador de sessões continua abr
 ### NA-0231 · 24/12/2026 · Espelhamento e fechamento de abas
 
 Revisado o capítulo Terminal: novas seções sobre digitar em vários painéis e sobre fechar abas ou recarregar. Passaram manual:capture (versão dev), test:manual, a experiência do terminal nos dois temas e a divisão de tela, que cobre espelhamento, recarga e "Fechar outras". Conferida a captura do terminal, sem mudança visual; ilustrações existentes preservadas. Homologação humana pendente.
+
+### NA-0236 · 27/12/2026 · Agente pessoal da extensão
+
+Revisado o capítulo Hosts no worktree NA-0236. Incluídos registro do host nativo, permissão, seleção de rota, queda, recuperação e aprovação por dois gestores. Após uma primeira expiração na espera do menu de compartilhamento, passaram manual:capture (dev, cinco demonstrações conferidas), test:manual (18) e manual:check-reviewed. Popup conferido na demonstração da extensão, com os três modos exercitados no Chromium com o agente Linux empacotado e dados sintéticos. Sem validação de instalação em Windows ou macOS.
+### NA-0232 · 24/12/2026 · Cartões de Hosts e menu de pessoas
+
+Revisados os capítulos Hosts (busca ao digitar, copiar IP, detalhes do cartão, agente offline, Mais) e Terminal (conectados no menu de compartilhamento, contagem só das outras pessoas). Passaram manual:capture (versão dev), test:manual, test:hosts-cards:web e a revisão de presença do terminal. Atualizadas as ilustrações de Hosts, Terminal e conectados; as demais foram preservadas. Homologação humana pendente.
+
+Revalidação em 26/12/2026: partes de Hosts e do terminal viraram componentes, sem mudança visual. A lista de pessoas conectadas também abre pelo teclado, com Enter; capítulo Hosts atualizado. Ilustrações preservadas.
+
+### NA-0234 · 27/12/2026 · Padrão visual e telas de trabalho
+
+Revisados Hosts (Início, menu lateral, cofre e usuários no padrão novo, sem mudança de procedimento), Terminal (menus **⋯** e **Mais**, filtros e recuperação da biblioteca de Snippets) e SFTP (**Novo**, **Enviar**, **Colar arquivo** e atualização da mesma pasta). Passaram manual:capture (versão dev), test:manual, a revisão das cinco telas e a de erros e instabilidade. Atualizadas as ilustrações de Hosts e SFTP. Preservadas as de Terminal, Compartilhamento e Empresas: sem mudança de procedimento, e a nova de Compartilhamento mostrava um aviso de falha da simulação. Homologação humana pendente.
+
+### 2026-12-28T20:13:37-03:00 — NA-0237, candidato 2.4.0
+
+Revisados os cartões e o acesso opcional ao cofre em Hosts, a recuperação de snippets no Terminal e as ações, colagem e recuperação de erros no SFTP. O ensaio local com dados demonstrativos confirmou busca, ajuda sem reconexão, tela estreita, troca de empresa e 60 estados de compartilhamento. O teste de experiência web do terminal passou. Atualizadas três capturas. Mantidas as capturas anteriores de compartilhamento e empresas porque as novas exibiam avisos transitórios dos cenários de falha. A captura não valida o instalador Windows nem o canal real do cofre.

@@ -25,7 +25,7 @@ const flush = async (): Promise<void> => { for (let i = 0; i < 6; i++) { await P
 const reference = 'a'.repeat(64), other = 'b'.repeat(64)
 const overview: VaultAdministrationOverview = {
   serverNow: Date.now(),
-  policy: { confirmationSeconds: 60, proposalSeconds: 120, reveal: false, copy: false, tenantQuota: 30 },
+  policy: { agentAvailable: true, agentRequired: false, confirmationSeconds: 60, proposalSeconds: 120, reveal: false, copy: false, tenantQuota: 30 },
   items: [{ id: 7, alias: 'db-prod' }],
   users: [
     { id: 1, name: 'Ana', email: 'ana@example.test', manager: true, grants: { reveal: true, copy: false, extension: false, 'shared-write': false, fill: false } },
@@ -222,7 +222,7 @@ describe('NA-0199 tenant settings mode (/admin/settings)', () => {
     const d = fakeDelivery(), f = mount<Admin & { proposals: Array<{ reference: string }> }>(VaultAdministration, { transport: transport(true), delivery: d, settings: true }); await flush()
     await f.state.open(); f.state.password = 'pw'; f.state.token = '123456'; await f.state.confirm()
     const html = await f.html()
-    for (const id of ['vault-administration-policy', 'vault-administration-confirmation', 'vault-administration-window']) expect(html).toContain(id)
+    for (const id of ['vault-agent-policy', 'vaultAdministration.requireAgent', 'vault-administration-policy', 'vault-administration-confirmation', 'vault-administration-window']) expect(html).toContain(id)
     for (const id of ['vault-administration-user-2', 'vault-administration-items', 'vault-administration-settings-link']) expect(html).not.toContain(id)
     expect(html).toContain('vaultAdministration.settingsIntro')
     // Only the policy proposal of the fixture is a tenant setting.

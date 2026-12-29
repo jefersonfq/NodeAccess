@@ -6,9 +6,13 @@ export class VaultAdministrationService {
   async diagnostics(i: VaultIdentity, c: string, o: string, s: string, userId: number, secretId: number): ReturnType<typeof diag> {
     return this.vault.confirmed(i, c, o, s, 'administration-diagnostics', tx => diag(tx, userId, secretId))
   }
-  constructor(private readonly vault: VaultService, private readonly entropy: VaultEntropy) {}
+  constructor(private readonly vault: VaultService, private readonly entropy: VaultEntropy, private readonly agentOrigin?: string) {}
+  private checkAgent(change: VaultChange, origin: string): void {
+    if (change.kind === 'agentRequired' && change.enabled && this.agentOrigin !== origin) unavailable()
+  }
   async propose(i: VaultIdentity, c: string, o: string, s: string, change: VaultChange): Promise<{ proposalId: string }> {
     return this.vault.administer(i,c,o,s, async tx => {
+      this.checkAgent(change, tx.authority.policy.origin)
       const proposalId = this.entropy.token()
       await tx.propose(proposalId, change, tx.authority.policy.proposalSeconds ?? PROPOSAL_DEFAULT_SECONDS)
       await tx.audit({ type: 'POLICY_CHANGE_PROPOSED', policyVersion: tx.authority.policy.version, operationId: proposalId, change })
@@ -18,6 +22,7 @@ export class VaultAdministrationService {
   async approve(i: VaultIdentity, c: string, o: string, s: string, proposalId: string): Promise<{ state: 'APPLIED' }> {
     return this.vault.administer(i,c,o,s, async tx => {
       const approved = await tx.approve(proposalId)
+      this.checkAgent(approved.change, tx.authority.policy.origin)
       await tx.audit({ ...approved, type: 'POLICY_CHANGED', policyVersion: tx.authority.policy.version + 1, operationId: proposalId })
       return { state: 'APPLIED' }
     })
@@ -26,6 +31,7 @@ export class VaultAdministrationService {
   async approveReference(i: VaultIdentity, c: string, o: string, s: string, reference: string): Promise<{ state: 'APPLIED' }> {
     return this.vault.administer(i,c,o,s, async tx => {
       const approved = await tx.approve(reference, true)
+      this.checkAgent(approved.change, tx.authority.policy.origin)
       await tx.audit({ ...approved, type: 'POLICY_CHANGED', policyVersion: tx.authority.policy.version + 1, operationRef: reference })
       return { state: 'APPLIED' }
     })
@@ -41,7 +47,7 @@ export class VaultAdministrationService {
       if (!tx.administration) unavailable()
       const overview = await tx.administration.overview()
       const p = tx.authority.policy
-      return { ...overview, policy: { confirmationSeconds: p.confirmationSeconds ?? CONFIRMATION_DEFAULT_SECONDS,
+      return { ...overview, policy: { ...(this.agentOrigin === p.origin && { agentAvailable: true }), ...(p.agentRequired === true ? { agentRequired: true } : {}), confirmationSeconds: p.confirmationSeconds ?? CONFIRMATION_DEFAULT_SECONDS,
         proposalSeconds: p.proposalSeconds ?? PROPOSAL_DEFAULT_SECONDS, reveal: p.reveal === true, copy: p.copy === true, tenantQuota: p.tenantQuota } }
     })
   }

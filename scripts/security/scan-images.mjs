@@ -8,6 +8,9 @@ import { reviewedSqliteImageFinding } from './sqlite-image-policy.mjs'
 import { reviewedGuacdImageFinding } from './guacd-image-policy.mjs'
 import { reviewedOpensslImageFinding } from './openssl-image-policy.mjs'
 
+import { redisImageEvidence, reviewedRedisFinding } from './redis-image-policy.mjs'
+
+const redisTriage = JSON.parse(readFileSync(new URL('../../security/redis-image-triage.json', import.meta.url)))
 const images = process.argv.slice(2)
 if (!images.length || images.some(image => image.startsWith('-'))) {
   console.error('Usage: npm run security:images -- <local-image> [local-image...]')
@@ -35,6 +38,7 @@ for (const ref of images) {
       '-e', 'GRYPE_CHECK_FOR_APP_UPDATE=false', scanner, `docker:${id}`, '-o', 'json']))
     if (!Array.isArray(report.matches) || !report.descriptor?.db) throw Error('Incomplete Grype report')
     writeFileSync(join(output, `${ref.replace(/[^a-zA-Z0-9.-]/g, '_')}.json`), JSON.stringify(report, null, 2) + '\n')
+    const redisProof = redisImageEvidence(ref, id, report, docker)
     const counts = {}, findings = report.matches.map(match => {
       const { vulnerability: v, artifact: a } = match
       counts[v.severity] = (counts[v.severity] || 0) + 1
@@ -52,11 +56,15 @@ for (const ref of images) {
         selectedPolicy = opensslTriage
         reviewed = reviewedOpensslImageFinding(ref, report.distro, match, opensslTriage)
       }
+      if (!reviewed && redisProof) {
+        selectedPolicy = redisTriage
+        reviewed = reviewedRedisFinding(ref, report.distro, match, redisTriage, redisProof)
+      }
       return { package: a.name, version: a.version, id: v.id, severity: v.severity, fix: v.fix, source: v.dataSource,
         ...(reviewed && { triage: { reason: reviewed.reason, expiresAt: selectedPolicy.expiresAt, evidence: selectedPolicy.evidence } }) }
     })
     const passed = findings.every(finding => !['High', 'Critical', 'Unknown'].includes(finding.severity) || finding.triage)
-    summary.images.push({ ref, id, counts, findings, database: report.descriptor.db, passed })
+    summary.images.push({ ref, id, counts, findings, redisProof, database: report.descriptor.db, passed })
     if (!passed) summary.passed = false
     console.log(JSON.stringify({ image: ref, counts, passed }))
   } catch (error) {

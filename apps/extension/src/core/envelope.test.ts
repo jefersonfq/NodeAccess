@@ -23,7 +23,8 @@ describe('NA-0195 extension envelope', () => {
     await expect(openEnvelope(jwe, other, ctx)).rejects.toThrow('envelope')
     await expect(openEnvelope(await seal(r.publicJwk, 'x', { ...header, typ: 'JWE' }), r, ctx)).rejects.toThrow('envelope')
     await expect(openEnvelope(await seal(r.publicJwk, 'x', { ...header, extra: 1 }), r, ctx)).rejects.toThrow('envelope')
-    const parts = jwe.split('.'); parts[3] = parts[3]!.slice(0, -2) + (parts[3]!.endsWith('A') ? 'BB' : 'AA')
+    // The first character carries six real bits: changing it always changes the byte (the last one may hold only padding).
+    const parts = jwe.split('.'); parts[3] = (parts[3]!.startsWith('A') ? 'B' : 'A') + parts[3]!.slice(1)
     await expect(openEnvelope(parts.join('.'), r, ctx)).rejects.toThrow('envelope')
     for (const bad of [42, 'a.b.c', 'x'.repeat(30_000), '!.!.!.!.!']) await expect(openEnvelope(bad, r, ctx)).rejects.toThrow('envelope')
   })

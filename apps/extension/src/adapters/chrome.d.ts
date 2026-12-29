@@ -1,6 +1,11 @@
 /** Minimal typing of the Chromium extension APIs used by the adapter (no @types dependency). */
 declare namespace chrome {
+  namespace permissions {
+    function request(options: { permissions: string[] }): Promise<boolean>
+    function contains(options: { permissions: string[] }): Promise<boolean>
+  }
   namespace runtime {
+    function sendNativeMessage(host: string, message: object): Promise<unknown>
     const id: string
     function getManifest(): { version: string }
     function reload(): void
@@ -19,7 +24,7 @@ declare namespace chrome {
       remove(keys: string | string[]): Promise<void>
       setAccessLevel?(details: { accessLevel: 'TRUSTED_CONTEXTS' | 'TRUSTED_AND_UNTRUSTED_CONTEXTS' }): Promise<void>
     }
-    const onChanged: { addListener(listener: (changes: Record<string, { oldValue?: unknown; newValue?: unknown }>, areaName: string) => void): void }
+    const onChanged: { removeListener(listener: (changes: Record<string, unknown>) => void): void; addListener(listener: (changes: Record<string, { oldValue?: unknown; newValue?: unknown }>, areaName: string) => void): void }
     const session: Area
     const local: Area
   }

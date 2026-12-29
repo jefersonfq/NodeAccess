@@ -6,7 +6,7 @@ Execute com Node 24.21.0 e Docker:
 npm ci
 npm run security:check
 npm run security:scan
-npm run security:images -- nodeaccess-backend:security-local nodeaccess-frontend:security-local nodeaccess-frontend-k8s:security-local nodeaccess-tls-agent:security-local nodeaccess-mysql:8.4.12-1 nodeaccess-redis:8.2.10-1 nodeaccess-guacd:1.6.0-1
+npm run security:images -- nodeaccess-backend:security-local nodeaccess-frontend:security-local nodeaccess-frontend-k8s:security-local nodeaccess-tls-agent:security-local nodeaccess-mysql:8.4.12-1 nodeaccess-redis:8.2.13-1 nodeaccess-guacd:1.6.0-1
 ```
 
 `security:check` grava auditorias npm e SBOM CycloneDX em `artifacts/security`, retorna 1 para qualquer vulnerabilidade conhecida e 2 para falha inconclusiva. `-- --runtime-only` restringe a decisão a runtime, mas ainda gera o relatório completo; não equivale a liberar uma release.
@@ -41,6 +41,7 @@ Provas RDP/VNC e scanner são obrigatórios em cada atualização.
 Estado atual (NA-0181, decisão do responsável em 2026-11-19, validade até **2026-12-19**):
 
 - `openssl-image-triage.json`: quatro CVEs **reais** do OpenSSL 3.5.9-r0 em seis imagens Alpine. A correção existe upstream (3.5.10), mas o Alpine ainda não publicou o pacote. É aceitação de risco temporária, não falso positivo.
+- `redis-image-triage.json` exige a prova de ausência de Vector Sets em cada imagem examinada. Ver [NA-0237](../docs/changes/2026/12/NA-0237-release-2-4-0/redis-review.md).
 - `sqlite-image-triage.json`, `image-triage.json` (MySQL/FIPS, Oracle Linux 9.9) e `guacd-image-triage.json`: falsos positivos já revisados; só a validade foi renovada.
 
 Antes ou ao vencer, siga `docs/changes/2026/11/NA-0181-image-vulnerability-gate/image-gate-review.md`: verificar se há pacote corrigido e reconstruir/remover a triagem. Não renovar apenas trocando a data.

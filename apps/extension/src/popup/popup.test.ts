@@ -1,6 +1,8 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createRenderer, createSSRApp, nextTick, ssrContextKey, type Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
+import AgentRoute from './AgentRoute.vue'
+import type { RouteStatus } from '../adapters/agent-transport'
 import App from './App.vue'
 import { ExtensionError, type ExtensionClient, type PortalProofResult } from '../core/client'
 import { message } from './messages'
@@ -28,12 +30,12 @@ interface Popup {
   act(item: unknown, action: 'reveal' | 'copy'): Promise<void>; confirmProof(): Promise<void>; cancelProof(): void; confirmCopy(): Promise<void>
   confirmInPortal(): Promise<void>; checkPortal(): Promise<boolean>; stopPortal(): void; portal: string
   proofOtp: string; pending: unknown; revealed: { value: string } | null; copiedKey: string; features: { reveal: boolean; copy: boolean } }
-function mount(props: Record<string, unknown>) {
+function mount<T = Popup>(props: Record<string, unknown>, component: Component = App) {
   const renderer = createRenderer<HostNode, HostNode>({ createElement: node, createText: node, createComment: node, setText: () => {}, setElementText: () => {}, patchProp: () => {},
     parentNode: n => n.parent, nextSibling: () => null, insert: (n, p) => { n.parent = p; p.children.push(n) }, remove: n => { if (n.parent) n.parent.children = n.parent.children.filter(c => c !== n) } })
-  const app = renderer.createApp({ ...(App as Component), render: () => null }, props); app.provide(ssrContextKey, { modules: new Set() })
-  const vm = app.mount(node()), state = (vm.$ as unknown as { setupState: Popup }).setupState
-  return { state, unmount: () => app.unmount(), html: () => renderToString(createSSRApp({ ...(App as Component), setup: () => state }, props)) }
+  const app = renderer.createApp({ ...component, render: () => null }, props); app.provide(ssrContextKey, { modules: new Set() })
+  const vm = app.mount(node()), state = (vm.$ as unknown as { setupState: T }).setupState
+  return { state, unmount: () => app.unmount(), html: () => renderToString(createSSRApp({ ...component, setup: () => state }, props)) }
 }
 const flush = async (): Promise<void> => { for (let i = 0; i < 12; i++) { await Promise.resolve(); await nextTick() } }
 const item = { kind: 'secret' as const, sourceId: 3, label: 'db', description: null, scope: 'shared' as const, portalPath: '/vault?kind=secret&id=3' }
@@ -852,5 +854,71 @@ describe('NA-0203 site actions, recovery and scoped preferences', () => {
     expect(f.state.capturedDraft).toEqual(draft); expect(f.state.showSites).toBe(true)
     expect(f.state.editorProofState).toBe('idle'); expect(f.client.requestPortalProof).not.toHaveBeenCalled()
     expect(f.client.sites.create).not.toHaveBeenCalled(); expect(f.client.sites.update).not.toHaveBeenCalled(); f.unmount()
+  })
+})
+
+describe('personal agent route controls', () => {
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
+
+  function route(status: RouteStatus, locale = 'en', busy = false) {
+    vi.useFakeTimers()
+    const changes = { addListener: vi.fn<(notify: (event: Record<string, unknown>) => void) => void>(), removeListener: vi.fn() }
+    vi.stubGlobal('chrome', { storage: { onChanged: changes } })
+    const transport = { status: vi.fn().mockResolvedValue(status), activate: vi.fn(), direct: vi.fn() }
+    const disconnect = vi.fn()
+    const view = mount<{ change: (direct: boolean) => Promise<void> }>({ transport, busy, locale, disconnect }, AgentRoute)
+    return { ...view, changes, transport, disconnect }
+  }
+
+  it('shows mandatory status, refreshes after disconnection and cleans up its listener', async () => {
+    const { html, transport, changes, state, disconnect, unmount } = route('managed')
+    await flush()
+    expect(await html()).toContain('Personal agent required')
+    expect(await html()).not.toContain('<button')
+    transport.status.mockResolvedValue('managedOffline')
+    await vi.advanceTimersByTimeAsync(15000)
+    expect(await html()).toContain('If the requirement was lifted')
+    await state.change(true)
+    expect(transport.direct).toHaveBeenCalledWith(disconnect)
+    const notify = changes.addListener.mock.calls[0][0]
+    transport.status.mockResolvedValue('direct')
+    notify({ agentOffline: true })
+    await flush()
+    expect(await html()).toContain('Direct HTTPS')
+    unmount()
+    expect(changes.removeListener).toHaveBeenCalledWith(notify)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('distinguishes restart instructions from connection errors in Portuguese', async () => {
+    const { transport, state, html, unmount } = route('detected', 'pt-BR')
+    await flush()
+    expect(await html()).toContain('Agente detectado')
+    transport.activate.mockRejectedValueOnce(new Error('Restart required'))
+    await state.change(false)
+    expect(await html()).toContain('Reinicie o navegador')
+    expect(await html()).not.toContain('role="alert"')
+    unmount()
+    const offline = route('offline', 'pt-BR')
+    await flush()
+    offline.transport.activate.mockRejectedValueOnce(new Error('Connection failed'))
+    offline.transport.status.mockRejectedValueOnce(new Error('Unavailable'))
+    await offline.state.change(false)
+    expect(await offline.html()).toContain('role="alert"')
+    expect(await offline.html()).toContain('Reconectar')
+    offline.unmount()
+  })
+
+  it('blocks a busy switch and updates on policy changes', async () => {
+    const { transport, changes, state, html, unmount } = route('active', 'en', true)
+    await flush()
+    expect(await html()).toContain('Return to direct HTTPS')
+    await state.change(true)
+    expect(transport.direct).not.toHaveBeenCalled()
+    transport.status.mockResolvedValue('required')
+    changes.addListener.mock.calls[0][0]({ agentRequired: true })
+    await flush()
+    expect(await html()).toContain('Your organization requires')
+    unmount()
   })
 })

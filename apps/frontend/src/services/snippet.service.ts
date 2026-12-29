@@ -2,6 +2,8 @@ import { MACRO_PREFIX, MacroSchema, validateSnippetCommand, type MacroStep, type
 import api from './api'
 import { cacheTtls } from './cache-ttl.service'
 import { createTimedPromiseCache } from './service-cache'
+
+// A refused or interrupted change also clears the cached list: it may be gone, or have been applied without an answer.
 export { groupSnippets } from './snippet-grouping.service'
 export type { SnippetBucket } from './snippet-grouping.service'
 
@@ -368,23 +370,20 @@ export const snippetService = {
   },
 
   create(dto: CreateSnippetDto): ReturnType<typeof api.post<Snippet>> {
-    return api.post<Snippet>('/snippets', dto).then((res) => {
+    return api.post<Snippet>('/snippets', dto).finally(() => {
       clearSnippetCaches('snippet:create')
-      return res
     })
   },
 
   update(id: number, dto: Partial<CreateSnippetDto>): ReturnType<typeof api.put<Snippet>> {
-    return api.put<Snippet>(`/snippets/${id}`, dto).then((res) => {
+    return api.put<Snippet>(`/snippets/${id}`, dto).finally(() => {
       clearSnippetCaches('snippet:update')
-      return res
     })
   },
 
   remove(id: number): ReturnType<typeof api.delete> {
-    return api.delete(`/snippets/${id}`).then((res) => {
+    return api.delete(`/snippets/${id}`).finally(() => {
       clearSnippetCaches('snippet:remove')
-      return res
     })
   },
 }
@@ -395,23 +394,20 @@ export const snippetGroupService = {
   },
 
   create(dto: CreateSnippetGroupDto): ReturnType<typeof api.post<SnippetGroup>> {
-    return api.post<SnippetGroup>('/snippet-groups', dto).then((res) => {
+    return api.post<SnippetGroup>('/snippet-groups', dto).finally(() => {
       clearSnippetCaches('snippet-group:create')
-      return res
     })
   },
 
   update(id: number, dto: Partial<CreateSnippetGroupDto>): ReturnType<typeof api.put<SnippetGroup>> {
-    return api.put<SnippetGroup>(`/snippet-groups/${id}`, dto).then((res) => {
+    return api.put<SnippetGroup>(`/snippet-groups/${id}`, dto).finally(() => {
       clearSnippetCaches('snippet-group:update')
-      return res
     })
   },
 
   remove(id: number): ReturnType<typeof api.delete> {
-    return api.delete(`/snippet-groups/${id}`).then((res) => {
+    return api.delete(`/snippet-groups/${id}`).finally(() => {
       clearSnippetCaches('snippet-group:remove')
-      return res
     })
   },
 }

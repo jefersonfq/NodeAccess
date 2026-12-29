@@ -1,0 +1,6 @@
+{
+  "reviewedAt": "2026-12-29",
+  "expiresAt": "2027-01-04",
+  "evidence": "docs/changes/2026/12/NA-0237-release-2-4-0/redis-review.md",
+  "reason": "CVE-2026-156562 affects Vector Sets. Redis was built with SKIP_VEC_SETS=yes. The scanned image must demonstrate module and command absence at runtime."
+}

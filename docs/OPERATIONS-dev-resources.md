@@ -8,6 +8,46 @@ gerenciado neste WSL. Não execute o desenvolvimento com sudo.
 Consulte também [pastas e backup no WSL](DEVELOPMENT-wsl-workspace.md) para a relação
 entre o checkout `current`, o suporte e o OneDrive.
 
+Para medir o crescimento diário, consulte o [acompanhamento de 30 dias no WSL](OPERATIONS-wsl-30-dias.md).
+
+## Retenção de cache Docker no WSL compartilhado
+
+Faça uma revisão semanal e antes de uma compilação grande quando faltar espaço.
+A revisão é manual. Não programe exclusões no daemon compartilhado sem combinar
+a janela e as regras com os outros projetos.
+
+1. Confira o contexto e o builder, os projetos ativos e parados, a saúde dos
+   serviços, os reinícios e os builds em andamento. Use o inventário abaixo.
+   Preserve as evidências localmente sem registrar segredos ou saídas de clientes.
+2. Comece pelos registros de build do tipo `regular`, privados, recuperáveis,
+   sem uso há pelo menos 96 horas e sem registros dependentes. Verifique se
+   é possível reconstruir a etapa com as fontes e dependências disponíveis.
+3. Entre 48 e 96 horas, considere apenas etapas regeneráveis com execuções
+   mais novas da mesma instrução ainda disponíveis. Preserve as últimas 48 horas.
+   A idade exibida em dias pode ser arredondada. Confirme o horário exato ou
+   mantenha o limite de idade do Docker na própria operação por ID.
+4. Preserve camadas compartilhadas, caches de dependências (`exec.cachemount`),
+   contextos locais, recursos em uso e registros cuja reconstrução seja incerta.
+   Não altere imagens, volumes, contêineres ou redes nessa manutenção.
+5. Com autorização, selecione cada ID, limite o tipo e a idade no próprio Docker
+   e interrompa se houver um build concorrente ou mudança de estado. Reconfira
+   os IDs dos recursos, reinícios, indicadores de saúde e espaço livre ao final.
+
+```bash
+docker context show
+docker compose ls -a
+docker ps -a
+docker system df
+docker buildx ls
+docker buildx du --verbose
+df -h /
+```
+
+O campo de espaço recuperável não garante que uma camada seja dispensável.
+A próxima compilação pode demorar mais. Não some o cache compartilhado do
+Buildx ao espaço das imagens. Espaço livre no Linux não implica redução
+imediata do VHDX no Windows.
+
 ## MySQL
 
 Somente `docker-compose.yml` de desenvolvimento sobrescreve os recursos:

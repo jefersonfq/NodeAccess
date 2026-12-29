@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import { NTooltip } from 'naive-ui'
 import HostProtocolIcon from './HostProtocolIcon.vue'
-defineProps<{ label: string; detail?: string; protocol?: string; mode?: string }>()
+defineProps<{ label: string; detail?: string; protocol?: string; mode?: string; auth?: string }>()
 const focused = ref(false)
 const hovered = ref(false)
 </script>
@@ -45,7 +45,31 @@ const hovered = ref(false)
           stroke-linecap="round"
           stroke-linejoin="round"
         >
-          <template v-if="mode === 'direct'">
+          <template v-if="auth">
+            <template v-if="auth !== 'password'">
+              <circle
+                cx="7.5"
+                cy="15.5"
+                r="4"
+              />
+              <path d="m10.5 12.5 8-8m-3 3 3 3m-6 0 2 2" />
+            </template>
+            <template v-else>
+              <rect
+                x="5"
+                y="11"
+                width="14"
+                height="9"
+                rx="2"
+              />
+              <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+            </template>
+            <path
+              v-if="auth === 'pem_password'"
+              d="M16 17h5v4h-5zm1 0v-1.5a1.5 1.5 0 0 1 3 0V17"
+            />
+          </template>
+          <template v-else-if="mode === 'direct'">
             <path d="M4 12h16m-4-4 4 4-4 4" />
           </template>
           <template v-else>

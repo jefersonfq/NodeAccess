@@ -39,3 +39,11 @@ describe('terminal display mode preferences', () => {
     expect(() => PatchUserPreferencesSchema.parse({ ui: { terminalDisplayMode: 'fullscreen' } })).toThrow()
   })
 })
+
+describe('guidance already read (NA-0234)', () => {
+  it('keeps ids this version does not know, and stays optional', () => {
+    expect(UserPreferencesSchema.parse(minimalPreferences).ui.seenNotices).toBeUndefined()
+    expect(PatchUserPreferencesSchema.parse({ ui: { seenNotices: ['audit', 'future-topic'] } }).ui?.seenNotices).toEqual(['audit', 'future-topic'])
+    expect(() => PatchUserPreferencesSchema.parse({ ui: { seenNotices: ['<b>'] } })).toThrow()
+  })
+})

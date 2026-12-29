@@ -7,7 +7,7 @@ import { requireAuth } from '../../shared/guards.js'
 import { AppError } from '../../shared/errors.js'
 import { VaultError, type VaultIdentity } from './vault-domain.js'
 import type { VaultService } from './vault.service.js'
-import type { ExtensionRequest, VaultExtensionService } from './vault-extension.service.js'
+import type { VaultAgentIdentity, ExtensionRequest, VaultExtensionService } from './vault-extension.service.js'
 import { updateManifestFor, type ExtensionPackage } from './vault-extension-package.js'
 
 const opaque = z.string().regex(/^[A-Za-z0-9_-]{43}$/)
@@ -23,13 +23,15 @@ function header(req: FastifyRequest, name: string): unknown {
   return Array.isArray(value) ? undefined : value
 }
 /** The URL as the client addressed it (proxy-aware via trustProxy); DPoP `htu` must equal it. */
-function extensionRequest(req: FastifyRequest): ExtensionRequest {
-  return { requestOrigin: header(req, 'origin'), version: header(req, 'x-extension-version'), proof: header(req, 'dpop'),
+function extensionRequest(req: FastifyRequest, agents?: WeakMap<FastifyRequest, VaultAgentIdentity>): ExtensionRequest {
+  const agent = agents?.get(req)
+  if (agents && !agent) throw new VaultError('EXTENSION_AGENT_REQUIRED', 403)
+  return { ...(agent && { agent }), requestOrigin: header(req, 'origin'), version: header(req, 'x-extension-version'), proof: header(req, 'dpop'),
     url: `${req.protocol}://${req.host}${req.url.split('?')[0] ?? ''}` }
 }
 
 /** NA-0183: extension endpoints under /vault-security/extension; nothing here ever returns a secret value. */
-export function vaultExtensionRoutes(app: FastifyInstance, vault: VaultService, service: VaultExtensionService, releases?: ExtensionPackage): Promise<void> {
+export function vaultExtensionRoutes(app: FastifyInstance, vault: VaultService, service: VaultExtensionService, releases?: ExtensionPackage, agents?: WeakMap<FastifyRequest, VaultAgentIdentity>): Promise<void> {
   function fail(error: unknown, reply: FastifyReply): never {
     if (error instanceof AppError && error.code.startsWith('VAULT_SITE_')) throw error
     if (error instanceof AppError && (error.statusCode === 403 || error.statusCode === 404)) throw new AppError('Item indisponível', 403, 'EXTENSION_ITEM_DENIED')
@@ -53,30 +55,30 @@ export function vaultExtensionRoutes(app: FastifyInstance, vault: VaultService, 
       try { secure(req, reply); return await vault.admitted(() => run(req)) } catch (error) { return fail(error, reply) }
     } })
   }
-  extension('POST', '/extension/token', req => service.token(extensionRequest(req), VaultExtensionTokenRequestSchema.parse(req.body ?? {})))
+  extension('POST', '/extension/token', req => service.token(extensionRequest(req, agents), VaultExtensionTokenRequestSchema.parse(req.body ?? {})))
   // NA-0193: trusted-device renewal (automatic while the consenting portal login lives, else the authenticator code).
-  extension('POST', '/extension/renew', req => service.renew(extensionRequest(req), VaultExtensionRenewRequestSchema.parse(req.body ?? {})))
-  extension('POST', '/extension/forget', req => service.forget(extensionRequest(req), VaultExtensionForgetRequestSchema.parse(req.body ?? {})))
+  extension('POST', '/extension/renew', req => service.renew(extensionRequest(req, agents), VaultExtensionRenewRequestSchema.parse(req.body ?? {})))
+  extension('POST', '/extension/forget', req => service.forget(extensionRequest(req, agents), VaultExtensionForgetRequestSchema.parse(req.body ?? {})))
   // NA-0195 (E2): authenticator-code proof and reveal/copy release (DPoP + authorization).
-  extension('POST', '/extension/unlock', req => service.unlock(extensionRequest(req), header(req, 'authorization'), VaultExtensionUnlockRequestSchema.parse(req.body ?? {})))
+  extension('POST', '/extension/unlock', req => service.unlock(extensionRequest(req, agents), header(req, 'authorization'), VaultExtensionUnlockRequestSchema.parse(req.body ?? {})))
   // NA-0200 (E5b): proof from an identity confirmation in the portal (Windows Hello or password + code).
-  extension('POST', '/extension/proof-request', req => service.proofRequest(extensionRequest(req), header(req, 'authorization')))
-  extension('POST', '/extension/proof-claim', req => service.proofClaim(extensionRequest(req), header(req, 'authorization'), z.object({ request: opaque }).strict().parse(req.body ?? {})))
-  extension('POST', '/extension/deliver', req => service.deliver(extensionRequest(req), header(req, 'authorization'), VaultExtensionDeliverRequestSchema.parse(req.body ?? {})))
-  extension('POST', '/extension/sites/list', req => service.siteList(extensionRequest(req), header(req, 'authorization'), VaultSiteListSchema.parse(req.body ?? {})))
-  extension('POST', '/extension/sites/create', req => service.siteWrite(extensionRequest(req), header(req, 'authorization'), 'create', VaultSiteCreateSchema.parse(req.body ?? {})), 32 * 1024)
-  extension('POST', '/extension/sites/update', req => service.siteWrite(extensionRequest(req), header(req, 'authorization'), 'update', VaultSiteUpdateSchema.parse(req.body ?? {})), 32 * 1024)
-  extension('POST', '/extension/sites/revoke', req => service.siteWrite(extensionRequest(req), header(req, 'authorization'), 'revoke', VaultSiteVersionSchema.parse(req.body ?? {})))
-  extension('POST', '/extension/sites/delete', req => service.siteWrite(extensionRequest(req), header(req, 'authorization'), 'delete', VaultSiteVersionSchema.parse(req.body ?? {})))
-  extension('POST', '/extension/sites/hosts', req => service.siteHosts(extensionRequest(req), header(req, 'authorization'), z.object({ q: z.string().max(200).default('') }).strict().parse(req.body ?? {}).q))
-  extension('POST', '/extension/sites/current-hosts', req => service.siteCurrentHosts(extensionRequest(req), header(req, 'authorization'), z.object({ origin: VaultSiteOriginSchema }).strict().parse(req.body ?? {}).origin))
-  extension('POST', '/extension/sites/fill/authorize', req => service.siteFillAuthorize(extensionRequest(req), header(req, 'authorization'), VaultSiteFillAuthorizeSchema.parse(req.body ?? {})))
-  extension('POST', '/extension/sites/fill/consume', req => service.siteFillConsume(extensionRequest(req), header(req, 'authorization'), VaultSiteFillConsumeSchema.parse(req.body ?? {})))
-  extension('GET', '/extension/capabilities', req => service.capabilities(extensionRequest(req), header(req, 'authorization')))
-  extension('GET', '/extension/items', req => service.items(extensionRequest(req), header(req, 'authorization'), VaultExtensionItemsQuerySchema.parse(req.query ?? {})))
-  extension('GET', '/extension/hosts', req => service.hosts(extensionRequest(req), header(req, 'authorization'), VaultExtensionHostsQuerySchema.parse(req.query ?? {})))
+  extension('POST', '/extension/proof-request', req => service.proofRequest(extensionRequest(req, agents), header(req, 'authorization')))
+  extension('POST', '/extension/proof-claim', req => service.proofClaim(extensionRequest(req, agents), header(req, 'authorization'), z.object({ request: opaque }).strict().parse(req.body ?? {})))
+  extension('POST', '/extension/deliver', req => service.deliver(extensionRequest(req, agents), header(req, 'authorization'), VaultExtensionDeliverRequestSchema.parse(req.body ?? {})))
+  extension('POST', '/extension/sites/list', req => service.siteList(extensionRequest(req, agents), header(req, 'authorization'), VaultSiteListSchema.parse(req.body ?? {})))
+  extension('POST', '/extension/sites/create', req => service.siteWrite(extensionRequest(req, agents), header(req, 'authorization'), 'create', VaultSiteCreateSchema.parse(req.body ?? {})), 32 * 1024)
+  extension('POST', '/extension/sites/update', req => service.siteWrite(extensionRequest(req, agents), header(req, 'authorization'), 'update', VaultSiteUpdateSchema.parse(req.body ?? {})), 32 * 1024)
+  extension('POST', '/extension/sites/revoke', req => service.siteWrite(extensionRequest(req, agents), header(req, 'authorization'), 'revoke', VaultSiteVersionSchema.parse(req.body ?? {})))
+  extension('POST', '/extension/sites/delete', req => service.siteWrite(extensionRequest(req, agents), header(req, 'authorization'), 'delete', VaultSiteVersionSchema.parse(req.body ?? {})))
+  extension('POST', '/extension/sites/hosts', req => service.siteHosts(extensionRequest(req, agents), header(req, 'authorization'), z.object({ q: z.string().max(200).default('') }).strict().parse(req.body ?? {}).q))
+  extension('POST', '/extension/sites/current-hosts', req => service.siteCurrentHosts(extensionRequest(req, agents), header(req, 'authorization'), z.object({ origin: VaultSiteOriginSchema }).strict().parse(req.body ?? {}).origin))
+  extension('POST', '/extension/sites/fill/authorize', req => service.siteFillAuthorize(extensionRequest(req, agents), header(req, 'authorization'), VaultSiteFillAuthorizeSchema.parse(req.body ?? {})))
+  extension('POST', '/extension/sites/fill/consume', req => service.siteFillConsume(extensionRequest(req, agents), header(req, 'authorization'), VaultSiteFillConsumeSchema.parse(req.body ?? {})))
+  extension('GET', '/extension/capabilities', req => service.capabilities(extensionRequest(req, agents), header(req, 'authorization')))
+  extension('GET', '/extension/items', req => service.items(extensionRequest(req, agents), header(req, 'authorization'), VaultExtensionItemsQuerySchema.parse(req.query ?? {})))
+  extension('GET', '/extension/hosts', req => service.hosts(extensionRequest(req, agents), header(req, 'authorization'), VaultExtensionHostsQuerySchema.parse(req.query ?? {})))
   extension('POST', '/extension/write', async req => {
-    try { return await service.write(extensionRequest(req), header(req, 'authorization'), VaultExtensionWriteSchema.parse(req.body ?? {})) }
+    try { return await service.write(extensionRequest(req, agents), header(req, 'authorization'), VaultExtensionWriteSchema.parse(req.body ?? {})) }
     catch (error) {
       // Do not expose domain error messages, aliases or private key parser diagnostics.
       if (error instanceof AppError) {
@@ -87,6 +89,8 @@ export function vaultExtensionRoutes(app: FastifyInstance, vault: VaultService, 
       throw error
     }
   }, 512 * 1024)
+
+  if (agents) return Promise.resolve()
 
   // NA-0194: release published by the operator. Files are public (the browser and the install policy fetch them
   // without a session; they hold no secret) and only exist when the release matches this deployment.
